@@ -161,6 +161,7 @@ public class SemuaTugasController implements Initializable, SearchableController
                                     ButtonType.YES, ButtonType.NO);
                             confirmAlert.setTitle("Konfirmasi Selesai & Hapus");
                             confirmAlert.setHeaderText(null);
+                            confirmAlert.initOwner(getTableView().getScene().getWindow());
                             confirmAlert.showAndWait().ifPresent(response -> {
                                 if (response == ButtonType.YES) {
                                     selesaikanDanHapusTugasDariDb(task);
@@ -452,7 +453,7 @@ public class SemuaTugasController implements Initializable, SearchableController
             }
             Parent root = FXMLLoader.load(fxmlUrl);
             Stage stage = (Stage) btnHome.getScene().getWindow();
-            stage.setScene(new Scene(root));
+            stage.getScene().setRoot(root);
         } catch (IOException e) {
             e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Kesalahan Pemuatan", "Gagal memuat tampilan: " + fxmlPath);
@@ -483,6 +484,8 @@ public class SemuaTugasController implements Initializable, SearchableController
     }
     private void showAlert(Alert.AlertType alertType, String title, String message) {
         Alert alert = new Alert(alertType);
+        if (ToDoListApplication.getPrimaryStage() != null && ToDoListApplication.getPrimaryStage().isShowing())
+            alert.initOwner(ToDoListApplication.getPrimaryStage());
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -518,7 +521,7 @@ public class SemuaTugasController implements Initializable, SearchableController
             Parent root = loader.load();
 
             Stage stage = (Stage) btnTambahTugas.getScene().getWindow();
-            stage.setScene(new Scene(root));
+            stage.getScene().setRoot(root);
             stage.setTitle("Tambah Tugas Baru");
 
         } catch (IOException e) {

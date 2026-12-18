@@ -238,7 +238,7 @@ public class PrioritasController implements Initializable {
         if (url == null) { showAlert(Alert.AlertType.ERROR, "Error", "FXML tidak ditemukan: " + fxmlPath); return; }
         Parent root = FXMLLoader.load(url);
         Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.setScene(new Scene(root));
+        stage.getScene().setRoot(root);
     }
 
     // ===== UTIL =====

@@ -575,7 +575,7 @@ public class ToDoListController implements Initializable {
             if (fxmlUrl == null) throw new IOException("File FXML tidak ditemukan: " + fxmlPath);
             Parent root = FXMLLoader.load(fxmlUrl);
             Stage stage = (Stage) btnHome.getScene().getWindow();
-            stage.setScene(new Scene(root));
+            stage.getScene().setRoot(root);
         } catch (IOException e) {
             e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Kesalahan Pemuatan", "Gagal memuat tampilan: " + fxmlFile);

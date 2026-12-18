@@ -404,7 +404,7 @@ public class TambahTugasController {
         }
         Parent root = FXMLLoader.load(fxmlUrl);
         Stage stage = (Stage) node.getScene().getWindow();
-        if (stage != null) stage.setScene(new Scene(root));
+        if (stage != null) stage.getScene().setRoot(root);
     }
 
     @FXML private void handleHomeClick(MouseEvent event) throws IOException { loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/todolist.fxml", event); }

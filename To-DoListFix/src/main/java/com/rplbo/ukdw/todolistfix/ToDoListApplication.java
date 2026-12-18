@@ -113,18 +113,45 @@ public class ToDoListApplication extends Application {
         if (primaryStage.getStyle() == StageStyle.UNDECORATED && root != null) {
             makeDraggable(root, primaryStage);
         }
-        primaryStage.setResizable(isResizable);
         if (title != null) primaryStage.setTitle(title);
     }
 
     /** Layar aplikasi (root ber-styleClass "app-shell") mengisi seluruh area kerja layar;
      *  layar lain (login, register) tetap seukuran isinya dan berada di tengah. */
     private static void installWindowSizing(Stage stage) {
+        // Ukuran diatur sendiri; jangan bolak-balik setResizable tiap ganti layar,
+        // karena di Windows hal itu bisa membuat jendela undecorated meluber dari layar.
+        stage.setResizable(false);
         stage.sceneProperty().addListener((obs, oldScene, scene) -> {
             if (scene == null) return;
             scene.rootProperty().addListener((o, oldRoot, root) -> applyWindowSize(stage, root));
             applyWindowSize(stage, scene.getRoot());
         });
+        // Penjaga: kalau jendela full size bergeser/membesar (mis. setelah dialog modal
+        // ditutup), kembalikan ke area kerja layar.
+        javafx.beans.InvalidationListener guard = obs -> {
+            if (fixingBounds || stage.getScene() == null || !isFullSizeRoot(stage.getScene().getRoot())) return;
+            Rectangle2D area = currentScreen(stage).getVisualBounds();
+            if (!matches(stage, area)) {
+                fixingBounds = true;
+                Platform.runLater(() -> {
+                    fixingBounds = false;
+                    if (stage.getScene() != null) applyWindowSize(stage, stage.getScene().getRoot());
+                });
+            }
+        };
+        stage.xProperty().addListener(guard);
+        stage.yProperty().addListener(guard);
+        stage.widthProperty().addListener(guard);
+        stage.heightProperty().addListener(guard);
+        stage.focusedProperty().addListener(guard);
+    }
+
+    private static boolean fixingBounds = false;
+
+    private static boolean matches(Stage stage, Rectangle2D area) {
+        return Math.abs(stage.getX() - area.getMinX()) < 1 && Math.abs(stage.getY() - area.getMinY()) < 1
+                && Math.abs(stage.getWidth() - area.getWidth()) < 1 && Math.abs(stage.getHeight() - area.getHeight()) < 1;
     }
 
     private static boolean isFullSizeRoot(Parent root) {
@@ -144,6 +171,9 @@ public class ToDoListApplication extends Application {
         }
     }
 
+    // Catatan: jangan pasang Scene baru pada jendela utama (stage.setScene(new Scene(..))).
+    // Di Windows dengan skala layar 125%, Scene baru itu mendapat ukuran piksel fisik
+    // sehingga isinya meluber. Ganti root-nya saja: stage.getScene().setRoot(root).
     private static Screen currentScreen(Stage stage) {
         if (stage.isShowing() && !Double.isNaN(stage.getX())) {
             List<Screen> screens = Screen.getScreensForRectangle(
@@ -195,7 +225,6 @@ public class ToDoListApplication extends Application {
         if (primaryStage.getStyle() == StageStyle.UNDECORATED && root != null) {
             makeDraggable(root, primaryStage);
         }
-        primaryStage.setResizable(isResizable);
         if (title != null) primaryStage.setTitle(title);
     }
 

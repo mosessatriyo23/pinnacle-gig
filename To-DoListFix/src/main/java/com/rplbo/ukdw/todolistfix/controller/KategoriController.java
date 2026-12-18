@@ -269,7 +269,7 @@ public class KategoriController implements Initializable {
         Parent root = FXMLLoader.load(fxmlUrl);
         Stage stage = (Stage) ((javafx.scene.Node) event.getSource()).getScene().getWindow();
         if (stage != null) {
-            stage.setScene(new Scene(root));
+            stage.getScene().setRoot(root);
         } else {
             System.err.println("Stage tidak bisa didapatkan dari event source.");
         }

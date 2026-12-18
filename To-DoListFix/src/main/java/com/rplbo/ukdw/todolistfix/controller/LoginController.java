@@ -51,7 +51,7 @@ public class LoginController {
             FXMLLoader fxmlLoader = new FXMLLoader(ToDoListApplication.class.getResource("register.fxml"));
             Parent root = fxmlLoader.load();
             Stage currentStage = (Stage) registerLabel.getScene().getWindow();
-            currentStage.setScene(new Scene(root));
+            currentStage.getScene().setRoot(root);
             currentStage.show();
 
         } catch (Exception e) {
@@ -87,7 +87,7 @@ public class LoginController {
             FXMLLoader fxmlLoader = new FXMLLoader(ToDoListApplication.class.getResource("todolist.fxml"));
             Parent root = fxmlLoader.load();
             Stage stage = (Stage) loginButton.getScene().getWindow();
-            stage.setScene(new Scene(root));
+            stage.getScene().setRoot(root);
             stage.show();
         } else {
             errorLabel.setText("Invalid username or password");
