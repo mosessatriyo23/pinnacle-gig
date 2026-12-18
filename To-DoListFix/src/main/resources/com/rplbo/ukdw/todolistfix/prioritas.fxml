@@ -152,12 +152,13 @@
             </HBox>
             <TableView fx:id="tableViewPrioritas" VBox.vgrow="ALWAYS">
                <columns>
-                  <TableColumn fx:id="colNo" text="NO" prefWidth="50" minWidth="50.0" styleClass="col-center"/>
+                  <TableColumn fx:id="colNo" text="NO" prefWidth="50" minWidth="50.0" maxWidth="50.0" styleClass="col-center"/>
                   <TableColumn fx:id="colNama" text="JUDUL" prefWidth="220"/>
                   <TableColumn fx:id="colDeskripsi" text="DESKRIPSI" prefWidth="300"/>
                   <TableColumn fx:id="colKategori" text="PROYEK" prefWidth="160"/>
-                  <TableColumn fx:id="colDeadline" text="DEADLINE" prefWidth="150"/>
+                  <TableColumn fx:id="colDeadline" text="DEADLINE" prefWidth="150" minWidth="120.0" maxWidth="170.0"/>
                </columns>
+               <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
                <placeholder>
                   <Label text="Belum ada tugas prioritas."/>
                </placeholder>

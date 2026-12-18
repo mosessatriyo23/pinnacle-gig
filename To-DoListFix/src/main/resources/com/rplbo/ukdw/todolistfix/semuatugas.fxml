@@ -158,15 +158,16 @@
             </HBox>
             <TableView fx:id="tabell" VBox.vgrow="ALWAYS">
                <columns>
-                  <TableColumn fx:id="no" text="NO" prefWidth="50" minWidth="50.0" styleClass="col-center"/>
+                  <TableColumn fx:id="no" text="NO" prefWidth="50" minWidth="50.0" maxWidth="50.0" styleClass="col-center"/>
                   <TableColumn fx:id="judulTugas" text="JUDUL" prefWidth="190"/>
                   <TableColumn fx:id="deskripsi" text="DESKRIPSI" prefWidth="190"/>
-                  <TableColumn fx:id="deadline" text="DEADLINE" prefWidth="130"/>
-                  <TableColumn fx:id="status" text="STATUS" prefWidth="105"/>
-                  <TableColumn fx:id="kolomAksiSelesai" text="AKSI" prefWidth="95" minWidth="90.0" styleClass="col-center"/>
-                  <TableColumn fx:id="edit" text="EDIT" prefWidth="58" minWidth="58.0" styleClass="col-center"/>
-                  <TableColumn fx:id="hapus" text="HAPUS" prefWidth="64" minWidth="64.0" styleClass="col-center"/>
+                  <TableColumn fx:id="deadline" text="DEADLINE" prefWidth="130" minWidth="120.0" maxWidth="150.0"/>
+                  <TableColumn fx:id="status" text="STATUS" prefWidth="105" minWidth="105.0" maxWidth="120.0"/>
+                  <TableColumn fx:id="kolomAksiSelesai" text="AKSI" prefWidth="95" minWidth="95.0" maxWidth="95.0" styleClass="col-center"/>
+                  <TableColumn fx:id="edit" text="EDIT" prefWidth="58" minWidth="58.0" maxWidth="58.0" styleClass="col-center"/>
+                  <TableColumn fx:id="hapus" text="HAPUS" prefWidth="64" minWidth="64.0" maxWidth="64.0" styleClass="col-center"/>
                </columns>
+               <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
                <placeholder>
                   <Label text="Belum ada tugas. Klik 'Tambah tugas' untuk memulai."/>
                </placeholder>

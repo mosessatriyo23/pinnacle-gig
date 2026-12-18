@@ -7,16 +7,19 @@ import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.stage.Modality;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.List;
 
 public class ToDoListApplication extends Application {
     private static Stage primaryStage;
@@ -45,6 +48,7 @@ public class ToDoListApplication extends Application {
         }
 
         primaryStage = stage;
+        installWindowSizing(primaryStage);
         DatabaseUtil.initializeDatabase();
         int savedUserId = SessionHelper.getUserId();
         Parent root;
@@ -109,10 +113,44 @@ public class ToDoListApplication extends Application {
         if (primaryStage.getStyle() == StageStyle.UNDECORATED && root != null) {
             makeDraggable(root, primaryStage);
         }
-        primaryStage.sizeToScene();
         primaryStage.setResizable(isResizable);
         if (title != null) primaryStage.setTitle(title);
-        primaryStage.centerOnScreen();
+    }
+
+    /** Layar aplikasi (root ber-styleClass "app-shell") mengisi seluruh area kerja layar;
+     *  layar lain (login, register) tetap seukuran isinya dan berada di tengah. */
+    private static void installWindowSizing(Stage stage) {
+        stage.sceneProperty().addListener((obs, oldScene, scene) -> {
+            if (scene == null) return;
+            scene.rootProperty().addListener((o, oldRoot, root) -> applyWindowSize(stage, root));
+            applyWindowSize(stage, scene.getRoot());
+        });
+    }
+
+    private static boolean isFullSizeRoot(Parent root) {
+        return root != null && root.getStyleClass().contains("app-shell");
+    }
+
+    private static void applyWindowSize(Stage stage, Parent root) {
+        if (isFullSizeRoot(root)) {
+            Rectangle2D area = currentScreen(stage).getVisualBounds();
+            stage.setX(area.getMinX());
+            stage.setY(area.getMinY());
+            stage.setWidth(area.getWidth());
+            stage.setHeight(area.getHeight());
+        } else {
+            stage.sizeToScene();
+            Platform.runLater(stage::centerOnScreen);
+        }
+    }
+
+    private static Screen currentScreen(Stage stage) {
+        if (stage.isShowing() && !Double.isNaN(stage.getX())) {
+            List<Screen> screens = Screen.getScreensForRectangle(
+                    stage.getX(), stage.getY(), Math.max(1, stage.getWidth()), Math.max(1, stage.getHeight()));
+            if (!screens.isEmpty()) return screens.get(0);
+        }
+        return Screen.getPrimary();
     }
 
     private static void makeDraggable(Parent rootNode, Stage stage) {
@@ -121,6 +159,7 @@ public class ToDoListApplication extends Application {
             yOffset = event.getSceneY();
         });
         rootNode.setOnMouseDragged(event -> {
+            if (isFullSizeRoot(rootNode)) return;
             stage.setX(event.getScreenX() - xOffset);
             stage.setY(event.getScreenY() - yOffset);
         });
@@ -156,10 +195,8 @@ public class ToDoListApplication extends Application {
         if (primaryStage.getStyle() == StageStyle.UNDECORATED && root != null) {
             makeDraggable(root, primaryStage);
         }
-        primaryStage.sizeToScene();
         primaryStage.setResizable(isResizable);
         if (title != null) primaryStage.setTitle(title);
-        primaryStage.centerOnScreen();
     }
 
     public static void openViewWithModal(String fxmlBaseName, boolean isResizeable) throws IOException {
