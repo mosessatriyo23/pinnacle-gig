@@ -65,7 +65,7 @@ final class ShellSupport {
 
     static void home()       { go("todolist", "Pinnacle"); }
     static void tasks()      { go("semuatugas", "Pinnacle - Semua Tugas"); }
-    static void categories() { go("kategori", "Pinnacle - Kategori"); }
+    static void categories() { go("kategori", "Pinnacle - Proyek"); }
     static void priorities() { go("prioritas", "Pinnacle - Prioritas"); }
     static void agent()      { go("agent", "Pinnacle - Agen AI"); }
     static void review()     { go("reviewplan", "Pinnacle - Tinjau Rencana"); }

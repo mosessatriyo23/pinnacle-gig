@@ -181,7 +181,7 @@ public class PrioritasController implements Initializable {
                 Task t = cd.getValue();
                 if (t != null && t.getNamaKategori() != null)
                     return new SimpleStringProperty(t.getNamaKategori());
-                return new SimpleStringProperty(t != null && t.getKategoriId() == null ? "Tanpa Kategori" : "-");
+                return new SimpleStringProperty(t != null && t.getKategoriId() == null ? "Tanpa Proyek" : "-");
             });
         }
     }

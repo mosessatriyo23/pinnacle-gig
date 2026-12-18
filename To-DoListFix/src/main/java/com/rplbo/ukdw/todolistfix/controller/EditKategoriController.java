@@ -63,7 +63,7 @@ public class EditKategoriController {
         } else {
             DialogUtil.showError(
                     "Error Inisialisasi",
-                    "Data kategori untuk diedit tidak ditemukan."
+                    "Data proyek untuk diedit tidak ditemukan."
             );
             closeForm();
         }
@@ -77,7 +77,7 @@ public class EditKategoriController {
         String deskripsiSaatIni = txtDeskripsi != null ? txtDeskripsi.getText().trim() : "";
 
         if (nama.isEmpty()) {
-            if (lblAiEditKategori != null) lblAiEditKategori.setText("⚠️ Isi nama kategori terlebih dahulu.");
+            if (lblAiEditKategori != null) lblAiEditKategori.setText("⚠️ Isi nama proyek terlebih dahulu.");
             return;
         }
         if (lblAiEditKategori != null) lblAiEditKategori.setText("⏳ AI sedang memperbaiki deskripsi...");
@@ -115,14 +115,14 @@ public class EditKategoriController {
         if (kategoriToEdit == null) {
             DialogUtil.showError(
                     "Error",
-                    "Data kategori tidak valid."
+                    "Data proyek tidak valid."
             );
             return;
         }
         if (this.currentUserId == -1 || kategoriToEdit.getUserId() != this.currentUserId) {
             DialogUtil.showError(
                     "Akses Ditolak",
-                    "Anda tidak memiliki izin untuk mengedit kategori ini."
+                    "Anda tidak memiliki izin untuk mengedit proyek ini."
             );
             return;
         }
@@ -133,7 +133,7 @@ public class EditKategoriController {
         if (newNama.isEmpty()) {
             DialogUtil.showWarning(
                     "Input Tidak Valid",
-                    "Nama Kategori tidak boleh kosong."
+                    "Nama Proyek tidak boleh kosong."
             );
             txtNamaKategori.requestFocus();
             return;
@@ -150,20 +150,24 @@ public class EditKategoriController {
         }
 
         Kategori updated = new Kategori(kategoriToEdit.getId(), newNama, newDeskripsi, kategoriToEdit.getUserId());
+        // Form ini tidak punya isian klien/fee/revisi: pertahankan nilai lama.
+        updated.setClientName(kategoriToEdit.getClientName());
+        updated.setFee(kategoriToEdit.getFee());
+        updated.setRevisiKuota(kategoriToEdit.getRevisiKuota());
         try {
             boolean sukses = kategoriDao.updateKategori(updated);
             if (sukses) {
                 isSaved = true;
                 DialogUtil.showSuccess(
                         "Sukses",
-                        "Kategori berhasil diperbarui."
+                        "Proyek berhasil diperbarui."
                 );
                 if (kategoriControllerParent != null) kategoriControllerParent.refreshTampilanKategori();
                 closeForm();
             } else {
                 DialogUtil.showError(
                         "Gagal",
-                        "Gagal memperbarui kategori."
+                        "Gagal memperbarui proyek."
                 );
             }
         } catch (SQLException e) {

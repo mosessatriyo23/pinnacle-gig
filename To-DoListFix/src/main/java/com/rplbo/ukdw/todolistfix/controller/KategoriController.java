@@ -46,6 +46,8 @@ public class KategoriController implements Initializable {
     @FXML private TableColumn<Kategori, String> namaKategori;
     @FXML private TableColumn<Kategori, String> deskripsi;
     @FXML private TableColumn<Kategori, String> daftarTugasKolom;
+    @FXML private TableColumn<Kategori, String> klienKolom;
+    @FXML private TableColumn<Kategori, String> feeKolom;
 
     private ObservableList<Kategori> observableDaftarKategori = FXCollections.observableArrayList();
     private KategoriDao kategoriDao;
@@ -72,7 +74,7 @@ public class KategoriController implements Initializable {
         tabell.setItems(observableDaftarKategori);
         if (lblJumlahKategori != null) {
             lblJumlahKategori.textProperty().bind(javafx.beans.binding.Bindings.size(observableDaftarKategori)
-                    .asString("Kategori (%d)"));
+                    .asString("Proyek (%d)"));
         }
 
         this.currentUserId = SessionHelper.getUserId();
@@ -118,6 +120,15 @@ public class KategoriController implements Initializable {
             deskripsi.setCellValueFactory(new PropertyValueFactory<>("deskripsi"));
         } else {
             System.err.println("Peringatan: TableColumn 'deskripsi' tidak ter-inject dari FXML.");
+        }
+
+        if (klienKolom != null) {
+            klienKolom.setCellValueFactory(c -> new SimpleStringProperty(
+                    c.getValue().getClientName() == null || c.getValue().getClientName().isBlank() ? "-" : c.getValue().getClientName()));
+        }
+        if (feeKolom != null) {
+            feeKolom.setCellValueFactory(c -> new SimpleStringProperty(
+                    c.getValue().getFee() == null ? "-" : String.format(java.util.Locale.forLanguageTag("id-ID"), "Rp %,d", c.getValue().getFee())));
         }
 
         if (daftarTugasKolom != null) {
@@ -167,7 +178,7 @@ public class KategoriController implements Initializable {
         observableDaftarKategori.clear();
 
         if (this.currentUserId == -1) {
-            tabell.setPlaceholder(new Label("Silakan login untuk melihat dan mengelola kategori Anda."));
+            tabell.setPlaceholder(new Label("Silakan login untuk melihat dan mengelola proyek Anda."));
             System.out.println("KategoriController: Pengguna belum login, tidak memuat kategori.");
             return;
         }
@@ -184,20 +195,20 @@ public class KategoriController implements Initializable {
             if (tabell != null) {
                 tabell.refresh();
                 if (kategoriPengguna.isEmpty()) {
-                    tabell.setPlaceholder(new Label("Belum ada kategori untuk pengguna ini. Klik 'Tambah Kategori'."));
+                    tabell.setPlaceholder(new Label("Belum ada proyek untuk pengguna ini. Klik 'Tambah Proyek'."));
                 }
             }
         } catch (SQLException e) {
             e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Gagal Memuat Data", "Terjadi kesalahan SQL saat memuat daftar kategori: " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Gagal Memuat Data", "Terjadi kesalahan SQL saat memuat daftar proyek: " + e.getMessage());
             if (tabell != null) {
-                tabell.setPlaceholder(new Label("Gagal memuat kategori. Kesalahan database."));
+                tabell.setPlaceholder(new Label("Gagal memuat proyek. Kesalahan database."));
             }
         } catch (Exception e) {
             e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Error Tidak Diketahui", "Terjadi kesalahan tidak diketahui saat memuat kategori: " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Error Tidak Diketahui", "Terjadi kesalahan tidak diketahui saat memuat proyek: " + e.getMessage());
             if (tabell != null) {
-                tabell.setPlaceholder(new Label("Gagal memuat kategori. Kesalahan tidak diketahui."));
+                tabell.setPlaceholder(new Label("Gagal memuat proyek. Kesalahan tidak diketahui."));
             }
         }
     }
@@ -273,28 +284,28 @@ public class KategoriController implements Initializable {
     @FXML
     private void handleTambahKategori() {
         if (this.currentUserId == -1) {
-            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk menambah kategori.");
+            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk menambah proyek.");
             return;
         }
-        bukaFormKategori(null, "Tambah Kategori Baru");
+        bukaFormKategori(null, "Tambah Proyek Baru");
     }
 
     @FXML
     private void handleEditKategori() {
         if (this.currentUserId == -1) {
-            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk mengedit kategori.");
+            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk mengedit proyek.");
             return;
         }
         if (tabell == null) return;
         Kategori selectedKategori = tabell.getSelectionModel().getSelectedItem();
         if (selectedKategori != null) {
             if (selectedKategori.getUserId() != this.currentUserId) {
-                showAlert(Alert.AlertType.ERROR, "Akses Ditolak", "Anda tidak memiliki izin untuk mengedit kategori ini.");
+                showAlert(Alert.AlertType.ERROR, "Akses Ditolak", "Anda tidak memiliki izin untuk mengedit proyek ini.");
                 return;
             }
-            bukaFormKategori(selectedKategori, "Edit Kategori");
+            bukaFormKategori(selectedKategori, "Edit Proyek");
         } else {
-            showAlert(Alert.AlertType.WARNING, "Peringatan", "Silakan pilih kategori yang ingin diedit.");
+            showAlert(Alert.AlertType.WARNING, "Peringatan", "Silakan pilih proyek yang ingin diedit.");
         }
     }
 
@@ -319,7 +330,7 @@ public class KategoriController implements Initializable {
             stage.showAndWait();
         } catch (IOException e) {
             e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Gagal Membuka Form", "Tidak dapat membuka form kategori: " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Gagal Membuka Form", "Tidak dapat membuka form proyek: " + e.getMessage());
         } catch (Exception e) {
             e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Kesalahan Form", "Terjadi kesalahan tidak terduga saat membuka form: " + e.getMessage());
@@ -329,19 +340,19 @@ public class KategoriController implements Initializable {
     @FXML
     private void handleHapusKategori() {
         if (this.currentUserId == -1) {
-            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk menghapus kategori.");
+            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk menghapus proyek.");
             return;
         }
         if (tabell == null) return;
         Kategori selectedKategori = tabell.getSelectionModel().getSelectedItem();
         if (selectedKategori != null) {
             if (selectedKategori.getUserId() != this.currentUserId) {
-                showAlert(Alert.AlertType.ERROR, "Akses Ditolak", "Anda tidak memiliki izin untuk menghapus kategori ini.");
+                showAlert(Alert.AlertType.ERROR, "Akses Ditolak", "Anda tidak memiliki izin untuk menghapus proyek ini.");
                 return;
             }
 
             Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION,
-                    "Apakah Anda yakin ingin menghapus kategori '" + selectedKategori.getNamaKategori() + "'?",
+                    "Apakah Anda yakin ingin menghapus proyek '" + selectedKategori.getNamaKategori() + "'?",
                     ButtonType.YES, ButtonType.NO);
             confirmAlert.setTitle("Konfirmasi Hapus");
             confirmAlert.setHeaderText(null);
@@ -351,15 +362,15 @@ public class KategoriController implements Initializable {
                     try {
                         boolean berhasilDihapus = kategoriDao.deleteKategori(selectedKategori.getId());
                         if (berhasilDihapus) {
-                            showAlert(Alert.AlertType.INFORMATION, "Sukses", "Kategori berhasil dihapus.");
+                            showAlert(Alert.AlertType.INFORMATION, "Sukses", "Proyek berhasil dihapus.");
                             loadKategoriData();
                         } else {
-                            showAlert(Alert.AlertType.ERROR, "Gagal", "Kategori tidak ditemukan atau gagal dihapus.");
+                            showAlert(Alert.AlertType.ERROR, "Gagal", "Proyek tidak ditemukan atau gagal dihapus.");
                         }
                     } catch (SQLException e) {
                         e.printStackTrace();
                         if (e.getMessage().toLowerCase().contains("foreign key constraint fail")) {
-                            showAlert(Alert.AlertType.ERROR, "Gagal Hapus", "Kategori tidak dapat dihapus karena masih digunakan oleh tugas.");
+                            showAlert(Alert.AlertType.ERROR, "Gagal Hapus", "Proyek tidak dapat dihapus karena masih digunakan oleh tugas.");
                         } else {
                             showAlert(Alert.AlertType.ERROR, "Gagal Hapus", "Terjadi kesalahan SQL: " + e.getMessage());
                         }
@@ -367,7 +378,7 @@ public class KategoriController implements Initializable {
                 }
             });
         } else {
-            showAlert(Alert.AlertType.WARNING, "Peringatan", "Silakan pilih kategori yang ingin dihapus.");
+            showAlert(Alert.AlertType.WARNING, "Peringatan", "Silakan pilih proyek yang ingin dihapus.");
         }
     }
 

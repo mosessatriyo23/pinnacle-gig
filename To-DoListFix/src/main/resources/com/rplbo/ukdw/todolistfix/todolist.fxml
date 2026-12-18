@@ -52,7 +52,7 @@
             <HBox fx:id="btnKategori" styleClass="nav-item" onMouseClicked="#handleKategoriClick">
                <children>
                   <SVGPath fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="nav-icon"/>
-                  <Label fx:id="lblKategori1" text="Kategori" styleClass="nav-label"/>
+                  <Label fx:id="lblKategori1" text="Proyek" styleClass="nav-label"/>
                </children>
             </HBox>
             <HBox fx:id="btnPrioritas" styleClass="nav-item" onMouseClicked="#handlePrioritasClick">
@@ -144,6 +144,67 @@
                      <Button text="Tanya agen AI" styleClass="hero-button" onMouseClicked="#handleAgentClick" mnemonicParsing="false">
                         <graphic><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
                      </Button>
+                  </children>
+               </HBox>
+               <HBox spacing="14" styleClass="kpi-row">
+                  <children>
+                     <VBox styleClass="kpi, tone-violet" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                        <children>
+                           <HBox spacing="8" alignment="CENTER_LEFT">
+                              <children>
+                                 <StackPane styleClass="chip-icon, chip-sm">
+                                    <children><SVGPath content="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5V12l3 2" styleClass="chip-glyph" scaleX="0.8" scaleY="0.8"/></children>
+                                 </StackPane>
+                                 <Label text="Beban minggu ini" styleClass="kpi-caption"/>
+                              </children>
+                           </HBox>
+                           <Label fx:id="lblKpiJam" text="-" styleClass="kpi-value"/>
+                           <ProgressBar fx:id="barKapasitas" progress="0" maxWidth="Infinity" styleClass="capacity-bar"/>
+                           <Label fx:id="lblKpiJamSub" text="" styleClass="kpi-sub" wrapText="true" minHeight="-Infinity"/>
+                        </children>
+                     </VBox>
+                     <VBox styleClass="kpi, tone-emerald" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                        <children>
+                           <HBox spacing="8" alignment="CENTER_LEFT">
+                              <children>
+                                 <StackPane styleClass="chip-icon, chip-sm">
+                                    <children><SVGPath content="M3 7h18v12H3zM3 11h18M7 15h3" styleClass="chip-glyph" scaleX="0.8" scaleY="0.8"/></children>
+                                 </StackPane>
+                                 <Label text="Nilai proyek aktif" styleClass="kpi-caption"/>
+                              </children>
+                           </HBox>
+                           <Label fx:id="lblKpiFee" text="-" styleClass="kpi-value"/>
+                           <Label fx:id="lblKpiFeeSub" text="" styleClass="kpi-sub" wrapText="true" minHeight="-Infinity"/>
+                        </children>
+                     </VBox>
+                     <VBox styleClass="kpi, tone-sky" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                        <children>
+                           <HBox spacing="8" alignment="CENTER_LEFT">
+                              <children>
+                                 <StackPane styleClass="chip-icon, chip-sm">
+                                    <children><SVGPath content="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" styleClass="chip-glyph" scaleX="0.8" scaleY="0.8"/></children>
+                                 </StackPane>
+                                 <Label text="Deadline 7 hari" styleClass="kpi-caption"/>
+                              </children>
+                           </HBox>
+                           <Label fx:id="lblKpiDeadline" text="-" styleClass="kpi-value"/>
+                           <Label fx:id="lblKpiDeadlineSub" text="" styleClass="kpi-sub" wrapText="true" minHeight="-Infinity"/>
+                        </children>
+                     </VBox>
+                     <VBox styleClass="kpi, tone-rose" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                        <children>
+                           <HBox spacing="8" alignment="CENTER_LEFT">
+                              <children>
+                                 <StackPane styleClass="chip-icon, chip-sm">
+                                    <children><SVGPath content="M12 4l9 16H3zM12 10v4M12 17h.01" styleClass="chip-glyph" scaleX="0.8" scaleY="0.8"/></children>
+                                 </StackPane>
+                                 <Label text="Terlambat" styleClass="kpi-caption"/>
+                              </children>
+                           </HBox>
+                           <Label fx:id="lblKpiTelat" text="-" styleClass="kpi-value"/>
+                           <Label fx:id="lblKpiTelatSub" text="" styleClass="kpi-sub" wrapText="true" minHeight="-Infinity"/>
+                        </children>
+                     </VBox>
                   </children>
                </HBox>
                <HBox spacing="18" VBox.vgrow="ALWAYS">
@@ -253,14 +314,14 @@
                         </StackPane>
                         <VBox spacing="1">
                            <children>
-                              <Label fx:id="lblKategori" text="Kategori" styleClass="card-title"/>
+                              <Label fx:id="lblKategori" text="Proyek" styleClass="card-title"/>
                               <Label text="Kelompok proyek" styleClass="card-caption"/>
                            </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button styleClass="btn-round-add, emerald" onMouseClicked="#handleTambahKategoriClick" mnemonicParsing="false">
                            <graphic><SVGPath content="M12 5v14M5 12h14" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
-                           <tooltip><Tooltip text="Tambah kategori"/></tooltip>
+                           <tooltip><Tooltip text="Tambah proyek"/></tooltip>
                         </Button>
                      </children>
                   </HBox>

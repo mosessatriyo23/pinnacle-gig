@@ -52,7 +52,7 @@
             <HBox fx:id="btnKategori" styleClass="nav-item" onMouseClicked="#handleKategoriClick">
                <children>
                   <SVGPath fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="nav-icon"/>
-                  <Label fx:id="lblKategori1" text="Kategori" styleClass="nav-label"/>
+                  <Label fx:id="lblKategori1" text="Proyek" styleClass="nav-label"/>
                </children>
             </HBox>
             <HBox fx:id="btnPrioritas" styleClass="nav-item, active" onMouseClicked="#handlePrioritasClick">
@@ -155,7 +155,7 @@
                   <TableColumn fx:id="colNo" text="NO" prefWidth="50" minWidth="50.0" styleClass="col-center"/>
                   <TableColumn fx:id="colNama" text="JUDUL" prefWidth="220"/>
                   <TableColumn fx:id="colDeskripsi" text="DESKRIPSI" prefWidth="300"/>
-                  <TableColumn fx:id="colKategori" text="KATEGORI" prefWidth="160"/>
+                  <TableColumn fx:id="colKategori" text="PROYEK" prefWidth="160"/>
                   <TableColumn fx:id="colDeadline" text="DEADLINE" prefWidth="150"/>
                </columns>
                <placeholder>

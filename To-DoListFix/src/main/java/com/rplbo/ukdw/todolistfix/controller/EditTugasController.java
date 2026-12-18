@@ -31,6 +31,7 @@ public class EditTugasController implements Initializable {
     @FXML private ComboBox<Kategori> kategoriEditComboBox;
     @FXML private CheckBox prioritasEditCheckBox;
     @FXML private DatePicker deadlineDateEditPicker;
+    @FXML private TextField estimasiEditField;
     @FXML private Button simpanEditButton;
     @FXML private Button batalEditButton;
 
@@ -57,6 +58,10 @@ public class EditTugasController implements Initializable {
             judulEditField.setText(task.getJudul());
             deskripsiEditArea.setText(task.getDeskripsi());
             prioritasEditCheckBox.setSelected(task.isPrioritas());
+            if (estimasiEditField != null) {
+                Double est = task.getEstimasiJam();
+                estimasiEditField.setText(est == null ? "" : (est == Math.rint(est) ? String.valueOf(est.intValue()) : String.valueOf(est).replace('.', ',')));
+            }
 
             if (task.getDeadline() != null) {
                 deadlineDateEditPicker.setValue(task.getDeadline().toLocalDate());
@@ -165,7 +170,7 @@ public class EditTugasController implements Initializable {
             e.printStackTrace();
             showAlert(Alert.AlertType.ERROR,
                     "Database Error",
-                    "Gagal memuat daftar kategori: " + e.getMessage());
+                    "Gagal memuat daftar proyek: " + e.getMessage());
         }
     }
 
@@ -188,6 +193,16 @@ public class EditTugasController implements Initializable {
             showAlert(Alert.AlertType.WARNING,
                     "Input Tidak Valid",
                     "Judul tugas tidak boleh kosong.");
+            return;
+        }
+
+        Double estimasi;
+        try {
+            estimasi = com.rplbo.ukdw.todolistfix.model.Task.parseEstimasiJam(
+                    estimasiEditField != null ? estimasiEditField.getText() : "");
+        } catch (NumberFormatException e) {
+            showAlert(Alert.AlertType.WARNING, "Input Tidak Valid",
+                    "Estimasi harus angka jam antara 0 dan 200, mis. 3 atau 2,5.");
             return;
         }
 
@@ -224,6 +239,7 @@ public class EditTugasController implements Initializable {
         taskToEdit.setPrioritas(isPrioritas);
         taskToEdit.setDeadline(deadline);
         taskToEdit.setProgress(progressSaatIni);
+        taskToEdit.setEstimasiJam(estimasi);
 
         try {
             boolean success = taskDao.updateTask(taskToEdit);

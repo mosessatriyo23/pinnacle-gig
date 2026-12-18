@@ -42,6 +42,10 @@ public class TaskDAOManager implements TaskDao {
             task.setDeadline(null);
         }
         task.setProgress(rs.getString("progress"));
+        if (hasColumn(rs, "estimasi_jam")) {
+            double est = rs.getDouble("estimasi_jam");
+            task.setEstimasiJam(rs.wasNull() ? null : est);
+        }
         return task;
     }
 
@@ -58,8 +62,8 @@ public class TaskDAOManager implements TaskDao {
 
     @Override
     public boolean addTask(Task task) throws SQLException {
-        String sql = "INSERT INTO task (judul, deskripsi, kategori_id, prioritas, idUser, deadline, progress) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO task (judul, deskripsi, kategori_id, prioritas, idUser, deadline, progress, estimasi_jam) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             pstmt.setString(1, task.getJudul());
@@ -71,6 +75,8 @@ public class TaskDAOManager implements TaskDao {
             if (task.getDeadline() != null) pstmt.setString(6, task.getDeadline().toString());
             else pstmt.setNull(6, Types.VARCHAR);
             pstmt.setString(7, task.getProgress());
+            if (task.getEstimasiJam() != null) pstmt.setDouble(8, task.getEstimasiJam());
+            else pstmt.setNull(8, Types.REAL);
             int affectedRows = pstmt.executeUpdate();
             if (affectedRows > 0) {
                 try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
@@ -111,7 +117,7 @@ public class TaskDAOManager implements TaskDao {
 
     @Override
     public boolean updateTask(Task task) throws SQLException {
-        String sql = "UPDATE task SET judul = ?, deskripsi = ?, kategori_id = ?, prioritas = ?, deadline = ?, progress = ? " +
+        String sql = "UPDATE task SET judul = ?, deskripsi = ?, kategori_id = ?, prioritas = ?, deadline = ?, progress = ?, estimasi_jam = ? " +
                 "WHERE id = ? AND idUser = ?";
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -123,8 +129,10 @@ public class TaskDAOManager implements TaskDao {
             if (task.getDeadline() != null) pstmt.setString(5, task.getDeadline().toString());
             else pstmt.setNull(5, Types.VARCHAR);
             pstmt.setString(6, task.getProgress());
-            pstmt.setInt(7, task.getId());
-            pstmt.setInt(8, task.getIdUser());
+            if (task.getEstimasiJam() != null) pstmt.setDouble(7, task.getEstimasiJam());
+            else pstmt.setNull(7, Types.REAL);
+            pstmt.setInt(8, task.getId());
+            pstmt.setInt(9, task.getIdUser());
             return pstmt.executeUpdate() > 0;
         }
     }
@@ -138,7 +146,7 @@ public class TaskDAOManager implements TaskDao {
     public List<Task> getAllTasks() throws SQLException {
         List<Task> tasks = new ArrayList<>();
         String sql = "SELECT t.id, t.judul, t.deskripsi, t.kategori_id, k.nama_kategori AS namaKategoriDisplay, " +
-                "t.prioritas, t.idUser, t.deadline, t.progress " +
+                "t.prioritas, t.idUser, t.deadline, t.progress, t.estimasi_jam " +
                 "FROM task t LEFT JOIN kategori k ON t.kategori_id = k.id";
         try (Connection conn = DatabaseUtil.getConnection();
              Statement stmt = conn.createStatement();
@@ -154,7 +162,7 @@ public class TaskDAOManager implements TaskDao {
     public List<Task> getAllTasksByUserId(int userId) throws SQLException {
         List<Task> tasks = new ArrayList<>();
         String sql = "SELECT t.id, t.judul, t.deskripsi, t.kategori_id, k.nama_kategori AS namaKategoriDisplay, " +
-                "t.prioritas, t.idUser, t.deadline, t.progress " +
+                "t.prioritas, t.idUser, t.deadline, t.progress, t.estimasi_jam " +
                 "FROM task t LEFT JOIN kategori k ON t.kategori_id = k.id " +
                 "WHERE t.idUser = ? AND (t.progress != 'Selesai' OR t.progress IS NULL)";
         try (Connection conn = DatabaseUtil.getConnection();
@@ -173,7 +181,7 @@ public class TaskDAOManager implements TaskDao {
     public List<Task> getTasksByKategoriIdAndUserId(int kategoriId, int userId) throws SQLException {
         List<Task> tasks = new ArrayList<>();
         String sql = "SELECT t.id, t.judul, t.deskripsi, t.kategori_id, k.nama_kategori AS namaKategoriDisplay, " +
-                "t.prioritas, t.idUser, t.deadline, t.progress " +
+                "t.prioritas, t.idUser, t.deadline, t.progress, t.estimasi_jam " +
                 "FROM task t LEFT JOIN kategori k ON t.kategori_id = k.id " +
                 "WHERE t.kategori_id = ? AND t.idUser = ?";
         try (Connection conn = DatabaseUtil.getConnection();

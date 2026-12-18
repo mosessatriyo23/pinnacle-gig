@@ -29,6 +29,7 @@ $common = @(
     "--app-version", $Version,
     "--vendor", "Pinnacle Gig",
     "--description", "AI project manager untuk freelancer Indonesia",
+    "--icon", "packaging\PinnacleGig.ico",
     "--input", $dist,
     "--main-jar", "pinnacle.jar",
     "--main-class", "com.rplbo.ukdw.todolistfix.Launcher",

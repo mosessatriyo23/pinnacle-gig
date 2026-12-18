@@ -19,6 +19,11 @@ public class FormKategoriController {
     @FXML private TextField txtNamaKategori;
     @FXML private TextArea txtDeskripsi;
     @FXML private Button btnSimpan;
+    @FXML private TextField txtKlien;
+    @FXML private TextField txtFee;
+    @FXML private TextField txtRevisi;
+    @FXML private Label lblFormTitle;
+    @FXML private Label lblFormSubtitle;
 
     // AI fields
     @FXML private Label lblAiKategori;
@@ -48,6 +53,11 @@ public class FormKategoriController {
             if (txtDeskripsi != null && kategoriToEdit.getDeskripsi() != null) {
                 txtDeskripsi.setText(kategoriToEdit.getDeskripsi());
             }
+            if (txtKlien != null) txtKlien.setText(nullToEmpty(kategoriToEdit.getClientName()));
+            if (txtFee != null && kategoriToEdit.getFee() != null) txtFee.setText(String.format(java.util.Locale.forLanguageTag("id-ID"), "%,d", kategoriToEdit.getFee()));
+            if (txtRevisi != null && kategoriToEdit.getRevisiKuota() != null) txtRevisi.setText(String.valueOf(kategoriToEdit.getRevisiKuota()));
+            if (lblFormTitle != null) lblFormTitle.setText("Edit Proyek");
+            if (lblFormSubtitle != null) lblFormSubtitle.setText("Perbarui data klien, fee, dan kuota revisi");
             if (btnSimpan != null) btnSimpan.setText("Update");
         } else {
             this.isEditMode = false;
@@ -63,7 +73,7 @@ public class FormKategoriController {
     private void handleAiKategoriSuggest(ActionEvent event) {
         String nama = txtNamaKategori.getText().trim();
         if (nama.isEmpty()) {
-            if (lblAiKategori != null) lblAiKategori.setText("⚠️ Isi nama kategori terlebih dahulu.");
+            if (lblAiKategori != null) lblAiKategori.setText("Isi nama proyek terlebih dahulu.");
             return;
         }
         if (lblAiKategori != null) lblAiKategori.setText("⏳ AI sedang membuat saran...");
@@ -106,8 +116,27 @@ public class FormKategoriController {
         String deskripsi = (txtDeskripsi != null) ? txtDeskripsi.getText().trim() : "";
 
         if (namaKategori.isEmpty()) {
-            showAlert(Alert.AlertType.ERROR, "Input Tidak Valid", "Nama Kategori tidak boleh kosong.");
+            showAlert(Alert.AlertType.ERROR, "Input Tidak Valid", "Nama proyek tidak boleh kosong.");
             txtNamaKategori.requestFocus();
+            return;
+        }
+        String klien = txtKlien != null ? txtKlien.getText().trim() : "";
+        Long fee;
+        Integer revisi;
+        try {
+            fee = parseRupiah(txtFee != null ? txtFee.getText() : "");
+        } catch (NumberFormatException e) {
+            showAlert(Alert.AlertType.ERROR, "Input Tidak Valid", "Fee harus berupa angka, mis. 2.500.000.");
+            txtFee.requestFocus();
+            return;
+        }
+        try {
+            String r = txtRevisi != null ? txtRevisi.getText().trim() : "";
+            revisi = r.isEmpty() ? null : Integer.valueOf(r);
+            if (revisi != null && revisi < 0) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
+            showAlert(Alert.AlertType.ERROR, "Input Tidak Valid", "Kuota revisi harus angka bulat, mis. 2.");
+            txtRevisi.requestFocus();
             return;
         }
         if (this.currentUserId == -1) {
@@ -122,30 +151,49 @@ public class FormKategoriController {
 
             if (isEditMode) {
                 if (kategoriEdit == null || kategoriEdit.getId() == 0) {
-                    showAlert(Alert.AlertType.ERROR, "Error", "Data kategori untuk diedit tidak valid.");
+                    showAlert(Alert.AlertType.ERROR, "Error", "Data proyek untuk diedit tidak valid.");
                     return;
                 }
                 kategoriProses = new Kategori(kategoriEdit.getId(), namaKategori, deskripsi, kategoriEdit.getUserId());
+                applyProjectFields(kategoriProses, klien, fee, revisi);
                 sukses = kategoriDao.updateKategori(kategoriProses);
                 pesanAksi = "diperbarui";
             } else {
                 kategoriProses = new Kategori(namaKategori, deskripsi, this.currentUserId);
+                applyProjectFields(kategoriProses, klien, fee, revisi);
                 sukses = kategoriDao.addKategori(kategoriProses);
                 pesanAksi = "ditambahkan";
             }
 
             if (sukses) {
-                showAlert(Alert.AlertType.INFORMATION, "Sukses", "Kategori berhasil " + pesanAksi + ".");
+                showAlert(Alert.AlertType.INFORMATION, "Sukses", "Proyek berhasil " + pesanAksi + ".");
                 if (kategoriControllerParent != null) kategoriControllerParent.refreshTampilanKategori();
                 closeForm();
             } else {
-                showAlert(Alert.AlertType.ERROR, "Gagal", "Operasi kategori gagal.");
+                showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal menyimpan proyek.");
             }
         } catch (SQLException e) {
             e.printStackTrace();
             showAlert(Alert.AlertType.ERROR, "Database Error", "Terjadi kesalahan SQL: " + e.getMessage());
         }
     }
+
+    private static void applyProjectFields(Kategori k, String klien, Long fee, Integer revisi) {
+        k.setClientName(klien.isEmpty() ? null : klien);
+        k.setFee(fee);
+        k.setRevisiKuota(revisi);
+    }
+
+    /** "2.500.000", "Rp 2,500,000" atau "2500000" -> 2500000; kosong -> null. */
+    static Long parseRupiah(String text) {
+        String t = text == null ? "" : text.trim();
+        if (t.isEmpty()) return null;
+        String digits = t.replaceAll("(?i)rp|[\\s.,]", "");
+        if (!digits.matches("\\d{1,15}")) throw new NumberFormatException(text);
+        return Long.parseLong(digits);
+    }
+
+    private static String nullToEmpty(String s) { return s == null ? "" : s; }
 
     private void closeForm() {
         Node sourceNode = btnSimpan != null ? btnSimpan : txtNamaKategori;

@@ -44,8 +44,14 @@
                   </VBox>
                   <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
                      <children>
-                        <Label text="Kategori" styleClass="field-label"/>
-                        <ComboBox fx:id="kategoriEditComboBox" promptText="Pilih kategori" maxWidth="Infinity"/>
+                        <Label text="Proyek" styleClass="field-label"/>
+                        <ComboBox fx:id="kategoriEditComboBox" promptText="Pilih proyek" maxWidth="Infinity"/>
+                     </children>
+                  </VBox>
+                  <VBox styleClass="form-group" prefWidth="130" minWidth="120">
+                     <children>
+                        <Label text="Estimasi (jam)" styleClass="field-label"/>
+                        <TextField fx:id="estimasiEditField" promptText="mis. 3"/>
                      </children>
                   </VBox>
                </children>

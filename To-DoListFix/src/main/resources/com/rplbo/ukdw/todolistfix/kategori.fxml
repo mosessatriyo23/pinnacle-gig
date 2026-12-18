@@ -52,7 +52,7 @@
             <HBox fx:id="btnKategori" styleClass="nav-item, active" onMouseClicked="#handleKategoriClick">
                <children>
                   <SVGPath fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="nav-icon"/>
-                  <Label fx:id="lblKategori1" text="Kategori" styleClass="nav-label"/>
+                  <Label fx:id="lblKategori1" text="Proyek" styleClass="nav-label"/>
                </children>
             </HBox>
             <HBox fx:id="btnPrioritas" styleClass="nav-item" onMouseClicked="#handlePrioritasClick">
@@ -102,8 +102,8 @@
             <children>
                <VBox spacing="2">
                   <children>
-                     <Label text="Kategori" styleClass="page-title"/>
-                     <Label text="Kelompokkan tugas per klien atau jenis proyek" styleClass="page-subtitle"/>
+                     <Label text="Proyek" styleClass="page-title"/>
+                     <Label text="Proyek klien beserta fee dan tugasnya" styleClass="page-subtitle"/>
                   </children>
                </VBox>
                <Region HBox.hgrow="ALWAYS"/>
@@ -131,7 +131,7 @@
                            <SVGPath content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="chip-glyph"/>
                         </children>
                      </StackPane>
-                     <Label fx:id="lblJumlahKategori" text="Kategori (0)" styleClass="stat-label"/>
+                     <Label fx:id="lblJumlahKategori" text="Proyek (0)" styleClass="stat-label"/>
                   </children>
                </HBox>
                   <Region HBox.hgrow="ALWAYS"/>
@@ -141,20 +141,23 @@
                   <Button fx:id="btnHapusKategori" text="Hapus" styleClass="btn-soft-rose" onAction="#handleHapusKategori" mnemonicParsing="false">
                      <graphic><SVGPath content="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" styleClass="btn-glyph" scaleX="0.72" scaleY="0.72"/></graphic>
                   </Button>
-                  <Button text="Tambah kategori" styleClass="btn-success" onAction="#handleTambahKategori" mnemonicParsing="false">
+                  <Button text="Tambah proyek" styleClass="btn-success" onAction="#handleTambahKategori" mnemonicParsing="false">
                      <graphic><SVGPath content="M12 5v14M5 12h14" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
                   </Button>
                </children>
             </HBox>
             <TableView fx:id="tabell" VBox.vgrow="ALWAYS">
                <columns>
-                  <TableColumn fx:id="no" text="NO" prefWidth="50" minWidth="50.0" styleClass="col-center"/>
-                  <TableColumn fx:id="namaKategori" text="NAMA KATEGORI" prefWidth="220"/>
-                  <TableColumn fx:id="deskripsi" text="DESKRIPSI" prefWidth="280"/>
-                  <TableColumn fx:id="daftarTugasKolom" text="DAFTAR TUGAS" prefWidth="330"/>
+                  <TableColumn fx:id="no" text="NO" prefWidth="46" minWidth="46.0" maxWidth="46.0" styleClass="col-center"/>
+                  <TableColumn fx:id="namaKategori" text="PROYEK" prefWidth="180"/>
+                  <TableColumn fx:id="klienKolom" text="KLIEN" prefWidth="130"/>
+                  <TableColumn fx:id="feeKolom" text="FEE" prefWidth="110"/>
+                  <TableColumn fx:id="deskripsi" text="DESKRIPSI" prefWidth="180"/>
+                  <TableColumn fx:id="daftarTugasKolom" text="TUGAS" prefWidth="230"/>
                </columns>
+               <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
                <placeholder>
-                  <Label text="Belum ada kategori. Klik 'Tambah kategori'."/>
+                  <Label text="Belum ada proyek. Klik 'Tambah proyek'."/>
                </placeholder>
             </TableView>
             <Label text="Pilih satu baris lalu klik Edit atau Hapus." styleClass="field-hint"/>

@@ -9,6 +9,10 @@ public class Kategori {
     private String deskripsi;
     private int userId;
     private List<Task> daftarTugas;
+    // Pinnacle Gig: data proyek klien (boleh kosong untuk proyek lama)
+    private String clientName;
+    private Long fee;
+    private Integer revisiKuota;
 
     public Kategori(int id, String namaKategori, String deskripsi, int userId) {
         this.id = id;
@@ -50,6 +54,15 @@ public class Kategori {
     public void setDaftarTugas(List<Task> daftarTugas) {
         this.daftarTugas = daftarTugas;
     }
+
+    public String getClientName() { return clientName; }
+    public void setClientName(String clientName) { this.clientName = clientName; }
+
+    public Long getFee() { return fee; }
+    public void setFee(Long fee) { this.fee = fee; }
+
+    public Integer getRevisiKuota() { return revisiKuota; }
+    public void setRevisiKuota(Integer revisiKuota) { this.revisiKuota = revisiKuota; }
 
     @Override
     public String toString() {

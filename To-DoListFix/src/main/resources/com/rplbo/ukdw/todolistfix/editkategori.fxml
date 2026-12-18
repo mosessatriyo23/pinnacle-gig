@@ -14,8 +14,8 @@
             </StackPane>
             <VBox spacing="2">
                <children>
-                  <Label text="Edit Kategori" styleClass="modal-title"/>
-                  <Label text="Perbarui nama dan deskripsi kategori" styleClass="modal-subtitle"/>
+                  <Label text="Edit Proyek" styleClass="modal-title"/>
+                  <Label text="Perbarui nama dan deskripsi proyek" styleClass="modal-subtitle"/>
                </children>
             </VBox>
          </children>
@@ -24,14 +24,14 @@
          <children>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Nama kategori" styleClass="field-label"/>
+                        <Label text="Nama proyek" styleClass="field-label"/>
                         <TextField fx:id="txtNamaKategori" promptText="mis. Klien — Kopi Senja"/>
                      </children>
                   </VBox>
             <VBox styleClass="form-group" VBox.vgrow="ALWAYS">
                <children>
                   <Label text="Deskripsi" styleClass="field-label"/>
-                  <TextArea fx:id="txtDeskripsi" promptText="Jelaskan isi kategori ini" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
+                  <TextArea fx:id="txtDeskripsi" promptText="Jelaskan isi proyek ini" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
                </children>
             </VBox>
             <HBox styleClass="ai-inline">
@@ -39,7 +39,7 @@
                   <Button fx:id="btnAiEditKategori" text="Saran AI" styleClass="btn-ai, btn-sm" onAction="#handleAiEditKategori" mnemonicParsing="false" minWidth="100.0">
                      <graphic><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="btn-glyph" scaleX="0.7" scaleY="0.7"/></graphic>
                   </Button>
-                  <Label fx:id="lblAiEditKategori" text="Minta AI memperbaiki deskripsi kategori ini." wrapText="true" styleClass="ai-inline-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                  <Label fx:id="lblAiEditKategori" text="Minta AI memperbaiki deskripsi proyek ini." wrapText="true" styleClass="ai-inline-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                </children>
             </HBox>
          </children>

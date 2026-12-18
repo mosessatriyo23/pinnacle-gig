@@ -52,7 +52,7 @@
             <HBox fx:id="btnKategori" styleClass="nav-item" onMouseClicked="#handleKategoriClick">
                <children>
                   <SVGPath fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="nav-icon"/>
-                  <Label fx:id="lblKategori1" text="Kategori" styleClass="nav-label"/>
+                  <Label fx:id="lblKategori1" text="Proyek" styleClass="nav-label"/>
                </children>
             </HBox>
             <HBox fx:id="btnPrioritas" styleClass="nav-item" onMouseClicked="#handlePrioritasClick">
@@ -158,8 +158,14 @@
                         </VBox>
                         <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
                            <children>
-                              <Label text="Kategori" styleClass="field-label"/>
-                              <ComboBox fx:id="kategoriComboBox" promptText="Pilih kategori" maxWidth="Infinity"/>
+                              <Label text="Proyek" styleClass="field-label"/>
+                              <ComboBox fx:id="kategoriComboBox" promptText="Pilih proyek" maxWidth="Infinity"/>
+                           </children>
+                        </VBox>
+                        <VBox styleClass="form-group" prefWidth="130" minWidth="120">
+                           <children>
+                              <Label text="Estimasi (jam)" styleClass="field-label"/>
+                              <TextField fx:id="txtEstimasiJam" promptText="mis. 3"/>
                            </children>
                         </VBox>
                      </children>

@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.*?>
 
-<VBox prefHeight="470" prefWidth="520" styleClass="modal" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.FormKategoriController">
+<VBox prefHeight="600" prefWidth="540" styleClass="modal" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.FormKategoriController">
    <children>
       <HBox styleClass="modal-header, tone-emerald">
          <children>
@@ -14,8 +14,8 @@
             </StackPane>
             <VBox spacing="2">
                <children>
-                  <Label text="Kategori Baru" styleClass="modal-title"/>
-                  <Label text="Kelompokkan tugas berdasarkan klien atau proyek" styleClass="modal-subtitle"/>
+                  <Label fx:id="lblFormTitle" text="Proyek Baru" styleClass="modal-title"/>
+                  <Label fx:id="lblFormSubtitle" text="Catat klien, fee, dan kuota revisinya" styleClass="modal-subtitle"/>
                </children>
             </VBox>
          </children>
@@ -24,14 +24,36 @@
          <children>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Nama kategori" styleClass="field-label"/>
-                        <TextField fx:id="txtNamaKategori" promptText="mis. Klien — Kopi Senja"/>
+                        <Label text="Nama proyek" styleClass="field-label"/>
+                        <TextField fx:id="txtNamaKategori" promptText="mis. Rebranding Kopi Senja"/>
                      </children>
                   </VBox>
+                  <VBox styleClass="form-group">
+                     <children>
+                        <Label text="Klien" styleClass="field-label"/>
+                        <TextField fx:id="txtKlien" promptText="mis. Kopi Senja (Bu Rina)"/>
+                     </children>
+                  </VBox>
+                  <HBox spacing="12">
+                     <children>
+                        <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label text="Fee (Rp)" styleClass="field-label"/>
+                              <TextField fx:id="txtFee" promptText="mis. 2.500.000"/>
+                           </children>
+                        </VBox>
+                        <VBox styleClass="form-group" prefWidth="150">
+                           <children>
+                              <Label text="Kuota revisi" styleClass="field-label"/>
+                              <TextField fx:id="txtRevisi" promptText="mis. 2"/>
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
             <VBox styleClass="form-group" VBox.vgrow="ALWAYS">
                <children>
                   <Label text="Deskripsi" styleClass="field-label"/>
-                  <TextArea fx:id="txtDeskripsi" promptText="Jelaskan isi kategori ini" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
+                  <TextArea fx:id="txtDeskripsi" promptText="Ruang lingkup pekerjaan, deliverable, catatan klien" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
                </children>
             </VBox>
             <HBox styleClass="ai-inline">
@@ -39,7 +61,7 @@
                   <Button fx:id="btnAiKategori" text="Saran AI" styleClass="btn-ai, btn-sm" onAction="#handleAiKategoriSuggest" mnemonicParsing="false" minWidth="100.0">
                      <graphic><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="btn-glyph" scaleX="0.7" scaleY="0.7"/></graphic>
                   </Button>
-                  <Label fx:id="lblAiKategori" text="Isi nama kategori, AI akan menyarankan deskripsinya." wrapText="true" styleClass="ai-inline-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                  <Label fx:id="lblAiKategori" text="Isi nama proyek, AI akan menyarankan deskripsinya." wrapText="true" styleClass="ai-inline-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                </children>
             </HBox>
          </children>

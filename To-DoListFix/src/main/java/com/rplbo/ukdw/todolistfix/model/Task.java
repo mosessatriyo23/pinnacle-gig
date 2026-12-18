@@ -12,6 +12,7 @@ public class Task {
     private int idUser;
     private LocalDateTime deadline;
     private String progress;
+    private Double estimasiJam; // null = belum diestimasi
 
     public Task() {
     }
@@ -37,6 +38,18 @@ public class Task {
         this.idUser = idUser;
         this.deadline = deadline;
         this.progress = progress;
+    }
+
+    public Double getEstimasiJam() { return estimasiJam; }
+    public void setEstimasiJam(Double estimasiJam) { this.estimasiJam = estimasiJam; }
+
+    /** "3", "2,5" atau "2.5" -> jam; kosong -> null. Harus di antara 0 dan 200 jam. */
+    public static Double parseEstimasiJam(String text) {
+        String t = text == null ? "" : text.trim().replace(',', '.');
+        if (t.isEmpty()) return null;
+        double v = Double.parseDouble(t);
+        if (!(v > 0 && v <= 200)) throw new NumberFormatException("Estimasi harus di antara 0 dan 200 jam.");
+        return v;
     }
 
     public int getId() { return id; }

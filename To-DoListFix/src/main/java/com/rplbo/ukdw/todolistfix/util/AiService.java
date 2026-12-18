@@ -45,7 +45,7 @@ public class AiService {
 
     public static String suggestKategoriDescription(String namaKategori) {
         String prompt = "Kamu adalah asisten produktivitas. " +
-                "Buatkan deskripsi singkat (1-2 kalimat) yang menarik dan informatif untuk kategori tugas bernama: " +
+                "Buatkan deskripsi singkat (1-2 kalimat) yang menarik dan informatif untuk proyek freelance bernama: " +
                 "\"" + namaKategori + "\". " +
                 "Jawab dalam Bahasa Indonesia, langsung ke deskripsinya saja tanpa awalan.";
         return ask(prompt);
@@ -53,8 +53,8 @@ public class AiService {
 
     public static String improveKategoriDescription(String namaKategori, String deskripsiSaatIni) {
         String prompt = "Kamu adalah asisten produktivitas. " +
-                "Perbaiki atau lengkapi deskripsi kategori tugas berikut agar lebih informatif dan menarik. " +
-                "Nama Kategori: \"" + namaKategori + "\". " +
+                "Perbaiki atau lengkapi deskripsi proyek freelance berikut agar lebih informatif dan menarik. " +
+                "Nama Proyek: \"" + namaKategori + "\". " +
                 "Deskripsi saat ini: \"" + (deskripsiSaatIni != null ? deskripsiSaatIni : "") + "\". " +
                 "Berikan deskripsi yang lebih baik (1-2 kalimat). " +
                 "Jawab dalam Bahasa Indonesia, langsung ke deskripsinya saja.";

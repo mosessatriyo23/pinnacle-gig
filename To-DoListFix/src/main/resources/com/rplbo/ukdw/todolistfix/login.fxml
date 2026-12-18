@@ -28,7 +28,7 @@
                   <HBox styleClass="auth-feature">
                      <children>
                         <StackPane styleClass="auth-feature-dot"><children><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.62" scaleY="0.62"/></children></StackPane>
-                        <Label text="Tugas, kategori &amp; prioritas di satu dasbor" wrapText="true"/>
+                        <Label text="Tugas, proyek &amp; prioritas di satu dasbor" wrapText="true"/>
                      </children>
                   </HBox>
                   <HBox styleClass="auth-feature">

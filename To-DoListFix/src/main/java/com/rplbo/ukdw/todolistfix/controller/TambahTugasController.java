@@ -50,6 +50,7 @@ public class TambahTugasController {
     @FXML private Button btnBtl1;
     @FXML private Button btnKembali;
     @FXML private DatePicker pickDL;
+    @FXML private TextField txtEstimasiJam;
     @FXML private HBox btnHome;
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
@@ -236,10 +237,22 @@ public class TambahTugasController {
 
             DialogUtil.showWarning(
                     "Input Tidak Lengkap",
-                    "Silakan pilih kategori."
+                    "Silakan pilih proyek."
             );
 
             kategoriComboBox.requestFocus();
+            return;
+        }
+
+        Double estimasi;
+        try {
+            estimasi = Task.parseEstimasiJam(txtEstimasiJam != null ? txtEstimasiJam.getText() : "");
+        } catch (NumberFormatException e) {
+            DialogUtil.showWarning(
+                    "Input Tidak Valid",
+                    "Estimasi harus angka jam antara 0 dan 200, mis. 3 atau 2,5."
+            );
+            if (txtEstimasiJam != null) txtEstimasiJam.requestFocus();
             return;
         }
 
@@ -259,6 +272,7 @@ public class TambahTugasController {
         newTask.setDeadline(deadline);
         newTask.setIdUser(loggedInUserId);
         newTask.setProgress("Belum Selesai");
+        newTask.setEstimasiJam(estimasi);
 
         try {
 
@@ -297,7 +311,7 @@ public class TambahTugasController {
     private void loadKategoriToComboBox() {
         if (this.loggedInUserId == -1) {
             observableDaftarKategori.clear();
-            kategoriComboBox.setPromptText("Login untuk memilih kategori");
+            kategoriComboBox.setPromptText("Login untuk memilih proyek");
             return;
         }
         try {
@@ -308,15 +322,15 @@ public class TambahTugasController {
                 observableDaftarKategori.clear();
             }
             if (observableDaftarKategori.isEmpty()) {
-                kategoriComboBox.setPromptText("Belum ada kategori untuk Anda");
+                kategoriComboBox.setPromptText("Belum ada proyek untuk Anda");
             } else {
-                kategoriComboBox.setPromptText("Pilih Kategori");
+                kategoriComboBox.setPromptText("Pilih Proyek");
             }
         } catch (SQLException e) {
             e.printStackTrace();
             DialogUtil.showError(
                     "Error Database",
-                    "Gagal memuat daftar kategori: " + e.getMessage()
+                    "Gagal memuat daftar proyek: " + e.getMessage()
             );
         }
     }
@@ -363,9 +377,10 @@ public class TambahTugasController {
         txtJudulTugas.clear();
         txtDeskripsiTugas.clear();
         pickDL.setValue(null);
+        if (txtEstimasiJam != null) txtEstimasiJam.clear();
         chkPrioritas.setSelected(false);
         kategoriComboBox.getSelectionModel().clearSelection();
-        kategoriComboBox.setPromptText("Pilih Kategori");
+        kategoriComboBox.setPromptText("Pilih Proyek");
         if (lblAiResult != null) lblAiResult.setText("Klik tombol 'Analisis & Beri Saran' untuk mendapatkan rekomendasi AI.");
         if (lblAiPriority != null) lblAiPriority.setText("AI akan menyarankan apakah tugas ini perlu ditandai prioritas.");
         aiPrioritySuggestion = "";
