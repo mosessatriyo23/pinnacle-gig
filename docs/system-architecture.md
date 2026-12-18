@@ -1,0 +1,92 @@
+# Arsitektur Sistem — Pinnacle Gig
+
+[Audit Index](audits/README.md)
+
+Tanggal: 2026-12-19 · Commit: `50fbcbb0f685767af8bea08a7c4327aa94567bfb`
+
+Dokumen ini memotret kondisi sistem saat ini dan ditimpa setiap kali audit dijalankan. Semua isinya disimpulkan dari kode.
+
+## Ringkasan
+
+Pinnacle Gig adalah aplikasi **desktop JavaFX** (Java 17, satu pengguna per sesi OS) untuk freelancer. Aplikasi ini menyimpan proyek dan tugas di **SQLite lokal** dan memakai **agen Claude** (Anthropic Java SDK) untuk menyusun rencana kerja dari brief klien. Semua perubahan data dari agen harus disetujui pengguna dulu. Untuk juri, panggilan ke Claude lewat **proxy Cloudflare Worker** sehingga API key tidak pernah ada di aplikasi.
+
+## Stack
+
+| Lapisan | Teknologi | Bukti |
+|---|---|---|
+| Bahasa / runtime | Java 17 (JPMS, `module-info.java`) | `To-DoListFix/pom.xml:65-66`, `src/main/java/module-info.java` |
+| UI | JavaFX 17.0.6 (controls, fxml), 14 layar FXML, stage *undecorated* | `pom.xml:17-26`, `ToDoListApplication.java:30` |
+| Data | SQLite lewat `org.xerial:sqlite-jdbc` 3.42.0.0, file `~/PinnacleGig/pinnacle.sqlite` | `util/DatabaseUtil.java:14-19` |
+| Auth lokal | jBCrypt 0.4 (password + PIN 6 digit), sesi disimpan di Java Preferences (`todoApp/userId`) | `LoginController.java:84`, `util/PinService.java`, `util/SessionHelper.java` |
+| AI | `com.anthropic:anthropic-java` 3.19.0, model default `claude-opus-5-5`, Messages API beta (effort, server-side fallback) | `agent/ClaudeClientFactory.java:24`, `agent/AgentOrchestrator.java:126-135` |
+| Proxy juri | Cloudflare Worker (`proxy/worker.js`) dengan kode akses, allowlist model, batas `max_tokens` | `proxy/worker.js`, `proxy/wrangler.toml` |
+| Build / rilis | Maven, `jpackage` (portable zip + installer WiX), GitHub Actions | `packaging/build-windows.ps1`, `.github/workflows/release.yml` |
+
+## Komponen
+
+```
+Pengguna ──► JavaFX controllers (controller/*)
+               │  ├─ CRUD tugas & proyek ──► DAO (dao/*) ──► SQLite (~/PinnacleGig/pinnacle.sqlite)
+               │  ├─ Bantuan AI 1 langkah ──► util/AiService ─┐
+               │  └─ Agen AI ──► AgentSession ──► AgentOrchestrator (loop tool_use, maks 10 iterasi)
+               │                                   │   ├─ READ tools  → dijalankan langsung (baca DB)
+               │                                   │   └─ WRITE/EXTERNAL → PendingAction (ditahan)
+               │                                   ▼
+               │                  Tinjau Rencana ──► PlanExecutor (validasi ulang, 1 transaksi, PIN, agent_log, undo)
+               │                                   └─ EXTERNAL → file ~/PinnacleGig/output/*.html|*.txt
+               ▼
+         ClaudeClientFactory ──► (a) api.anthropic.com dengan ANTHROPIC_API_KEY
+                              └► (b) proxy Cloudflare (api.base_url + access_code) ──► api.anthropic.com
+```
+
+### Titik masuk
+- `Launcher.main` → `ToDoListApplication.start` (`ToDoListApplication.java:28`). Di sini database disiapkan (`DatabaseUtil.initializeDatabase`). Kalau Preferences menyimpan `userId`, aplikasi langsung membuka dashboard tanpa login (`ToDoListApplication.java:49-57`).
+- Navigasi antar-layar: `ToDoListApplication.setRoot` / `ShellSupport.go`. Layar dimuat ulang dari FXML setiap kali pindah.
+
+### Lapisan data
+
+| Tabel | Isi | Catatan |
+|---|---|---|
+| `users` | username, hash bcrypt | Tanpa kebijakan password |
+| `kategori` (= "Proyek" di UI) | nama, deskripsi, user_id, client_name, fee, revisi_kuota, scope_json | Kolom proyek ditambah lewat `addColumnIfMissing` |
+| `task` | judul, deskripsi, kategori_id, prioritas, idUser, deadline (ISO `LocalDateTime` string), progress, estimasi_jam | FK `ON DELETE SET NULL` / `CASCADE` dideklarasikan |
+| `agent_log` | audit setiap aksi agen + `undo_json` | Ditulis setelah transaksi WRITE |
+| `user_pin` | hash bcrypt PIN | |
+
+Migrasi skema bersifat *additive* (`CREATE TABLE IF NOT EXISTS` + `ALTER TABLE ADD COLUMN`). Tidak ada versi skema.
+
+**Catatan penting:** `PRAGMA foreign_keys = ON` hanya dijalankan di koneksi inisialisasi (`DatabaseUtil.java:65`). Koneksi lain dari `getConnection()` berjalan **tanpa** penegakan FK. Ini sudah diverifikasi dengan uji pada driver yang sama (lihat security-audit §M-1).
+
+### Model agen
+- 10 tool (`agent/tools/PinnacleTools.java`):
+  - READ: `submit_plan`, `extract_brief`, `list_projects`, `list_tasks`, `check_capacity`
+  - WRITE: `create_project`, `create_task`, `reschedule_task`
+  - EXTERNAL: `generate_quotation`, `draft_client_email`
+- Agen tidak punya tool untuk menghapus data.
+- Pertahanan prompt injection: brief dibungkus `<input_pengguna>` dan system prompt menyatakan isinya data. Pertahanan utamanya adalah persetujuan manusia sebelum aksi apa pun dijalankan.
+
+### Deployment
+- **Aplikasi:** dipaket `jpackage` dengan runtime Java bawaan (`build-windows.ps1`), berjalan di classpath lewat `Launcher`. Datanya ada di `%USERPROFILE%\PinnacleGig\`.
+- **Proxy:** `wrangler deploy` ke Cloudflare Workers. Secret yang dipakai `ANTHROPIC_API_KEY` dan `ACCESS_CODE`.
+- **CI:** setiap push ke `main` menjalankan test (Ubuntu) dan membuat paket Windows. Tag `v*` membuat GitHub Release. **Sampai tanggal audit belum ada tag maupun Release.**
+
+### Konfigurasi
+
+| Env | Properti (`~/PinnacleGig/config.properties`) |
+|---|---|
+| `ANTHROPIC_API_KEY` | – |
+| `PINNACLE_API_BASE_URL` | `api.base_url` |
+| `PINNACLE_ACCESS_CODE` | `access_code` |
+| `PINNACLE_MODEL` | `model` |
+
+### Residensi data
+
+| Data | Lokasi | Keluar perangkat? |
+|---|---|---|
+| Akun, proyek, tugas, log agen | SQLite lokal, tidak terenkripsi | Tidak |
+| Teks brief klien + data proyek/tugas yang dibaca tool | Dikirim ke Anthropic (langsung, atau lewat Cloudflare) | Ya, saat agen atau bantuan AI dipakai |
+| Penawaran / draf email | `~/PinnacleGig/output/` | Tidak (pengguna yang mengirim) |
+
+## Yang tidak jelas dari kode
+- Apakah proxy sudah di-deploy dan apakah batas belanja di Claude Console sudah dipasang. Ini tidak bisa diperiksa dari repo.
+- Ukuran data pengguna nyata. Analisis performa mengasumsikan skala satu freelancer (ratusan task).
