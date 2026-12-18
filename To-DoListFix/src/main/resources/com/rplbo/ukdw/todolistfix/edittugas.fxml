@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<VBox prefHeight="600" prefWidth="580" styleClass="modal" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.EditTugasController">
+   <children>
+      <HBox styleClass="modal-header, tone-sky">
+         <children>
+            <StackPane styleClass="chip-icon">
+               <children><SVGPath content="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" styleClass="chip-glyph"/></children>
+            </StackPane>
+            <VBox spacing="2">
+               <children>
+                  <Label text="Edit Tugas" styleClass="modal-title"/>
+                  <Label text="Ubah detail, deadline, atau prioritas" styleClass="modal-subtitle"/>
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+      <VBox styleClass="modal-body" VBox.vgrow="ALWAYS">
+         <children>
+                  <VBox styleClass="form-group">
+                     <children>
+                        <Label text="Judul tugas" styleClass="field-label"/>
+                        <TextField fx:id="judulEditField" promptText="Judul tugas"/>
+                     </children>
+                  </VBox>
+            <VBox styleClass="form-group" VBox.vgrow="ALWAYS">
+               <children>
+                  <Label text="Deskripsi" styleClass="field-label"/>
+                  <TextArea fx:id="deskripsiEditArea" promptText="Deskripsi tugas" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
+               </children>
+            </VBox>
+            <HBox spacing="14">
+               <children>
+                  <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label text="Deadline" styleClass="field-label"/>
+                        <DatePicker fx:id="deadlineDateEditPicker" promptText="Pilih tanggal" maxWidth="Infinity"/>
+                     </children>
+                  </VBox>
+                  <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label text="Kategori" styleClass="field-label"/>
+                        <ComboBox fx:id="kategoriEditComboBox" promptText="Pilih kategori" maxWidth="Infinity"/>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <HBox styleClass="priority-toggle">
+               <children>
+                  <CheckBox fx:id="prioritasEditCheckBox" text="Tugas prioritas" mnemonicParsing="false"/>
+               </children>
+            </HBox>
+            <HBox styleClass="ai-inline">
+               <children>
+                  <Button fx:id="btnAiSuggestEdit" text="Saran AI" styleClass="btn-ai, btn-sm" onAction="#handleAiSuggestEdit" mnemonicParsing="false" minWidth="100.0">
+                     <graphic><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="btn-glyph" scaleX="0.7" scaleY="0.7"/></graphic>
+                  </Button>
+                  <Label fx:id="lblAiResultEdit" text="Minta AI meninjau dan menyempurnakan tugas ini." wrapText="true" styleClass="ai-inline-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+      <HBox styleClass="modal-footer">
+         <children>
+            <Button fx:id="batalEditButton" text="Batal" styleClass="btn-ghost" cancelButton="true" onAction="#handleBatalEdit" mnemonicParsing="false"/>
+            <Button fx:id="simpanEditButton" text="Simpan perubahan" styleClass="btn-primary" defaultButton="true" onAction="#handleSimpanEdit" mnemonicParsing="false"/>
+         </children>
+      </HBox>
+   </children>
+</VBox>

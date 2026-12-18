@@ -1,0 +1,7 @@
+﻿# Data lokal aplikasi (berisi akun dan data pengguna asli)
+*.sqlite
+*.sqlite-journal
+
+# IDE
+.idea/
+*.iml

@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<BorderPane prefHeight="700.0" prefWidth="1180.0" styleClass="app-shell" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.AgentController">
+   <left>
+      <VBox styleClass="sidebar">
+         <children>
+            <HBox styleClass="brand">
+               <children>
+                  <StackPane styleClass="brand-logo">
+                     <children>
+                        <SVGPath content="M2 20L9.5 6.5l4.5 7.5 2.8-3.8L22 20z" styleClass="brand-logo-shape"/>
+                     </children>
+                  </StackPane>
+                  <VBox spacing="1">
+                     <children>
+                        <Label text="Pinnacle" styleClass="brand-name"/>
+                        <Label text="Gig Workspace" styleClass="brand-tag"/>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <Label text="MENU UTAMA" styleClass="nav-section"/>
+            <HBox fx:id="btnHome" styleClass="nav-item" onMouseClicked="#handleHomeClick">
+               <children>
+                  <SVGPath fx:id="lgHome" content="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9" styleClass="nav-icon"/>
+                  <Label fx:id="lblHome" text="Dashboard" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnAgent" styleClass="nav-item, active" onMouseClicked="#handleAgentClick">
+               <children>
+                  <SVGPath fx:id="lgAgent" content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="nav-icon"/>
+                  <Label fx:id="lblAgent" text="Agen AI" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnLog" styleClass="nav-item" onMouseClicked="#handleLogClick">
+               <children>
+                  <SVGPath fx:id="lgLog" content="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" styleClass="nav-icon"/>
+                  <Label fx:id="lblLog" text="Log Aktivitas" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnSemuaTugas" styleClass="nav-item" onMouseClicked="#handleSemuaTugasClick">
+               <children>
+                  <SVGPath fx:id="lgSemuaTugas" content="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" styleClass="nav-icon"/>
+                  <Label fx:id="lblSemuaTugas1" text="Semua Tugas" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnKategori" styleClass="nav-item" onMouseClicked="#handleKategoriClick">
+               <children>
+                  <SVGPath fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="nav-icon"/>
+                  <Label fx:id="lblKategori1" text="Kategori" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnPrioritas" styleClass="nav-item" onMouseClicked="#handlePrioritasClick">
+               <children>
+                  <SVGPath fx:id="lgPrioritas" content="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" styleClass="nav-icon"/>
+                  <Label fx:id="lblPrioritas1" text="Prioritas" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <Region VBox.vgrow="ALWAYS"/>
+            <HBox styleClass="user-card">
+               <children>
+                  <StackPane styleClass="avatar">
+                     <children>
+                        <SVGPath content="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 20.5a7.5 7.5 0 0 1 15 0" styleClass="avatar-icon" scaleX="0.75" scaleY="0.75"/>
+                     </children>
+                  </StackPane>
+                  <VBox spacing="1">
+                     <children>
+                        <Label fx:id="lblname" text="User" styleClass="user-name"/>
+                        <Label text="Freelancer" styleClass="user-role"/>
+                     </children>
+                  </VBox>
+               </children>
+               <VBox.margin>
+                  <Insets bottom="6.0" top="6.0"/>
+               </VBox.margin>
+            </HBox>
+            <HBox fx:id="btnLogOut" styleClass="nav-item" onMouseClicked="#handleLogoutClick">
+               <children>
+                  <SVGPath fx:id="lgLogOut" content="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4" styleClass="nav-icon"/>
+                  <Label fx:id="lblLogOut" text="Keluar akun" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnExit" styleClass="nav-item, danger" onMouseClicked="#handleExitClick">
+               <children>
+                  <SVGPath fx:id="lgLogOut1" content="M12 3v8M6.5 6.5a8 8 0 1 0 11 0" styleClass="nav-icon"/>
+                  <Label fx:id="lblLogOut1" text="Tutup aplikasi" styleClass="nav-label"/>
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+   </left>
+   <center>
+      <VBox>
+         <children>
+         <HBox styleClass="topbar">
+            <children>
+               <VBox spacing="2">
+                  <children>
+                     <Label text="Agen AI" styleClass="page-title"/>
+                     <Label text="Tempel brief klien — agen menyusun rencana, kamu yang memutuskan" styleClass="page-subtitle"/>
+                  </children>
+               </VBox>
+               <Region HBox.hgrow="ALWAYS"/>
+               <HBox styleClass="clock-pill">
+                  <children>
+                     <SVGPath content="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5V12l3 2" styleClass="clock-icon"/>
+                     <VBox>
+                        <children>
+                           <Label fx:id="lblJmMntDtk" text="00:00:00" styleClass="clock-time"/>
+                           <Label fx:id="lblTglBlnThn" text="-" styleClass="clock-date"/>
+                        </children>
+                     </VBox>
+                  </children>
+               </HBox>
+            </children>
+         </HBox>
+         <VBox styleClass="page-content" VBox.vgrow="ALWAYS">
+            <children>
+            <HBox spacing="18" VBox.vgrow="ALWAYS">
+               <children>
+                  <VBox styleClass="card, tone-violet" minWidth="372.0" maxWidth="372.0" spacing="12">
+                     <children>
+                  <HBox styleClass="card-header">
+                     <children>
+                        <StackPane styleClass="chip-icon">
+                           <children>
+                              <SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="chip-glyph"/>
+                           </children>
+                        </StackPane>
+                        <VBox spacing="1">
+                           <children>
+                              <Label text="Brief klien" styleClass="card-title"/>
+                              <Label text="Tempel chat WA, email, atau catatan proyek" styleClass="card-caption"/>
+                           </children>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                     </children>
+                  </HBox>
+                  <TextArea fx:id="txtBrief" wrapText="true" VBox.vgrow="ALWAYS" promptText="Contoh: Mau bikin logo + 5 desain feed IG, budget 2 juta, butuh sebelum 20 Jan, revisi 2x…"/>
+                  <Button fx:id="btnExample" text="Pakai contoh brief" styleClass="btn-ghost, btn-sm" onAction="#handleExample" mnemonicParsing="false"/>
+                  <VBox styleClass="hitl-box">
+                     <children>
+                        <Label text="Kendali tetap di tanganmu" styleClass="field-label"/>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                           <children>
+                              <Label text="OTOMATIS" styleClass="badge, badge-sky" minWidth="-Infinity" prefWidth="112.0" alignment="CENTER"/>
+                              <Label text="Membaca data &amp; mengecek kapasitas" wrapText="true" styleClass="hitl-text"/>
+                           </children>
+                        </HBox>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                           <children>
+                              <Label text="BUTUH APPROVE" styleClass="badge, badge-amber" minWidth="-Infinity" prefWidth="112.0" alignment="CENTER"/>
+                              <Label text="Membuat proyek, task, menggeser jadwal" wrapText="true" styleClass="hitl-text"/>
+                           </children>
+                        </HBox>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                           <children>
+                              <Label text="APPROVE + PIN" styleClass="badge, badge-pink" minWidth="-Infinity" prefWidth="112.0" alignment="CENTER"/>
+                              <Label text="Penawaran harga &amp; draf email klien" wrapText="true" styleClass="hitl-text"/>
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+                  <Button fx:id="btnRun" text="Jalankan agen" styleClass="btn-ai, btn-block" maxWidth="Infinity" onAction="#handleRun" defaultButton="true" mnemonicParsing="false">
+                     <graphic><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
+                  </Button>
+                  <Label fx:id="lblRunHint" text="" wrapText="true" styleClass="field-hint"/>
+                     </children>
+                  </VBox>
+                  <VBox styleClass="card, tone-indigo" HBox.hgrow="ALWAYS" spacing="12">
+                     <children>
+                  <HBox styleClass="card-header">
+                     <children>
+                        <StackPane styleClass="chip-icon">
+                           <children>
+                              <SVGPath content="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" styleClass="chip-glyph"/>
+                           </children>
+                        </StackPane>
+                        <VBox spacing="1">
+                           <children>
+                              <Label text="Jejak agen" styleClass="card-title"/>
+                              <Label text="Setiap langkah agen, secara live" styleClass="card-caption"/>
+                           </children>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <ProgressIndicator fx:id="spinner" prefHeight="20.0" prefWidth="20.0" visible="false"/>
+                        <Label fx:id="lblRunStatus" text="Siap" styleClass="run-pill, status-idle"/>
+                     </children>
+                  </HBox>
+                  <ListView fx:id="traceList" styleClass="trace-list" VBox.vgrow="ALWAYS"/>
+                  <HBox spacing="12" alignment="CENTER_LEFT">
+                     <children>
+                        <Label fx:id="lblStats" text="" wrapText="true" styleClass="field-hint" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <Button fx:id="btnReview" text="Tinjau rencana" styleClass="btn-primary" onAction="#handleReview" disable="true" mnemonicParsing="false" minWidth="-Infinity">
+                           <graphic><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
+                        </Button>
+                     </children>
+                  </HBox>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            </children>
+         </VBox>
+         </children>
+      </VBox>
+   </center>
+</BorderPane>

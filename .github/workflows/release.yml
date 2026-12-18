@@ -1,0 +1,75 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: To-DoListFix
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Unit test
+        run: mvn -B -q test
+
+  package-windows:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: To-DoListFix
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Versi
+        id: ver
+        run: |
+          $v = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "1.0.0" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: jpackage (portable zip)
+        run: ./packaging/build-windows.ps1 -Version ${{ steps.ver.outputs.version }}
+      # Installer .exe butuh WiX Toolset 3; bila image runner tidak punya, zip portable tetap dirilis.
+      - name: jpackage (installer .exe)
+        continue-on-error: true
+        run: ./packaging/build-windows.ps1 -Version ${{ steps.ver.outputs.version }} -Installer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PinnacleGig-windows
+          path: To-DoListFix/target/release/*
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PinnacleGig-windows
+          path: dist
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${{ github.ref_name }}" dist/* --repo "${{ github.repository }}"
+          --title "Pinnacle Gig ${{ github.ref_name }}" --generate-notes

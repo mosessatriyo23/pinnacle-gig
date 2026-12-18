@@ -1,0 +1,128 @@
+package com.rplbo.ukdw.todolistfix.agent;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Implementasi AgentTool berbasis builder, supaya definisi tool ringkas. */
+public final class SimpleTool implements AgentTool {
+
+    @FunctionalInterface
+    public interface Handler {
+        String handle(ToolContext ctx, Map<String, Object> input) throws Exception;
+    }
+
+    private final String name;
+    private final String description;
+    private final RiskLevel risk;
+    private final Map<String, Object> properties;
+    private final List<String> required;
+    private final Handler summarizer;
+    private final Handler handler;
+    private final Handler undoHandler;
+
+    private SimpleTool(Builder b) {
+        this.name = b.name;
+        this.description = b.description;
+        this.risk = b.risk;
+        this.properties = Map.copyOf(b.properties);
+        this.required = List.copyOf(b.required);
+        this.summarizer = b.summarizer;
+        this.handler = b.handler;
+        this.undoHandler = b.undoHandler;
+    }
+
+    public static Builder read(String name, String description) {
+        return new Builder(name, description, RiskLevel.READ);
+    }
+
+    public static Builder write(String name, String description) {
+        return new Builder(name, description, RiskLevel.WRITE);
+    }
+
+    public static Builder external(String name, String description) {
+        return new Builder(name, description, RiskLevel.EXTERNAL);
+    }
+
+    @Override public String name() { return name; }
+    @Override public String description() { return description; }
+    @Override public RiskLevel risk() { return risk; }
+    @Override public Map<String, Object> properties() { return properties; }
+    @Override public List<String> required() { return required; }
+
+    @Override
+    public String summarize(ToolContext ctx, Map<String, Object> input) throws Exception {
+        return summarizer != null ? summarizer.handle(ctx, input) : name + " " + input;
+    }
+
+    @Override
+    public String execute(ToolContext ctx, Map<String, Object> input) throws Exception {
+        return handler.handle(ctx, input);
+    }
+
+    @Override
+    public boolean undoable() {
+        return undoHandler != null;
+    }
+
+    @Override
+    public String undo(ToolContext ctx, Map<String, Object> undoData) throws Exception {
+        if (undoHandler == null) return AgentTool.super.undo(ctx, undoData);
+        return undoHandler.handle(ctx, undoData);
+    }
+
+    public static final class Builder {
+        private final String name;
+        private final String description;
+        private final RiskLevel risk;
+        private final Map<String, Object> properties = new LinkedHashMap<>();
+        private final List<String> required = new ArrayList<>();
+        private Handler summarizer;
+        private Handler handler;
+        private Handler undoHandler;
+
+        private Builder(String name, String description, RiskLevel risk) {
+            this.name = name;
+            this.description = description;
+            this.risk = risk;
+        }
+
+        /** Properti sederhana: type = string / number / integer / boolean. */
+        public Builder prop(String key, String type, String desc, boolean isRequired) {
+            return schema(key, Map.of("type", type, "description", desc), isRequired);
+        }
+
+        /** Array berisi string. */
+        public Builder stringArray(String key, String desc, boolean isRequired) {
+            return schema(key, Map.of("type", "array", "items", Map.of("type", "string"), "description", desc), isRequired);
+        }
+
+        public Builder schema(String key, Map<String, Object> schema, boolean isRequired) {
+            properties.put(key, schema);
+            if (isRequired) required.add(key);
+            return this;
+        }
+
+        public Builder summary(Handler summarizer) {
+            this.summarizer = summarizer;
+            return this;
+        }
+
+        public Builder handler(Handler handler) {
+            this.handler = handler;
+            return this;
+        }
+
+        /** Cara membatalkan aksi; menerima data yang dicatat handler lewat ctx.recordUndo(). */
+        public Builder undo(Handler undoHandler) {
+            this.undoHandler = undoHandler;
+            return this;
+        }
+
+        public SimpleTool build() {
+            if (handler == null) throw new IllegalStateException("Tool " + name + " belum punya handler");
+            return new SimpleTool(this);
+        }
+    }
+}

@@ -1,0 +1,159 @@
+.white-backgorund{
+    -fx-background-color: #fff;
+}
+
+.transparent{
+    -fx-background-color: rgba(0,0,0,0);
+}
+
+.round-layout{
+    -fx-background-color: #D7D7D7;
+    -fx-background-radius: 20;
+}
+
+.selected {
+    -fx-background-color: linear-gradient(to right, #F28B3D 5px, rgba(242,139,61,0.15) 5px);
+}
+
+.mouse-moved:hover {
+    -fx-background-color: linear-gradient(to right, rgba(242,139,61,0.5) 5px, #E4E4E4 5px);
+}
+
+.container{
+    -fx-background-color: #fff;
+    -fx-background-radius: 15;
+}
+.container-orange{
+    -fx-background-color: #FFF494;
+    -fx-background-radius: 15;
+}
+
+.white-backgorund{
+    -fx-background-color: #fff;
+}
+
+.transparent{
+    -fx-background-color: rgba(0,0,0,0);
+}
+
+.round-layout{
+    -fx-background-color: #D7D7D7;
+    -fx-background-radius: 20;
+}
+
+.selected {
+    -fx-padding: 10;
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+    -fx-transition: all 0.3s ease;
+    -fx-background-color: linear-gradient(to right, #fecb4b 5px, rgba(242,139,61,0.15) 5px);
+}
+
+.mouse-moved:hover {
+    -fx-background-color: linear-gradient(to right, rgba(242,139,61,0.5) 5px, #E4E4E4 5px);
+}
+
+.container{
+    -fx-background-color: #fff;
+    -fx-background-radius: 15;
+}
+
+.container-orange{
+    -fx-background-color: #FFF494;
+    -fx-background-radius: 15;
+}
+
+.sidebar-item {
+    -fx-padding: 10;
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-transition: all 0.3s ease;
+}
+
+.sidebar-icon, .sidebar-label {
+    -fx-transition: all 0.3s ease;
+}
+
+.sidebar-item:hover {
+    -fx-background-color: #ffdd88;
+}
+
+.sidebar-item-exitlogout:hover {
+    -fx-background-color: #FF8989FF;
+}
+
+.sidebar-item-exitlogout {
+    -fx-padding: 10;
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-transition: all 0.3s ease;
+}
+
+.sidebar-item:hover ImageView,
+.sidebar-item:hover Label {
+    -fx-scale-x: 1.12;
+    -fx-scale-y: 1.12;
+    -fx-transition: all 0.3s ease;
+}
+
+.sidebar-item.active {
+    -fx-background-color: #fecb4b;
+    -fx-text-fill: white;
+}
+
+.sidebar-item.active Label {
+    -fx-text-fill: white;
+}
+
+.sidebar-item.active ImageView {
+    -fx-effect: dropshadow(gaussian, white, 5, 0, 0, 0);
+}
+
+.semua-tugas-container {
+    -fx-padding: 20;
+    -fx-background-color: #f8f9fa;
+}
+
+.judul-semua-tugas {
+    -fx-font-size: 24px;
+    -fx-text-fill: #ffaf00;
+    -fx-font-family: "Arial Black";
+}
+
+.custom-table {
+    -fx-border-color: #dee2e6;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-font-size: 13px;
+}
+
+.custom-table .column-header {
+    -fx-background-color: #ffecb3;
+    -fx-font-weight: bold;
+    -fx-text-fill: #333;
+}
+
+.btn-tambah {
+    -fx-background-color: #ffaf00;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 10 20;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+
+.clickable-label, .clickable-image {
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(one-pass-box, rgba(0,0,0,0.2), 2, 0, 0, 1);
+}
+
+.clickable-label:hover, .clickable-image:hover {
+    -fx-opacity: 0.8;
+    -fx-translate-y: 1;
+}

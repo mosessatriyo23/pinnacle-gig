@@ -1,0 +1,225 @@
+package com.rplbo.ukdw.todolistfix.agent;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * Menjalankan dan membatalkan aksi yang disetujui pengguna.
+ * - Sebelum apa pun dijalankan, semua aksi yang disetujui divalidasi ulang (input bisa sudah diedit di
+ *   Review Plan, dan aksi yang dirujuk bisa saja ditolak). Ada masalah => tidak ada yang dijalankan.
+ * - Semua aksi WRITE dijalankan dalam SATU transaksi SQLite: satu gagal, semuanya dibatalkan.
+ * - Aksi EXTERNAL dijalankan setelah transaksi berhasil, dan hanya bila PIN sudah diverifikasi.
+ * - Setiap aksi dicatat di agent_log, termasuk data untuk undo.
+ */
+public final class PlanExecutor {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final AgentOrchestrator.ConnectionProvider db;
+    private final Path outputDir;
+    private final Function<String, AgentTool> toolLookup;
+
+    public PlanExecutor(AgentOrchestrator.ConnectionProvider db, Path outputDir, ToolRegistry registry) {
+        this.db = db;
+        this.outputDir = outputDir;
+        this.toolLookup = name -> registry.get(name).orElse(null);
+    }
+
+    /**
+     * Validasi ulang aksi yang disetujui, berurutan, dan perbarui ringkasannya.
+     * Bisa dipanggil UI setiap kali pengguna mengedit atau mencentang aksi.
+     * @return daftar masalah; kosong bila rencana siap dijalankan.
+     */
+    public List<String> validate(List<PendingAction> actions, int userId) throws SQLException {
+        try (Connection conn = db.get()) {
+            return validate(conn, approved(actions), userId);
+        }
+    }
+
+    private List<String> validate(Connection conn, List<PendingAction> approved, int userId) {
+        List<String> problems = new ArrayList<>();
+        List<PendingAction> before = new ArrayList<>();
+        for (PendingAction a : approved) {
+            String invalid = ToolInputs.validate(a.tool(), a.input());
+            if (invalid == null) {
+                try {
+                    a.setSummary(a.tool().summarize(new ToolContext(userId, conn, outputDir, List.copyOf(before)), a.input()));
+                } catch (Exception e) {
+                    invalid = e.getMessage();
+                }
+            }
+            if (invalid != null) problems.add("#" + a.seq() + " " + a.tool().name() + ": " + invalid);
+            before.add(a);
+        }
+        return problems;
+    }
+
+    /**
+     * @param pinVerified true bila pengguna sudah memasukkan PIN yang benar di layar Review Plan.
+     * @return true bila semua aksi yang disetujui berhasil.
+     * @throws PlanValidationException bila ada aksi tidak valid; tidak ada yang dijalankan.
+     */
+    public boolean execute(String runId, List<PendingAction> actions, int userId, boolean pinVerified)
+            throws SQLException, PlanValidationException {
+        List<PendingAction> approved = approved(actions);
+        if (approved.stream().anyMatch(a -> a.risk().needsPin()) && !pinVerified) {
+            throw new IllegalStateException("Aksi EXTERNAL butuh verifikasi PIN sebelum dijalankan.");
+        }
+
+        boolean allOk = true;
+        try (Connection conn = db.get()) {
+            List<String> problems = validate(conn, approved, userId);
+            if (!problems.isEmpty()) throw new PlanValidationException(problems);
+
+            // 1. WRITE: satu transaksi
+            List<PendingAction> writes = approved.stream().filter(a -> a.risk() == RiskLevel.WRITE).toList();
+            if (!writes.isEmpty()) {
+                conn.setAutoCommit(false);
+                PendingAction current = null;
+                try {
+                    for (PendingAction a : writes) {
+                        current = a;
+                        ToolContext ctx = new ToolContext(userId, conn, outputDir);
+                        a.setResult(a.tool().execute(ctx, a.input()));
+                        a.setUndoData(ctx.undoData());
+                    }
+                    conn.commit();
+                    writes.forEach(a -> a.setStatus(PendingAction.Status.EXECUTED));
+                } catch (Exception e) {
+                    conn.rollback();
+                    allOk = false;
+                    String reason = "Dibatalkan karena aksi #" + (current != null ? current.seq() : "?")
+                            + " gagal: " + e.getMessage();
+                    for (PendingAction a : writes) {
+                        a.setStatus(PendingAction.Status.FAILED);
+                        a.setResult(a == current ? e.getMessage() : reason);
+                        a.setUndoData(Map.of());
+                    }
+                } finally {
+                    conn.setAutoCommit(true);
+                }
+            }
+
+            // 2. EXTERNAL: hanya kalau semua WRITE berhasil
+            for (PendingAction a : approved) {
+                if (a.risk() != RiskLevel.EXTERNAL) continue;
+                if (!allOk) {
+                    a.setStatus(PendingAction.Status.FAILED);
+                    a.setResult("Tidak dijalankan karena perubahan database dibatalkan.");
+                    continue;
+                }
+                try {
+                    a.setResult(a.tool().execute(new ToolContext(userId, conn, outputDir), a.input()));
+                    a.setStatus(PendingAction.Status.EXECUTED);
+                } catch (Exception e) {
+                    allOk = false;
+                    a.setStatus(PendingAction.Status.FAILED);
+                    a.setResult(e.getMessage());
+                }
+            }
+
+            // 3. Audit log untuk semua aksi, termasuk yang ditolak
+            for (PendingAction a : actions) {
+                if (a.status() == PendingAction.Status.PROPOSED) a.reject();
+                log(conn, runId, userId, a);
+            }
+        }
+        return allOk;
+    }
+
+    /**
+     * Membatalkan semua aksi WRITE yang dieksekusi dalam satu run, urutan terbalik, dalam satu transaksi.
+     * Aksi EXTERNAL (file yang sudah dibuat) tidak bisa dibatalkan dan dilewati.
+     * @return jumlah aksi yang dibatalkan.
+     */
+    public int undoRun(String runId, int userId) throws SQLException {
+        return undo("SELECT id, tool_name, undo_json FROM agent_log WHERE run_id = ? AND user_id = ? "
+                + "AND status = 'EXECUTED' AND undo_json IS NOT NULL ORDER BY id DESC", runId, userId);
+    }
+
+    /** Membatalkan satu aksi dari Activity Log. */
+    public int undoAction(int logId, int userId) throws SQLException {
+        return undo("SELECT id, tool_name, undo_json FROM agent_log WHERE id = ? AND user_id = ? "
+                + "AND status = 'EXECUTED' AND undo_json IS NOT NULL", logId, userId);
+    }
+
+    private int undo(String sql, Object key, int userId) throws SQLException {
+        try (Connection conn = db.get()) {
+            List<Object[]> rows = new ArrayList<>();
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setObject(1, key);
+                ps.setInt(2, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) rows.add(new Object[]{rs.getInt(1), rs.getString(2), rs.getString(3)});
+                }
+            }
+            if (rows.isEmpty()) throw new IllegalStateException("Tidak ada aksi yang bisa dibatalkan.");
+
+            conn.setAutoCommit(false);
+            try {
+                for (Object[] row : rows) {
+                    AgentTool tool = toolLookup.apply((String) row[1]);
+                    if (tool == null || !tool.undoable()) {
+                        throw new IllegalStateException("Aksi " + row[1] + " tidak bisa dibatalkan.");
+                    }
+                    Map<String, Object> data = JSON.readValue((String) row[2], new TypeReference<>() {});
+                    String msg = tool.undo(new ToolContext(userId, conn, outputDir), data);
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE agent_log SET status = 'UNDONE', result = ? WHERE id = ?")) {
+                        ps.setString(1, msg);
+                        ps.setInt(2, (Integer) row[0]);
+                        ps.executeUpdate();
+                    }
+                }
+                conn.commit();
+                return rows.size();
+            } catch (Exception e) {
+                conn.rollback();
+                throw e instanceof RuntimeException re ? re : new IllegalStateException(e.getMessage(), e);
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        }
+    }
+
+    private static List<PendingAction> approved(List<PendingAction> actions) {
+        return actions.stream().filter(a -> a.status() == PendingAction.Status.APPROVED).toList();
+    }
+
+    private static void log(Connection conn, String runId, int userId, PendingAction a) throws SQLException {
+        String sql = "INSERT INTO agent_log (run_id, user_id, tool_name, risk, input_json, summary, status, result, "
+                + "undo_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, runId);
+            ps.setInt(2, userId);
+            ps.setString(3, a.tool().name());
+            ps.setString(4, a.risk().name());
+            ps.setString(5, toJson(a.input()));
+            ps.setString(6, a.summary());
+            ps.setString(7, a.status().name());
+            ps.setString(8, a.result());
+            ps.setString(9, a.undoData().isEmpty() ? null : toJson(a.undoData()));
+            ps.setString(10, LocalDateTime.now().toString());
+            ps.executeUpdate();
+        }
+    }
+
+    private static String toJson(Object o) {
+        try {
+            return JSON.writeValueAsString(o);
+        } catch (Exception e) {
+            return String.valueOf(o);
+        }
+    }
+}

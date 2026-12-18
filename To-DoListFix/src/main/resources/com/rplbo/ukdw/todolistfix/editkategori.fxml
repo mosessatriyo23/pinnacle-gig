@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<VBox prefHeight="470" prefWidth="520" styleClass="modal" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.EditKategoriController">
+   <children>
+      <HBox styleClass="modal-header, tone-indigo">
+         <children>
+            <StackPane styleClass="chip-icon">
+               <children><SVGPath content="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" styleClass="chip-glyph"/></children>
+            </StackPane>
+            <VBox spacing="2">
+               <children>
+                  <Label text="Edit Kategori" styleClass="modal-title"/>
+                  <Label text="Perbarui nama dan deskripsi kategori" styleClass="modal-subtitle"/>
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+      <VBox styleClass="modal-body" VBox.vgrow="ALWAYS">
+         <children>
+                  <VBox styleClass="form-group">
+                     <children>
+                        <Label text="Nama kategori" styleClass="field-label"/>
+                        <TextField fx:id="txtNamaKategori" promptText="mis. Klien — Kopi Senja"/>
+                     </children>
+                  </VBox>
+            <VBox styleClass="form-group" VBox.vgrow="ALWAYS">
+               <children>
+                  <Label text="Deskripsi" styleClass="field-label"/>
+                  <TextArea fx:id="txtDeskripsi" promptText="Jelaskan isi kategori ini" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
+               </children>
+            </VBox>
+            <HBox styleClass="ai-inline">
+               <children>
+                  <Button fx:id="btnAiEditKategori" text="Saran AI" styleClass="btn-ai, btn-sm" onAction="#handleAiEditKategori" mnemonicParsing="false" minWidth="100.0">
+                     <graphic><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="btn-glyph" scaleX="0.7" scaleY="0.7"/></graphic>
+                  </Button>
+                  <Label fx:id="lblAiEditKategori" text="Minta AI memperbaiki deskripsi kategori ini." wrapText="true" styleClass="ai-inline-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+      <HBox styleClass="modal-footer">
+         <children>
+            <Button text="Batal" styleClass="btn-ghost" cancelButton="true" onAction="#handleBatal" mnemonicParsing="false"/>
+            <Button fx:id="btnSimpan" text="Simpan" styleClass="btn-primary" defaultButton="true" onAction="#handleSimpan" mnemonicParsing="false"/>
+         </children>
+      </HBox>
+   </children>
+</VBox>

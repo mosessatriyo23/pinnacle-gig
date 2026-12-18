@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<StackPane style="-fx-background-color: transparent; -fx-padding: 24;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.CustomDialogController">
+   <children>
+      <VBox fx:id="dialogCard" alignment="CENTER" spacing="10" prefWidth="360" maxWidth="360" styleClass="dialog-card">
+         <padding>
+            <Insets top="28" right="28" bottom="22" left="28"/>
+         </padding>
+         <children>
+            <Label fx:id="lblIcon" styleClass="dialog-icon"/>
+            <Label fx:id="lblTitle" styleClass="dialog-title" wrapText="true" textAlignment="CENTER" minHeight="-Infinity"/>
+            <Label fx:id="lblMessage" styleClass="dialog-message" wrapText="true" textAlignment="CENTER" minHeight="-Infinity"/>
+            <HBox alignment="CENTER" spacing="10">
+               <padding><Insets top="10"/></padding>
+               <children>
+                  <Button fx:id="btnCancel" text="Batal" visible="false" managed="false" onAction="#handleCancel" styleClass="btn-dialog-cancel" cancelButton="true" prefWidth="130" mnemonicParsing="false"/>
+                  <Button fx:id="btnOk" text="OK" onAction="#handleOk" styleClass="btn-dialog-ok" defaultButton="true" prefWidth="130" mnemonicParsing="false"/>
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+   </children>
+</StackPane>

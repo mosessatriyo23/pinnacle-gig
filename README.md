@@ -1,0 +1,134 @@
+<div align="center">
+
+# Pinnacle Gig
+
+**Agen AI project manager untuk freelancer Indonesia: tempel chat klien, agen menyusun proyek, task, jadwal, dan penawaran harga, lalu kamu yang menyetujui.**
+
+![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![JavaFX](https://img.shields.io/badge/JavaFX-17-0066CC?style=for-the-badge&logo=java&logoColor=white)
+![Claude](https://img.shields.io/badge/Claude-Opus_5.5-D97757?style=for-the-badge&logo=anthropic&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+
+</div>
+
+---
+
+## Masalah
+
+Freelancer kreatif dan digital di Indonesia menerima brief lewat WhatsApp: "logo + 5 feed IG, budget 2 juta, sebelum 20 Jan, revisi 2x". Dari satu chat itu mereka harus mencatat proyek, memecah pekerjaan, mengecek apakah minggu depan masih muat, menggeser pekerjaan lain, lalu membuat penawaran harga. Pekerjaan administrasi ini memakan waktu dan sering membuat jadwal bentrok.
+
+## Solusi
+
+Pinnacle Gig adalah aplikasi desktop dengan **agen AI (Claude)** yang mengerjakan semua langkah itu. Agen **tidak mengubah apa pun tanpa persetujuanmu**.
+
+1. **Tempel brief.** Agen membaca chat klien dan mengekstrak klien, scope, fee, deadline, dan kuota revisi.
+2. **Agen merencanakan dan memeriksa.** Agen membuat rencana langkah, lalu membaca proyek, task, dan kapasitas mingguanmu lewat tool calling.
+3. **Agen mengusulkan.** Usulannya berupa proyek baru, sub-task dengan estimasi jam dan jeda sebelum deadline, pergeseran task yang bentrok, penawaran harga, dan draf email klien.
+4. **Kamu meninjau.** Setiap usulan tampil sebagai *diff* (baru / digeser / eksternal) yang bisa disetujui, diedit, atau ditolak.
+5. **Eksekusi aman.** Perubahan data dijalankan dalam satu transaksi. Dokumen untuk klien butuh PIN. Semua tercatat di Log Aktivitas dan bisa di-**Undo**.
+
+## Kriteria agentic AI
+
+| Kriteria | Implementasi |
+|---|---|
+| Lebih dari text generation | Agen mengubah data nyata (proyek, task, jadwal) dan membuat dokumen (penawaran HTML, draf email). |
+| Tool calling | 10 tool: `extract_brief`, `submit_plan`, `list_projects`, `list_tasks`, `check_capacity`, `create_project`, `create_task`, `reschedule_task`, `generate_quotation`, `draft_client_email`. |
+| Task decomposition & otonomi | Loop agen hingga 10 iterasi: rencana → baca kondisi → pecah pekerjaan → atasi bentrok kapasitas → ringkasan. |
+| Human-in-the-loop | 3 tingkat risiko: **READ** jalan otomatis, **WRITE** butuh persetujuan, **EXTERNAL** butuh persetujuan + PIN. Ada layar Tinjau Rencana, Log Aktivitas, dan Undo per aksi atau per run. |
+
+## Fitur
+
+- **Agen AI**: jejak agen tampil live per langkah (rencana, tool call, aksi yang ditahan, ringkasan) beserta statistik run.
+- **Tinjau Rencana**: diff berwarna, centang setuju/tolak, form edit yang dibuat otomatis dari skema tool, validasi ulang setiap perubahan, dan PIN 6 digit (bcrypt) untuk aksi eksternal.
+- **Log Aktivitas**: riwayat per run dengan filter status, Undo per aksi atau per run, dan tombol buka file penawaran/email.
+- **Manajemen tugas**: dashboard dengan kalender deadline, daftar semua tugas, kategori/proyek, dan prioritas.
+- **Bantuan AI satu langkah**: saran cara mengerjakan tugas, deteksi prioritas, dan penulisan deskripsi kategori.
+
+## Coba sekarang
+
+### Untuk juri (tanpa install Java)
+
+1. Unduh `PinnacleGig-<versi>-windows-portable.zip` dari halaman [Releases](https://github.com/mosessatriyo23/pinnacle-gig/releases), ekstrak, lalu jalankan `PinnacleGig.exe`.
+2. Masuk dengan akun demo **`demo` / `pinnacle123`**. Akun ini berisi proyek dan tugas fiktif yang tanggalnya mengikuti hari ini.
+3. Aktifkan AI dengan URL proxy dan kode akses dari catatan pengiriman lomba. Buat file `%USERPROFILE%\PinnacleGig\config.properties`:
+   ```properties
+   api.base_url=<URL proxy>
+   access_code=<kode akses>
+   ```
+4. Buka **Agen AI**, klik **Pakai contoh brief**, lalu **Jalankan agen**.
+
+### Untuk developer
+
+Butuh JDK 17+ dan Maven 3.8+.
+
+```powershell
+cd To-DoListFix
+$env:ANTHROPIC_API_KEY = "<key kamu>"   # atau pakai proxy: PINNACLE_API_BASE_URL + PINNACLE_ACCESS_CODE
+mvn clean javafx:run
+```
+
+| Perintah | Fungsi |
+|---|---|
+| `mvn test` | Unit test agen dengan Claude tiruan (tanpa jaringan) |
+| `powershell -File packaging\build-windows.ps1` | Paket Windows portable (zip); tambah `-Installer` untuk `.exe` (butuh WiX 3) |
+
+Konfigurasi bisa lewat environment variable atau `~/PinnacleGig/config.properties`:
+
+| Env | Properti | Isi |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | – | Key Anthropic (mode langsung) |
+| `PINNACLE_API_BASE_URL` | `api.base_url` | URL proxy |
+| `PINNACLE_ACCESS_CODE` | `access_code` | Kode akses proxy |
+| `PINNACLE_MODEL` | `model` | Model Claude (default `claude-opus-5-5`) |
+
+Data disimpan di `~/PinnacleGig/`: database `pinnacle.sqlite` dan folder `output/` berisi penawaran dan draf email. Database baru otomatis diisi akun demo. Tidak ada data pengguna di repo ini.
+
+## Arsitektur
+
+```
+To-DoListFix/src/main/java/com/rplbo/ukdw/todolistfix/
+├── agent/                  # Inti agentic AI
+│   ├── AgentOrchestrator   # loop Claude + tool calling, menahan aksi WRITE/EXTERNAL
+│   ├── PlanExecutor        # validasi, eksekusi transaksional, PIN, audit log, undo
+│   ├── ToolRegistry, SimpleTool, RiskLevel, PendingAction, ...
+│   ├── ClaudeClientFactory # kredensial dari env/config (tanpa key di kode), dukungan proxy
+│   └── tools/PinnacleTools # 10 tool domain freelancer
+├── controller/             # Layar JavaFX (Agen AI, Tinjau Rencana, Log Aktivitas, dashboard, ...)
+├── dao/, model/            # Akses data tugas & kategori
+└── util/                   # Database, data demo, PIN, AiService, dialog, sesi
+proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key hanya di server)
+.github/workflows/          # Test + build paket Windows + GitHub Release saat tag v*
+```
+
+**Keamanan:**
+- Tidak ada API key di kode.
+- Mode juri memakai proxy dengan kode akses, pembatasan model, dan pembatasan `max_tokens`.
+- Teks brief diperlakukan sebagai data, bukan perintah, sebagai pertahanan terhadap prompt injection.
+- Agen tidak punya tool untuk menghapus data.
+
+## Asal proyek (deklarasi)
+
+Pinnacle Gig dikembangkan dari proyek mata kuliah **Rekayasa Perangkat Lunak Berorientasi Objek (RPLBO)** di Universitas Kristen Duta Wacana.
+
+| Periode | Isi | Pengembang |
+|---|---|---|
+| Mei–Jun 2025 | Aplikasi to-do list RPLBO: login/registrasi, CRUD tugas & kategori, prioritas, dashboard dengan kalender | Tim RPLBO (4 orang, di bawah) |
+| Jun 2026 | Redesain beberapa layar dan fitur bantuan AI satu langkah | Moses |
+| Des 2026 (untuk lomba) | Semua komponen agentic: AgentOrchestrator, 10 tool, PlanExecutor (transaksi, PIN, audit, undo), layar Agen AI, Tinjau Rencana, Log Aktivitas, redesain UI menyeluruh, migrasi AI ke Claude, proxy juri, paket installer, data demo | Moses |
+
+Repo ini dimulai dari salinan kode per Desember 2026. Riwayat commit lengkapnya, termasuk kontribusi tim RPLBO dan versi asli to-do list, ada di repo asal [mosessatriyo23/ProjectRPLBO](https://github.com/mosessatriyo23/ProjectRPLBO) (tag `rplbo-final` untuk versi to-do list, branch `feature/ui-redesign` untuk riwayat pengerjaan lomba).
+
+## Tim
+
+| Nama | NIM | Peran |
+|---|---|---|
+| Moses Satriyo Gentur Pinandhito | 71231016 | Software Engineer & UI Designer |
+| Mikhael Lev Hasiholan N | 71230991 | Developer (RPLBO) |
+| Nicholas Ayodya D | 71231000 | Developer (RPLBO) |
+| Arthur Benedict P | 71231029 | Developer (RPLBO) |
+
+Informatika, Universitas Kristen Duta Wacana.
+
+## Lisensi
+
+Dikembangkan untuk keperluan akademik dan kompetisi.

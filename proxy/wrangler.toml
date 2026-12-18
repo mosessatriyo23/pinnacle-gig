@@ -1,0 +1,11 @@
+name = "pinnacle-gig-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_MODELS = "claude-opus-5-5"
+MAX_TOKENS = "16000"
+
+# Secret TIDAK ditulis di sini. Set dengan:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put ACCESS_CODE

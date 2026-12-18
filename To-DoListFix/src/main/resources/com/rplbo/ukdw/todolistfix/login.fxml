@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<HBox prefHeight="520" prefWidth="860.0" styleClass="auth-root" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.LoginController">
+   <children>
+      <StackPane>
+         <children>
+            <VBox styleClass="auth-brand">
+               <children>
+                  <HBox styleClass="brand" style="-fx-padding: 0;">
+                     <children>
+                        <StackPane styleClass="brand-logo"><children><SVGPath content="M2 20L9.5 6.5l4.5 7.5 2.8-3.8L22 20z" styleClass="brand-logo-shape"/></children></StackPane>
+                        <VBox spacing="1">
+                           <children>
+                              <Label text="Pinnacle" styleClass="brand-name"/>
+                              <Label text="Gig Workspace" styleClass="brand-tag" style="-fx-text-fill: #EDE9FE;"/>
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+                  <Region VBox.vgrow="ALWAYS"/>
+                  <Label text="Manajer proyek AI untuk freelancer Indonesia." wrapText="true" styleClass="auth-brand-title"/>
+                  <Label text="Ubah brief klien menjadi rencana kerja, atur deadline, dan jaga semua proyek tetap on-track." wrapText="true" styleClass="auth-brand-text"/>
+                  <HBox styleClass="auth-feature">
+                     <children>
+                        <StackPane styleClass="auth-feature-dot"><children><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.62" scaleY="0.62"/></children></StackPane>
+                        <Label text="Tugas, kategori &amp; prioritas di satu dasbor" wrapText="true"/>
+                     </children>
+                  </HBox>
+                  <HBox styleClass="auth-feature">
+                     <children>
+                        <StackPane styleClass="auth-feature-dot"><children><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.62" scaleY="0.62"/></children></StackPane>
+                        <Label text="Saran AI untuk menyusun rencana kerja" wrapText="true"/>
+                     </children>
+                  </HBox>
+                  <HBox styleClass="auth-feature">
+                     <children>
+                        <StackPane styleClass="auth-feature-dot"><children><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.62" scaleY="0.62"/></children></StackPane>
+                        <Label text="Kalender deadline yang selalu terlihat" wrapText="true"/>
+                     </children>
+                  </HBox>
+                  <Region VBox.vgrow="ALWAYS"/>
+                  <Label text="© Pinnacle Gig" styleClass="auth-brand-text" style="-fx-font-size: 11px;"/>
+               </children>
+            </VBox>
+         </children>
+      </StackPane>
+      <VBox styleClass="auth-form" HBox.hgrow="ALWAYS">
+         <children>
+            <HBox alignment="TOP_RIGHT">
+               <children>
+                  <StackPane fx:id="closeLogin" styleClass="close-btn" onMouseClicked="#onCloseLogin">
+                     <children><SVGPath content="M6 6l12 12M18 6L6 18" styleClass="close-glyph" scaleX="0.75" scaleY="0.75"/></children>
+                  </StackPane>
+               </children>
+            </HBox>
+            <Region VBox.vgrow="ALWAYS"/>
+            <VBox spacing="4">
+               <children>
+                  <Label text="Selamat datang kembali" styleClass="auth-title"/>
+                  <Label text="Masuk untuk melanjutkan pekerjaanmu." styleClass="auth-subtitle"/>
+               </children>
+            </VBox>
+            <Label fx:id="errorLabel" text="" wrapText="true" styleClass="auth-error"/>
+                  <VBox styleClass="form-group">
+                     <children>
+                        <Label text="Username" styleClass="field-label"/>
+                        <TextField fx:id="usernameField" promptText="Masukkan username"/>
+                     </children>
+                  </VBox>
+                  <VBox styleClass="form-group">
+                     <children>
+                        <Label text="Password" styleClass="field-label"/>
+                        <PasswordField fx:id="passwordField" promptText="Masukkan password" onAction="#handleLogin"/>
+                     </children>
+                  </VBox>
+            <Button fx:id="loginButton" text="Masuk" styleClass="btn-primary, btn-block" maxWidth="Infinity" onAction="#handleLogin" onKeyPressed="#onKeyPressEvent" mnemonicParsing="false">
+               <VBox.margin><Insets top="6.0"/></VBox.margin>
+            </Button>
+            <HBox spacing="5" alignment="CENTER">
+               <children>
+                  <Label text="Belum punya akun?" styleClass="auth-switch"/>
+                  <Label fx:id="registerLabel" text="Daftar sekarang" styleClass="link"/>
+               </children>
+            </HBox>
+            <Label text="Coba dulu dengan akun demo:  demo  /  pinnacle123" styleClass="demo-hint" maxWidth="Infinity" alignment="CENTER"/>
+            <Region VBox.vgrow="ALWAYS"/>
+         </children>
+      </VBox>
+   </children>
+</HBox>
