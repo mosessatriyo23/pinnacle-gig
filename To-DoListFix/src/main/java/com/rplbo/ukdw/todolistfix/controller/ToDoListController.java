@@ -527,27 +527,7 @@ public class ToDoListController implements Initializable {
     }
 
     private void startClock() {
-        Thread clock = new Thread(() -> {
-            SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss");
-            SimpleDateFormat dateFormat = new SimpleDateFormat("dd MMM yy");
-            while (true) {
-                if (Thread.currentThread().isInterrupted()) break;
-                String time = timeFormat.format(Calendar.getInstance().getTime());
-                String tanggal = dateFormat.format(Calendar.getInstance().getTime());
-                Platform.runLater(() -> {
-                    if(lblJmMntDtk != null) lblJmMntDtk.setText(time);
-                    if(lblTglBlnThn != null) lblTglBlnThn.setText(tanggal);
-                });
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-            }
-        });
-        clock.setDaemon(true);
-        clock.start();
+        ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
 
     private Image loadImage(String imageName) {
@@ -611,7 +591,7 @@ public class ToDoListController implements Initializable {
     @FXML private void handleHomeClick(MouseEvent event) { loadScene("todolist.fxml"); }
     @FXML private void handleExitClick(MouseEvent event) {
         System.out.println("handleExitClick dipanggil!");
-        Platform.exit(); }
+        ToDoListApplication.requestExit(); }
     @FXML private void handleSemuaTugasClick(MouseEvent event) {
         try {
             ToDoListApplication.navigateToViewAndPassQuery("semuatugas.fxml", "Semua Tugas", true, "", SemuaTugasController.class);

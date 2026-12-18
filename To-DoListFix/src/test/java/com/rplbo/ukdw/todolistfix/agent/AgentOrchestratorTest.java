@@ -51,7 +51,7 @@ class AgentOrchestratorTest {
     }
 
     private Connection conn() throws SQLException {
-        return DriverManager.getConnection(dbUrl);
+        return DatabaseUtil.open(dbUrl);
     }
 
     /** Pengirim palsu: mengembalikan respons berurutan dan menyimpan request yang dikirim. */

@@ -8,6 +8,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Properties;
 
 public class DatabaseUtil {
     /** Lokasi data aplikasi: folder pengguna, supaya tetap bisa ditulis saat aplikasi diinstal. */
@@ -16,7 +17,7 @@ public class DatabaseUtil {
     private static final Path LEGACY_DB = Path.of("UserDB.sqlite");
 
     // Bisa diganti lewat -Dpinnacle.db.url=... (misalnya untuk pengujian dengan database sementara)
-    private static final String DB_URL = System.getProperty("pinnacle.db.url", defaultUrl());
+    private static volatile String DB_URL = System.getProperty("pinnacle.db.url", defaultUrl());
 
     private static String defaultUrl() {
         try {
@@ -42,8 +43,32 @@ public class DatabaseUtil {
         }
     }
 
+    /** File kunci satu instance, di samping file database yang dipakai. */
+    public static Path lockFile() {
+        String prefix = "jdbc:sqlite:";
+        if (DB_URL.startsWith(prefix) && !DB_URL.contains(":memory:")) {
+            return Path.of(DB_URL.substring(prefix.length()) + ".lock");
+        }
+        return DATA_DIR.resolve(".lock");
+    }
+
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(DB_URL);
+        return open(DB_URL);
+    }
+
+    /**
+     * Membuka koneksi SQLite dengan foreign key aktif. SQLite mematikan foreign key per koneksi
+     * secara default, jadi pengaturan ini harus ada di setiap koneksi, bukan hanya saat inisialisasi.
+     */
+    public static Connection open(String url) throws SQLException {
+        Properties props = new Properties();
+        props.setProperty("foreign_keys", "true");
+        return DriverManager.getConnection(url, props);
+    }
+
+    /** Hanya untuk pengujian: arahkan semua DAO ke database sementara. */
+    public static void useDatabaseUrlForTests(String url) {
+        DB_URL = url;
     }
 
     public static void initializeDatabase() {
@@ -130,6 +155,16 @@ public class DatabaseUtil {
                             "  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
                             ")"
             );
+
+            // Data lama yang dibuat saat foreign key belum aktif: tugas yang menunjuk proyek
+            // yang sudah dihapus dijadikan "tanpa proyek". Aman dijalankan berulang kali.
+            stmt.executeUpdate("UPDATE task SET kategori_id = NULL "
+                    + "WHERE kategori_id IS NOT NULL AND kategori_id NOT IN (SELECT id FROM kategori)");
+
+            stmt.execute("CREATE INDEX IF NOT EXISTS idx_task_user_deadline ON task(idUser, deadline)");
+            stmt.execute("CREATE INDEX IF NOT EXISTS idx_task_kategori ON task(kategori_id)");
+            stmt.execute("CREATE INDEX IF NOT EXISTS idx_kategori_user ON kategori(user_id)");
+            stmt.execute("CREATE INDEX IF NOT EXISTS idx_agent_log_user_run ON agent_log(user_id, run_id)");
 
             System.out.println("SQLite database initialized successfully");
         }

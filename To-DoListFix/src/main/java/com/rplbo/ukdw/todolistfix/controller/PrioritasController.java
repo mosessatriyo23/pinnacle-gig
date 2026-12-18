@@ -134,7 +134,7 @@ public class PrioritasController implements Initializable {
 
     @FXML private void handleExitClick(MouseEvent event) {
         System.out.println("handleExitClick dipanggil!");
-        Platform.exit();
+        ToDoListApplication.requestExit();
     }
 
     @FXML private void handleLogoutClick(MouseEvent event) {
@@ -244,24 +244,7 @@ public class PrioritasController implements Initializable {
     // ===== UTIL =====
 
     private void startClockThread() {
-        Thread clock = new Thread(() -> {
-            SimpleDateFormat tf = new SimpleDateFormat("HH:mm:ss");
-            SimpleDateFormat df = new SimpleDateFormat("dd MMM yy");
-            try {
-                while (!Thread.currentThread().isInterrupted()) {
-                    Calendar cal = Calendar.getInstance();
-                    String time = tf.format(cal.getTime());
-                    String date = df.format(cal.getTime());
-                    Platform.runLater(() -> {
-                        if (lblJmMntDtk != null) lblJmMntDtk.setText(time);
-                        if (lblTglBlnThn != null) lblTglBlnThn.setText(date);
-                    });
-                    Thread.sleep(1000);
-                }
-            } catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
-        });
-        clock.setDaemon(true);
-        clock.start();
+        ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
 
     private String getUsernameFromDatabase(int userId) {

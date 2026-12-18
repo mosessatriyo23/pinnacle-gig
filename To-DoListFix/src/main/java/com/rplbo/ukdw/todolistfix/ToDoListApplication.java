@@ -1,6 +1,8 @@
 package com.rplbo.ukdw.todolistfix;
 
+import com.rplbo.ukdw.todolistfix.controller.AgentSession;
 import com.rplbo.ukdw.todolistfix.controller.SearchableController;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
@@ -17,6 +19,11 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.List;
@@ -47,6 +54,14 @@ public class ToDoListApplication extends Application {
             System.err.println("Exception ikon utama: " + e.getMessage());
         }
 
+        if (!acquireSingleInstanceLock()) {
+            System.out.println("[ToDoListApplication] Instance lain sudah berjalan, keluar.");
+            DialogUtil.showWarning("Pinnacle Gig sudah berjalan",
+                    "Aplikasi sudah terbuka. Cek taskbar untuk membukanya kembali.");
+            Platform.exit();
+            return;
+        }
+
         primaryStage = stage;
         installWindowSizing(primaryStage);
         DatabaseUtil.initializeDatabase();
@@ -71,10 +86,59 @@ public class ToDoListApplication extends Application {
             makeDraggable(root, primaryStage);
         }
 
+        // Alt+F4 / tutup dari taskbar = keluar dari aplikasi (bukan sekadar menyembunyikan jendela).
         primaryStage.setOnCloseRequest(event -> {
             event.consume();
-            primaryStage.hide();
+            requestExit();
         });
+    }
+
+    /** Satu-satunya jalan keluar dari aplikasi. Minta konfirmasi bila agen masih bekerja. */
+    public static void requestExit() {
+        if (AgentSession.isRunning() && !DialogUtil.showConfirm("Agen masih berjalan",
+                "Menutup aplikasi akan menghentikan agen yang sedang menyusun rencana. Tetap keluar?")) {
+            return;
+        }
+        Platform.exit();
+    }
+
+    @Override
+    public void stop() {
+        releaseSingleInstanceLock();
+    }
+
+    // ---- satu instance ----------------------------------------------------------------------
+
+    private static FileChannel lockChannel;
+    private static FileLock instanceLock;
+
+    /** Kunci file di samping database: dua jendela yang menulis ke database yang sama dicegah. */
+    private static boolean acquireSingleInstanceLock() {
+        try {
+            Path lockFile = DatabaseUtil.lockFile();
+            Files.createDirectories(lockFile.toAbsolutePath().getParent());
+            lockChannel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            instanceLock = lockChannel.tryLock();
+            if (instanceLock == null) {
+                lockChannel.close();
+                lockChannel = null;
+                return false;
+            }
+            return true;
+        } catch (Exception e) {
+            // Kunci gagal dibuat (mis. folder hanya-baca): jangan halangi aplikasi berjalan.
+            System.err.println("Kunci satu instance tidak bisa dibuat: " + e.getMessage());
+            return true;
+        }
+    }
+
+    private static void releaseSingleInstanceLock() {
+        try {
+            if (instanceLock != null) instanceLock.release();
+            if (lockChannel != null) lockChannel.close();
+        } catch (IOException ignored) {
+            // proses berakhir; OS melepas kuncinya
+        }
     }
 
     public static <T> void navigateToViewAndPassQuery(
@@ -124,8 +188,12 @@ public class ToDoListApplication extends Application {
         stage.setResizable(false);
         stage.sceneProperty().addListener((obs, oldScene, scene) -> {
             if (scene == null) return;
-            scene.rootProperty().addListener((o, oldRoot, root) -> applyWindowSize(stage, root));
+            scene.rootProperty().addListener((o, oldRoot, root) -> {
+                applyWindowSize(stage, root);
+                ShellChrome.decorate(root, stage);
+            });
             applyWindowSize(stage, scene.getRoot());
+            ShellChrome.decorate(scene.getRoot(), stage);
         });
         // Penjaga: kalau jendela full size bergeser/membesar (mis. setelah dialog modal
         // ditutup), kembalikan ke area kerja layar.
@@ -256,5 +324,7 @@ public class ToDoListApplication extends Application {
 
     public static void main(String[] args) {
         launch(args);
+        // Pastikan JVM berakhir walaupun masih ada thread latar (mis. agen) yang berjalan.
+        System.exit(0);
     }
 }

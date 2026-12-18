@@ -161,7 +161,7 @@ public class KategoriController implements Initializable {
 
     @FXML private void handleExitClick(MouseEvent event) {
         System.out.println("handleExitClick dipanggil!");
-        Platform.exit();
+        ToDoListApplication.requestExit();
     }
 
     @FXML private void handleLogoutClick(MouseEvent event) {
@@ -231,31 +231,7 @@ public class KategoriController implements Initializable {
     }
 
     private void startClock() {
-        Thread clock = new Thread(() -> {
-            SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss");
-            SimpleDateFormat dateFormat = new SimpleDateFormat("dd MMM yyyy");
-            while (true) {
-                boolean uiComponentsExist = lblJmMntDtk != null && lblTglBlnThn != null;
-                Calendar cal = Calendar.getInstance();
-                String time = timeFormat.format(cal.getTime());
-                String tanggal = dateFormat.format(cal.getTime());
-
-                Platform.runLater(() -> {
-                    if (lblJmMntDtk != null) lblJmMntDtk.setText(time);
-                    if (lblTglBlnThn != null) lblTglBlnThn.setText(tanggal);
-                });
-
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    System.err.println("Clock thread interrupted: " + ex.getMessage());
-                    break;
-                }
-            }
-        });
-        clock.setDaemon(true);
-        clock.start();
+        ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
 
     private void loadSceneFromEvent(String fxmlFile, MouseEvent event) throws IOException {
@@ -351,16 +327,26 @@ public class KategoriController implements Initializable {
                 return;
             }
 
-            Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION,
-                    "Apakah Anda yakin ingin menghapus proyek '" + selectedKategori.getNamaKategori() + "'?",
-                    ButtonType.YES, ButtonType.NO);
+            int jumlahTugas = 0;
+            try {
+                jumlahTugas = new com.rplbo.ukdw.todolistfix.dao.TaskDAOManager()
+                        .getTasksByKategoriIdAndUserId(selectedKategori.getId(), this.currentUserId).size();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            String pesan = "Hapus proyek '" + selectedKategori.getNamaKategori() + "'?";
+            if (jumlahTugas > 0) {
+                pesan += "\n\n" + jumlahTugas + " tugas di proyek ini tidak ikut terhapus. Tugasnya akan tampil sebagai \"tanpa proyek\".";
+            }
+            Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION, pesan, ButtonType.YES, ButtonType.NO);
             confirmAlert.setTitle("Konfirmasi Hapus");
             confirmAlert.setHeaderText(null);
+            if (tabell.getScene() != null) confirmAlert.initOwner(tabell.getScene().getWindow());
 
             confirmAlert.showAndWait().ifPresent(response -> {
                 if (response == ButtonType.YES) {
                     try {
-                        boolean berhasilDihapus = kategoriDao.deleteKategori(selectedKategori.getId());
+                        boolean berhasilDihapus = kategoriDao.deleteKategori(selectedKategori.getId(), this.currentUserId);
                         if (berhasilDihapus) {
                             showAlert(Alert.AlertType.INFORMATION, "Sukses", "Proyek berhasil dihapus.");
                             loadKategoriData();
@@ -369,11 +355,7 @@ public class KategoriController implements Initializable {
                         }
                     } catch (SQLException e) {
                         e.printStackTrace();
-                        if (e.getMessage().toLowerCase().contains("foreign key constraint fail")) {
-                            showAlert(Alert.AlertType.ERROR, "Gagal Hapus", "Proyek tidak dapat dihapus karena masih digunakan oleh tugas.");
-                        } else {
-                            showAlert(Alert.AlertType.ERROR, "Gagal Hapus", "Terjadi kesalahan SQL: " + e.getMessage());
-                        }
+                        showAlert(Alert.AlertType.ERROR, "Gagal Hapus", "Terjadi kesalahan database: " + e.getMessage());
                     }
                 }
             });

@@ -103,9 +103,6 @@ public class LoginController {
     }
 
     public void onCloseLogin(MouseEvent mouseEvent) {
-        Node source = (Node) mouseEvent.getSource();
-        Stage stage = (Stage) source.getScene().getWindow();
-        Platform.setImplicitExit(true);
-        stage.close();
+        com.rplbo.ukdw.todolistfix.ToDoListApplication.requestExit();
     }
 }

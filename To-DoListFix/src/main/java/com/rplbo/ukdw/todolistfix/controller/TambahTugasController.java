@@ -1,5 +1,7 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.ToDoListApplication;
+
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
@@ -152,27 +154,7 @@ public class TambahTugasController {
     // ===== EXISTING METHODS =====
 
     private void startClockThread() {
-        Thread clock = new Thread(() -> {
-            SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss");
-            SimpleDateFormat dateFormat = new SimpleDateFormat("dd MMM yy");
-            try {
-                while (!Thread.currentThread().isInterrupted()) {
-                    if (lblJmMntDtk == null || lblTglBlnThn == null) break;
-                    Calendar cal = Calendar.getInstance();
-                    String time = timeFormat.format(cal.getTime());
-                    String tanggal = dateFormat.format(cal.getTime());
-                    Platform.runLater(() -> {
-                        if (lblJmMntDtk != null) lblJmMntDtk.setText(time);
-                        if (lblTglBlnThn != null) lblTglBlnThn.setText(tanggal);
-                    });
-                    Thread.sleep(1000);
-                }
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-            }
-        });
-        clock.setDaemon(true);
-        clock.start();
+        ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
 
     private void configureKategoriComboBox() {

@@ -56,7 +56,7 @@ public final class AgentSession {
     static String brief() { return brief; }
     static void setBrief(String value) { brief = value == null ? "" : value; }
     static AgentRunResult lastResult() { return lastResult; }
-    static boolean isRunning() { return running.get(); }
+    public static boolean isRunning() { return running.get(); }
     static javafx.beans.property.ReadOnlyBooleanProperty runningProperty() { return running; }
     static boolean isExecuted() { return executed; }
     static void setExecuted(boolean value) { executed = value; }

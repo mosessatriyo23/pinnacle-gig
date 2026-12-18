@@ -908,3 +908,26 @@
 }
 .capacity-bar.load-high > .bar { -fx-background-color: linear-gradient(to right, #F59E0B, #D97706); }
 .capacity-bar.load-over > .bar { -fx-background-color: linear-gradient(to right, #F43F5E, #E11D48); }
+
+/* ---- Akses keyboard & tombol jendela ---- */
+.kbd-target:focused {
+    -fx-border-color: #A5B4FC;
+    -fx-border-width: 2;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+}
+.nav-item.kbd-target:focused { -fx-border-color: rgba(255,255,255,0.85); }
+.window-btn {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: #E6E8F2;
+    -fx-border-radius: 14;
+    -fx-pref-width: 44;
+    -fx-pref-height: 44;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-cursor: hand;
+}
+.window-btn:hover { -fx-background-color: #EEF0FF; }
+.window-btn:focused { -fx-border-color: #A5B4FC; -fx-border-width: 2; }
+.window-btn-icon { -fx-stroke: #4F46E5; -fx-stroke-width: 2.2; -fx-fill: transparent; -fx-stroke-line-cap: round; }

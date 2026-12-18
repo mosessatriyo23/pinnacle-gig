@@ -60,7 +60,7 @@ Urutan yang disarankan sebelum penjurian: **T01 → T02 → T03 → T04 → T05*
 **Acceptance Criteria:** Alt+F4 menghentikan proses (cek Task Manager). Membuka aplikasi dua kali menampilkan pesan. Minimize berfungsi.
 **Testing:** Manual.
 **Verification Test:** Buka → Alt+F4 → tidak ada `PinnacleGig.exe`/`java.exe` tersisa.
-**Logbook:** –
+**Logbook:** Selesai 2026-12-19. Diverifikasi: WM_CLOSE ke jendela → proses keluar (exit 0); instance kedua ditolak dengan pesan; tombol minimize → `isIconified()` true.
 
 ## T04 — [P1] Tegakkan foreign key SQLite + test DAO + index
 **Problem:** `PRAGMA foreign_keys=ON` hanya dijalankan di koneksi init (`DatabaseUtil.java:65`), sedangkan `getConnection()` (`:45-47`) membuat koneksi tanpa FK. Sudah diverifikasi: proyek yang dihapus meninggalkan `task.kategori_id` yatim. Pencocokan string error FK di `KategoriController.java:368-372` adalah kode mati. Tidak ada test DAO dan tidak ada index.
@@ -69,7 +69,7 @@ Urutan yang disarankan sebelum penjurian: **T01 → T02 → T03 → T04 → T05*
 **Acceptance Criteria:** `PRAGMA foreign_keys` = 1 di koneksi DAO. Setelah proyek dihapus, `kategori_id` tugasnya NULL.
 **Testing:** `DaoTest` baru (`@TempDir`): FK, isolasi user A/B, idempotensi migrasi.
 **Verification Test:** `mvn test` hijau. Manual: hapus proyek berisi tugas → tugas tampil "tanpa proyek".
-**Logbook:** –
+**Logbook:** Selesai 2026-12-19. `mvn test` 16/16 hijau (6 baru di `DaoTest`); test agen kini juga berjalan dengan FK aktif.
 
 ## T05 — [P1] Sidebar/topbar bersama: perbaiki kebocoran thread jam dan akses keyboard
 **Problem:** 5 controller (`Kategori:233-258`, `Prioritas:~259`, `SemuaTugas:~474`, `TambahTugas:~168`, `ToDoList:~542`) membuat thread `while(true)` yang tidak pernah berhenti. Navigasi sidebar disalin di 8 controller dan berupa `HBox` dengan `onMouseClicked`, sehingga tidak bisa dipakai lewat keyboard. Tidak ada `accessibleText`.
@@ -78,7 +78,7 @@ Urutan yang disarankan sebelum penjurian: **T01 → T02 → T03 → T04 → T05*
 **Acceptance Criteria:** Setelah 50 kali pindah layar, jumlah thread JVM stabil (cek dengan `jcmd <pid> Thread.print` atau VisualVM). Semua layar bisa dijangkau dengan Tab + Enter. Narrator membacakan nama tombol ikon.
 **Testing:** Manual + hitung thread.
 **Verification Test:** Uji 5 menit hanya dengan keyboard.
-**Logbook:** –
+**Logbook:** Selesai 2026-12-19 dengan pendekatan terpusat (`ShellChrome` + `ShellSupport.startClock`), bukan `fx:include`. Diverifikasi: 72 navigasi lewat Enter, jumlah thread tetap 5. Uji Narrator belum dilakukan.
 
 ## T06 — [P1] Identitas sesi di memori + "Ingat saya" + reset sesi agen
 **Problem:** Identitas dibaca dari Preferences/registry di 13 file. Aplikasi login otomatis tanpa pilihan (`ToDoListApplication.java:49-57`). `AgentSession` statis tidak terikat user, sehingga logout di tengah run membocorkan rencana ke user berikutnya.

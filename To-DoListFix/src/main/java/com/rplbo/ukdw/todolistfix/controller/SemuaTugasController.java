@@ -125,7 +125,7 @@ public class SemuaTugasController implements Initializable, SearchableController
 
     @FXML private void handleExitClick(MouseEvent event) {
         System.out.println("handleExitClick dipanggil!");
-        Platform.exit();
+        ToDoListApplication.requestExit();
     }
 
     @FXML private void handleLogoutClick(MouseEvent event) {
@@ -460,27 +460,7 @@ public class SemuaTugasController implements Initializable, SearchableController
         }
     }
     private void startClockThread() {
-        Thread clock = new Thread(() -> {
-            SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss");
-            SimpleDateFormat dateFormat = new SimpleDateFormat("dd MMM yy");
-            while (true) {
-                Calendar cal = Calendar.getInstance();
-                String time = timeFormat.format(cal.getTime());
-                String tanggal = dateFormat.format(cal.getTime());
-                Platform.runLater(() -> {
-                    if(lblJmMntDtk != null) lblJmMntDtk.setText(time);
-                    if(lblTglBlnThn != null) lblTglBlnThn.setText(tanggal);
-                });
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-            }
-        });
-        clock.setDaemon(true);
-        clock.start();
+        ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
     private void showAlert(Alert.AlertType alertType, String title, String message) {
         Alert alert = new Alert(alertType);

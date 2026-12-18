@@ -6,7 +6,6 @@ import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.application.Platform;
 import javafx.scene.control.Label;
 import javafx.util.Duration;
 
@@ -28,6 +27,11 @@ final class ShellSupport {
     static void init(Label lblName, Label lblTime, Label lblDate) {
         int userId = SessionHelper.getUserId();
         if (lblName != null) lblName.setText(userId == -1 ? "Guest" : username(userId));
+        startClock(lblTime, lblDate);
+    }
+
+    /** Jam di topbar. Memakai Timeline di FX thread dan berhenti sendiri saat layarnya dilepas. */
+    static void startClock(Label lblTime, Label lblDate) {
         if (lblTime == null || lblDate == null) return;
         Runnable tick = () -> {
             LocalDateTime now = LocalDateTime.now();
@@ -38,7 +42,6 @@ final class ShellSupport {
         Timeline clock = new Timeline(new KeyFrame(Duration.seconds(1), e -> tick.run()));
         clock.setCycleCount(Animation.INDEFINITE);
         clock.play();
-        // Hentikan jam saat layar diganti supaya tidak menumpuk.
         lblTime.sceneProperty().addListener((obs, old, scene) -> { if (scene == null) clock.stop(); });
     }
 
@@ -78,6 +81,6 @@ final class ShellSupport {
     }
 
     static void exit() {
-        Platform.exit();
+        ToDoListApplication.requestExit();
     }
 }
