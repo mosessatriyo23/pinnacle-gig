@@ -14,7 +14,22 @@ npx wrangler deploy
 
 `wrangler deploy` mencetak URL, misalnya `https://pinnacle-gig-proxy.<akun>.workers.dev`.
 
-Sebelum lomba, pasang **batas belanja bulanan** di Claude Console untuk workspace pemilik key. Proxy sudah membatasi model dan `max_tokens`, tetapi batas belanja tetap jadi pengaman terakhir.
+Sebelum lomba, pasang **batas belanja bulanan** di Claude Console untuk workspace pemilik key. Batas belanja tetap jadi pengaman terakhir.
+
+## Pengaman di proxy
+
+- Kode akses wajib. Aplikasi mengirimnya sebagai `Authorization: Bearer <kode>`; `x-api-key` juga diterima.
+- Body dibangun ulang hanya dari field yang dipakai aplikasi (`model`, `max_tokens`, `system`, `messages`, `tools`, `output_config.effort`, `fallbacks: "default"`, `tool_choice` auto/none, `stream`, `cache_control`). Field lain seperti `speed`, `mcp_servers`, atau tool bawaan server (web search, code execution) ditolak `400`.
+- Header beta hanya `server-side-fallback-2026-07-01`.
+- Model dibatasi `ALLOWED_MODELS`, `max_tokens` dipotong ke `MAX_TOKENS`, body maksimal `MAX_BODY_BYTES` (`413`).
+- Rate limit 20 permintaan/menit per kode akses (`429`) lewat binding `RATE_LIMITER` di `wrangler.toml`.
+
+Uji tanpa jaringan dan tanpa biaya:
+
+```powershell
+cd proxy
+node --test
+```
 
 ## Yang diberikan ke juri
 

@@ -78,6 +78,7 @@
                         <PasswordField fx:id="passwordField" promptText="Masukkan password" onAction="#handleLogin"/>
                      </children>
                   </VBox>
+            <CheckBox fx:id="rememberCheck" text="Ingat saya di perangkat ini" styleClass="remember-check" mnemonicParsing="false"/>
             <Button fx:id="loginButton" text="Masuk" styleClass="btn-primary, btn-block" maxWidth="Infinity" onAction="#handleLogin" onKeyPressed="#onKeyPressEvent" mnemonicParsing="false">
                <VBox.margin><Insets top="6.0"/></VBox.margin>
             </Button>

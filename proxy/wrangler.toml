@@ -5,6 +5,17 @@ compatibility_date = "2026-12-01"
 [vars]
 ALLOWED_MODELS = "claude-opus-5-5"
 MAX_TOKENS = "16000"
+MAX_BODY_BYTES = "200000"
+
+# Batas 20 permintaan per menit untuk setiap kode akses. Satu run agen memakai beberapa
+# permintaan (maks. 10 iterasi), jadi 20/menit cukup untuk pemakaian normal.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
 
 # Secret TIDAK ditulis di sini. Set dengan:
 #   npx wrangler secret put ANTHROPIC_API_KEY

@@ -33,6 +33,7 @@ public class LoginController {
     private TextField usernameField;
     @FXML
     private PasswordField passwordField;
+    @FXML private javafx.scene.control.CheckBox rememberCheck;
     @FXML
     private Button loginButton;
     @FXML
@@ -82,8 +83,7 @@ public class LoginController {
         String rawPassword = passwordField.getText();
         User user = userDao.getUserByUsername(username);
         if (user != null && BCrypt.checkpw(rawPassword, user.getPassword())) {
-            SessionHelper.saveUserId(user.getId());
-            SessionHelper.setCurrentUser(user.getId());
+            SessionHelper.login(user.getId(), rememberCheck != null && rememberCheck.isSelected());
             FXMLLoader fxmlLoader = new FXMLLoader(ToDoListApplication.class.getResource("todolist.fxml"));
             Parent root = fxmlLoader.load();
             Stage stage = (Stage) loginButton.getScene().getWindow();

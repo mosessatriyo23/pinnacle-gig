@@ -51,7 +51,7 @@ Urutan yang disarankan sebelum penjurian: **T01 → T02 → T03 → T04 → T05*
 **Acceptance Criteria:** Request dengan `speed:"fast"`, server tool, atau beta lain ditolak `400`. Request ke-21 dalam satu menit ditolak `429`. Aplikasi tetap berjalan normal.
 **Testing:** `wrangler dev` + skrip curl untuk kasus 401/400/413/429/200.
 **Verification Test:** Jalankan agen dari aplikasi lewat proxy yang sudah di-deploy, berhasil. Curl dengan `speed:"fast"` ditolak.
-**Logbook:** –
+**Logbook:** Kode selesai 2026-12-19: 18 test proxy hijau dan agen asli berhasil lewat proxy lokal (upstream tiruan). Ditemukan bug 401 karena SDK memakai `Authorization: Bearer`; sudah diperbaiki. **Belum:** `wrangler deploy` dan spend cap di Claude Console (perlu pemilik akun).
 
 ## T03 — [P1] Tutup jendela = keluar, minimize, satu instance
 **Problem:** `ToDoListApplication.java:29,70-73` menyembunyikan jendela saat ditutup dan JVM tetap hidup. Stage undecorated tanpa minimize dan tidak bisa di-resize (`:30,113,160`).
@@ -87,7 +87,7 @@ Urutan yang disarankan sebelum penjurian: **T01 → T02 → T03 → T04 → T05*
 **Acceptance Criteria:** Tanpa "Ingat saya", aplikasi selalu meminta login. Mengubah registry tidak mengganti akun. Logout di tengah run, lalu login akun lain, membuat Tinjau Rencana kosong.
 **Testing:** Unit test `AgentSession` (pemilik berbeda → hasil diabaikan).
 **Verification Test:** Skenario manual di atas.
-**Logbook:** –
+**Logbook:** Selesai 2026-12-19. `mvn test` 24/24 hijau. Catatan: pengguna yang dulu login otomatis perlu login sekali lagi karena `userId` lama di registry sengaja tidak dipercaya.
 
 ## T07 — [P2] Audit log agen di dalam transaksi WRITE
 **Problem:** `PlanExecutor.java:88-97` commit WRITE, lalu log ditulis di `:132-136`. Kalau log gagal, data undo hilang. Kalau EXTERNAL gagal, hasilnya dilaporkan gagal walaupun WRITE sudah tersimpan.

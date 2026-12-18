@@ -65,12 +65,11 @@ public class ToDoListApplication extends Application {
         primaryStage = stage;
         installWindowSizing(primaryStage);
         DatabaseUtil.initializeDatabase();
-        int savedUserId = SessionHelper.getUserId();
+        int savedUserId = SessionHelper.restoreRememberedUser();
         Parent root;
         String initialFxmlBaseName;
 
         if (savedUserId != -1) {
-            SessionHelper.setCurrentUser(savedUserId);
             primaryStage.setTitle("Pinnacle");
             initialFxmlBaseName = "todolist";
         } else {

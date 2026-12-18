@@ -25,6 +25,9 @@ jobs:
           cache: maven
       - name: Unit test
         run: mvn -B -q test
+      - name: Proxy test
+        working-directory: proxy
+        run: node --test
 
   package-windows:
     needs: test

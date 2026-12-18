@@ -63,6 +63,7 @@ public class DatabaseUtil {
     public static Connection open(String url) throws SQLException {
         Properties props = new Properties();
         props.setProperty("foreign_keys", "true");
+        props.setProperty("busy_timeout", "3000"); // tunggu sebentar bila koneksi lain sedang menulis
         return DriverManager.getConnection(url, props);
     }
 
@@ -152,6 +153,16 @@ public class DatabaseUtil {
                     "CREATE TABLE IF NOT EXISTS user_pin (" +
                             "  user_id  INTEGER PRIMARY KEY, " +
                             "  pin_hash TEXT NOT NULL, " +
+                            "  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
+                            ")"
+            );
+
+            // Token "Ingat saya": hanya hash-nya yang disimpan.
+            stmt.execute(
+                    "CREATE TABLE IF NOT EXISTS remember_token (" +
+                            "  token_hash TEXT PRIMARY KEY, " +
+                            "  user_id    INTEGER NOT NULL, " +
+                            "  expires_at TEXT NOT NULL, " +
                             "  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
                             ")"
             );

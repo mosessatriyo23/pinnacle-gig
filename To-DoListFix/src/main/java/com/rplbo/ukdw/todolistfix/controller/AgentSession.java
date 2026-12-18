@@ -63,21 +63,38 @@ public final class AgentSession {
 
     static long runStartedAt() { return runStartedAt; }
 
-    static void startRun() {
+    /**
+     * Naik setiap kali run baru dimulai atau sesi dibersihkan (logout). Hasil dan jejak dari run
+     * yang dimulai sebelum logout membawa generasi lama, sehingga diabaikan dan tidak pernah
+     * muncul di sesi pengguna berikutnya.
+     */
+    private static long generation;
+
+    static long startRun() {
+        generation++;
         runStartedAt = System.currentTimeMillis();
         trace.clear();
         lastResult = null;
         executed = false;
         running.set(true);
+        return generation;
     }
 
-    static void finishRun(AgentRunResult result) {
+    static void addTrace(long runGeneration, AgentEvent event) {
+        if (runGeneration == generation) trace.add(event);
+    }
+
+    /** Mengembalikan false bila hasilnya diabaikan karena sesi sudah berganti. */
+    static boolean finishRun(long runGeneration, AgentRunResult result) {
+        if (runGeneration != generation) return false;
         lastResult = result;
         running.set(false);
+        return true;
     }
 
     /** Dipanggil saat logout supaya data pengguna lain tidak terlihat. */
     public static void clear() {
+        generation++;
         trace.clear();
         brief = "";
         lastResult = null;

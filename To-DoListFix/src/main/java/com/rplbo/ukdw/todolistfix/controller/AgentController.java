@@ -108,24 +108,24 @@ public class AgentController {
         int userId = SessionHelper.getUserId();
         if (brief.isEmpty() || userId == -1 || AgentSession.isRunning()) return;
 
-        AgentSession.startRun(); // memicu showRunning() lewat listener status
+        long run = AgentSession.startRun(); // memicu showRunning() lewat listener status
 
         Task<AgentRunResult> task = new Task<>() {
             @Override
             protected AgentRunResult call() {
                 return AgentSession.orchestrator().run(brief, userId,
-                        event -> Platform.runLater(() -> AgentSession.trace().add(event)));
+                        event -> Platform.runLater(() -> AgentSession.addTrace(run, event)));
             }
         };
         long started = System.currentTimeMillis();
-        task.setOnSucceeded(e -> AgentSession.finishRun(task.getValue()));
+        task.setOnSucceeded(e -> AgentSession.finishRun(run, task.getValue()));
         task.setOnFailed(e -> {
             // Biasanya kredensial Claude belum diatur sehingga klien tidak bisa dibuat.
             Throwable err = task.getException();
             String message = "Agen tidak bisa dijalankan: " + (err != null ? err.getMessage() : "kesalahan tidak diketahui")
                     + ". Pastikan ANTHROPIC_API_KEY (atau PINNACLE_API_BASE_URL untuk proxy) sudah diatur.";
-            AgentSession.trace().add(AgentEvent.of(AgentEvent.Type.ERROR, null, null, message));
-            AgentSession.finishRun(new AgentRunResult("-", AgentRunResult.Status.FAILED, "", java.util.List.of(), 0, 0,
+            AgentSession.addTrace(run, AgentEvent.of(AgentEvent.Type.ERROR, null, null, message));
+            AgentSession.finishRun(run, new AgentRunResult("-", AgentRunResult.Status.FAILED, "", java.util.List.of(), 0, 0,
                     System.currentTimeMillis() - started, message));
         });
         Thread worker = new Thread(task, "pinnacle-agent");
