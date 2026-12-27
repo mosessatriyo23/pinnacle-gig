@@ -804,6 +804,18 @@
 .dialog-pane.pin-dialog > .button-bar .button:default { -fx-background-color: -c-primary; -fx-text-fill: white; -fx-border-color: -c-primary; }
 .dialog-pane.pin-dialog > .button-bar .button:default:hover { -fx-background-color: -c-primary-hover; }
 
+/* Isi dokumen untuk klien di kartu usulan */
+.doc-preview {
+    -fx-background-color: -c-surface-alt;
+    -fx-background-radius: 10;
+    -fx-border-color: -c-border;
+    -fx-border-radius: 10;
+    -fx-padding: 10 12 10 12;
+}
+.doc-text  { -fx-font-size: 12.5px; -fx-text-fill: -c-text-2; }
+.doc-total { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
+.form-error { -fx-font-size: 12.5px; -fx-text-fill: -c-rose; }
+
 /* ===== Log Aktivitas ===== */
 .filter-chip {
     -fx-background-color: -c-surface;

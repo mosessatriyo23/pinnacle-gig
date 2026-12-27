@@ -7,8 +7,10 @@ import com.rplbo.ukdw.todolistfix.agent.ToolContext;
 import com.rplbo.ukdw.todolistfix.agent.ToolRegistry;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -390,7 +392,8 @@ public final class PinnacleTools {
                 "type", "object",
                 "properties", Map.of(
                         "description", Map.of("type", "string"),
-                        "amount", Map.of("type", "number", "description", "Rupiah")),
+                        "amount", Map.of("type", "number", "description",
+                                "Rupiah, lebih dari 0. Diskon langsung dikurangkan dari harga item.")),
                 "required", List.of("description", "amount"));
         return SimpleTool.external("generate_quotation",
                         "Buat dokumen penawaran harga (HTML, bisa dicetak ke PDF) untuk klien. Berisi nominal uang.")
@@ -499,6 +502,12 @@ public final class PinnacleTools {
             if (!(o instanceof Map<?, ?> m) || !(m.get("amount") instanceof Number) || m.get("description") == null) {
                 throw new IllegalArgumentException("Setiap item butuh 'description' dan 'amount' (angka).");
             }
+            String description = m.get("description").toString();
+            if (description.isBlank()) throw new IllegalArgumentException("Setiap item butuh 'description'.");
+            double amount = ((Number) m.get("amount")).doubleValue();
+            if (!(amount > 0) || Double.isInfinite(amount)) {
+                throw new IllegalArgumentException("Nominal item '" + description + "' harus lebih dari 0.");
+            }
             out.add((Map<String, Object>) m);
         }
         if (out.isEmpty()) throw new IllegalArgumentException("'items' tidak boleh kosong.");
@@ -512,16 +521,24 @@ public final class PinnacleTools {
     private static Path writeOutput(ToolContext ctx, String fileName, String content) throws Exception {
         Files.createDirectories(ctx.outputDir());
         String stamp = LocalDateTime.now().toString().replace(":", "").replace(".", "").substring(0, 15);
-        Path file = ctx.outputDir().resolve(stamp + "-" + fileName);
-        Files.writeString(file, content, StandardCharsets.UTF_8);
-        return file;
+        int dot = fileName.lastIndexOf('.');
+        for (int n = 1; ; n++) {
+            String unique = n == 1 ? fileName : fileName.substring(0, dot) + "-" + n + fileName.substring(dot);
+            Path file = ctx.outputDir().resolve(stamp + "-" + unique);
+            try {
+                // CREATE_NEW: dokumen yang sudah ada tidak pernah tertimpa.
+                return Files.writeString(file, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
+            } catch (FileAlreadyExistsException e) {
+                // coba nomor berikutnya
+            }
+        }
     }
 
     private static void setNullableLong(PreparedStatement ps, int idx, Double v) throws SQLException {
         if (v == null) ps.setNull(idx, Types.INTEGER); else ps.setLong(idx, Math.round(v));
     }
 
-    static String rupiah(double v) {
+    public static String rupiah(double v) {
         NumberFormat f = NumberFormat.getNumberInstance(new Locale("id", "ID"));
         f.setMaximumFractionDigits(0);
         return "Rp" + f.format(v);

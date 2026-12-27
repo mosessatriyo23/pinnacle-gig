@@ -4,9 +4,11 @@ import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.PlanValidationException;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
+import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.PinService;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -20,9 +22,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputControl;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -36,7 +36,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Layar Review Plan: semua usulan agen tampil sebagai diff. Pengguna menyetujui, mengedit,
@@ -45,18 +44,6 @@ import java.util.Set;
 public class ReviewPlanController {
 
     private static final int MAX_PIN_ATTEMPTS = 3;
-    private static final Set<String> LONG_TEXT = Set.of("description", "body", "notes", "reason");
-    private static final Map<String, String> FIELD_LABELS = Map.ofEntries(
-            Map.entry("title", "Judul task"), Map.entry("deadline", "Deadline (YYYY-MM-DD)"),
-            Map.entry("estimated_hours", "Estimasi jam"), Map.entry("project_name", "Proyek"),
-            Map.entry("description", "Deskripsi"), Map.entry("priority", "Prioritas"),
-            Map.entry("name", "Nama proyek"), Map.entry("client_name", "Nama klien"),
-            Map.entry("fee", "Fee (Rp)"), Map.entry("revision_quota", "Kuota revisi"),
-            Map.entry("scope", "Scope (satu per baris)"), Map.entry("task_id", "ID task"),
-            Map.entry("new_deadline", "Deadline baru (YYYY-MM-DD)"), Map.entry("reason", "Alasan"),
-            Map.entry("valid_until", "Berlaku sampai (YYYY-MM-DD)"), Map.entry("notes", "Catatan"),
-            Map.entry("to_name", "Penerima"), Map.entry("subject", "Subjek"),
-            Map.entry("body", "Isi email"), Map.entry("items", "Rincian harga"));
 
     @FXML private Label lblname;
     @FXML private Label lblJmMntDtk;
@@ -155,6 +142,7 @@ public class ReviewPlanController {
             why.getStyleClass().add("action-meta");
             body.getChildren().add(why);
         }
+        if (a.risk() == RiskLevel.EXTERNAL) body.getChildren().add(documentPreview(a.input()));
         if (a.status() == PendingAction.Status.EXECUTED || a.status() == PendingAction.Status.FAILED
                 || (locked && a.status() == PendingAction.Status.REJECTED)) {
             body.getChildren().add(resultLine(a));
@@ -182,6 +170,47 @@ public class ReviewPlanController {
             row.getChildren().add(edit);
         }
         return row;
+    }
+
+    /** Seluruh isi dokumen untuk klien, supaya pengguna tahu persis apa yang disetujui dengan PIN. */
+    private static Node documentPreview(Map<String, Object> input) {
+        VBox box = new VBox(6);
+        box.getStyleClass().add("doc-preview");
+        double total = 0;
+        if (input.get("items") instanceof List<?> items) {
+            for (Object o : items) {
+                if (!(o instanceof Map<?, ?> item)) continue;
+                double amount = item.get("amount") instanceof Number n ? n.doubleValue() : 0;
+                total += amount;
+                box.getChildren().add(priceLine(String.valueOf(item.get("description")), amount, "doc-text"));
+            }
+            box.getChildren().add(priceLine("Total", total, "doc-total"));
+        }
+        if (input.get("valid_until") != null) box.getChildren().add(docText("Berlaku sampai: " + input.get("valid_until")));
+        if (input.get("notes") != null) box.getChildren().add(docText("Catatan: " + input.get("notes")));
+        if (input.get("body") != null) box.getChildren().add(docText(String.valueOf(input.get("body"))));
+        return box;
+    }
+
+    private static Node priceLine(String description, double amount, String styleClass) {
+        Label name = new Label(description);
+        name.setWrapText(true);
+        name.setMinHeight(Control.USE_PREF_SIZE);
+        name.setMaxWidth(Double.MAX_VALUE);
+        name.getStyleClass().add(styleClass);
+        HBox.setHgrow(name, Priority.ALWAYS);
+        Label price = new Label(PinnacleTools.rupiah(amount));
+        price.setMinWidth(Control.USE_PREF_SIZE);
+        price.getStyleClass().add(styleClass);
+        return new HBox(12, name, price);
+    }
+
+    private static Label docText(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setMinHeight(Control.USE_PREF_SIZE);
+        label.getStyleClass().add("doc-text");
+        return label;
     }
 
     private Node resultLine(PendingAction a) {
@@ -445,93 +474,44 @@ public class ReviewPlanController {
         }
     }
 
-    /** Form edit dibuat dari skema input tool, jadi semua tool bisa diedit tanpa kode khusus. */
-    @SuppressWarnings("unchecked")
     private void editAction(PendingAction a) {
         Dialog<ButtonType> d = dialog("Edit usulan #" + a.seq(), AgentUi.toolLabel(a.tool().name())
                 + ". Perubahan langsung diperiksa ulang sebelum bisa dijalankan.");
-        VBox form = new VBox(10);
-        form.setPadding(new Insets(6, 20, 6, 20));
-        form.setPrefWidth(460);
-        Map<String, Node> controls = new LinkedHashMap<>();
-
-        // Field wajib dulu (urutan skema), lalu field opsional.
-        List<String> keys = new ArrayList<>(a.tool().required());
-        a.tool().properties().keySet().stream().filter(k -> !keys.contains(k)).sorted().forEach(keys::add);
-
-        for (String key : keys) {
-            Map<String, Object> schema = (Map<String, Object>) a.tool().properties().get(key);
-            if (schema == null) continue;
-            String type = String.valueOf(schema.get("type"));
-            Object value = a.input().get(key);
-            boolean stringArray = "array".equals(type) && schema.get("items") instanceof Map<?, ?> items
-                    && "string".equals(items.get("type"));
-
-            Label label = new Label(FIELD_LABELS.getOrDefault(key, key) + (a.tool().required().contains(key) ? " *" : ""));
-            label.getStyleClass().add("field-label");
-            Node control;
-            if ("boolean".equals(type)) {
-                CheckBox cb = new CheckBox(String.valueOf(schema.getOrDefault("description", "")));
-                cb.setSelected(Boolean.TRUE.equals(value));
-                control = cb;
-            } else if ("array".equals(type) && !stringArray) {
-                Label ro = new Label("Diatur oleh agen (" + (value instanceof List<?> l ? l.size() : 0) + " item).");
-                ro.getStyleClass().add("field-hint");
-                control = ro;
-            } else if (stringArray || LONG_TEXT.contains(key)) {
-                TextArea area = new TextArea(stringArray && value instanceof List<?> l
-                        ? String.join("\n", l.stream().map(String::valueOf).toList()) : display(value));
-                area.setWrapText(true);
-                area.setPrefRowCount(stringArray ? 3 : 4);
-                if (stringArray) area.setPromptText("Satu item per baris");
-                control = area;
-            } else {
-                TextField field = new TextField(display(value));
-                field.setPromptText(String.valueOf(schema.getOrDefault("description", "")));
-                control = field;
-            }
-            controls.put(key, control);
-            form.getChildren().add(new VBox(4, label, control));
-        }
-
-        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(form);
+        ActionForm form = new ActionForm(a.tool(), a.input());
+        ScrollPane scroll = new ScrollPane(form);
         scroll.setFitToWidth(true);
-        scroll.setPrefViewportHeight(Math.min(420, 70 * controls.size()));
+        scroll.setPrefViewportHeight(Math.min(420, form.estimatedHeight()));
         scroll.getStyleClass().add("list-scroll");
-        d.getDialogPane().setContent(scroll);
+        Label problems = new Label();
+        problems.setWrapText(true);
+        problems.getStyleClass().add("form-error");
+        problems.setPadding(new Insets(0, 20, 0, 20));
+        problems.setVisible(false);
+        problems.setManaged(false);
+        d.getDialogPane().setContent(new VBox(6, scroll, problems));
         ButtonType save = new ButtonType("Simpan perubahan", ButtonBar.ButtonData.OK_DONE);
         d.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, save);
+
+        Map<String, Object> edited = new LinkedHashMap<>();
+        // Isian yang salah ditampilkan di dialog ini; dialog tetap terbuka supaya tidak ada ketikan yang hilang.
+        d.getDialogPane().lookupButton(save).addEventFilter(ActionEvent.ACTION, e -> {
+            List<String> errors = new ArrayList<>();
+            Map<String, Object> input = form.read(errors);
+            if (errors.isEmpty()) {
+                edited.putAll(input);
+                return;
+            }
+            e.consume();
+            problems.setText(String.join("\n", errors));
+            problems.setVisible(true);
+            problems.setManaged(true);
+            d.getDialogPane().getScene().getWindow().sizeToScene();
+        });
         Optional<ButtonType> r = d.showAndWait();
         if (r.isEmpty() || r.get() != save) return;
 
-        List<String> errors = new ArrayList<>();
-        for (Map.Entry<String, Node> c : controls.entrySet()) {
-            String key = c.getKey();
-            Map<String, Object> schema = (Map<String, Object>) a.tool().properties().get(key);
-            String type = String.valueOf(schema.get("type"));
-            Node control = c.getValue();
-            if (control instanceof CheckBox cb) {
-                a.input().put(key, cb.isSelected());
-                continue;
-            }
-            if (!(control instanceof TextInputControl input)) continue;
-            String text = input.getText() == null ? "" : input.getText().trim();
-            if (text.isEmpty()) {
-                a.input().remove(key);
-                continue;
-            }
-            try {
-                switch (type) {
-                    case "integer" -> a.input().put(key, Long.parseLong(text.replace(".", "").replace(",", "")));
-                    case "number" -> a.input().put(key, parseNumber(text));
-                    case "array" -> a.input().put(key, text.lines().map(String::trim).filter(s -> !s.isEmpty()).toList());
-                    default -> a.input().put(key, text);
-                }
-            } catch (NumberFormatException e) {
-                errors.add(key + " harus berupa angka");
-            }
-        }
-        if (!errors.isEmpty()) DialogUtil.showWarning("Sebagian isian tidak disimpan", String.join("\n", errors));
+        a.input().clear();
+        a.input().putAll(edited);
         a.approve();
         revalidate();
     }
@@ -542,12 +522,6 @@ public class ReviewPlanController {
         if (t.contains(",")) return Double.parseDouble(t.replace(".", "").replace(",", "."));
         if (t.matches("\\d{1,3}(\\.\\d{3})+")) return Double.parseDouble(t.replace(".", ""));
         return Double.parseDouble(t);
-    }
-
-    private static String display(Object value) {
-        if (value == null) return "";
-        if (value instanceof Double d && d == Math.rint(d)) return String.valueOf(d.longValue());
-        return String.valueOf(value);
     }
 
     // ------------------------------------------------------------------ navigation
