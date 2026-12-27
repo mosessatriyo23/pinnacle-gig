@@ -129,11 +129,15 @@ public final class AgentSession {
         return generation;
     }
 
-    /** @param finished false bila rencana tidak jadi dijalankan, sehingga masih bisa diperbaiki dan dicoba lagi. */
-    static void finishExecution(long runGeneration, boolean finished) {
-        if (runGeneration != generation) return;
+    /**
+     * @param finished false bila rencana tidak jadi dijalankan, sehingga masih bisa diperbaiki dan dicoba lagi.
+     * @return false bila sesinya sudah berganti (misalnya logout), jadi hasilnya jangan ditampilkan.
+     */
+    static boolean finishExecution(long runGeneration, boolean finished) {
+        if (runGeneration != generation) return false;
         if (finished) executed = true;
         executing.set(false);
+        return true;
     }
 
     /** Dipanggil saat logout dan keluar: hentikan agen, dan jangan tampilkan data ke pengguna berikutnya. */

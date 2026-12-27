@@ -341,10 +341,10 @@ public class ReviewPlanController {
         long execution = AgentSession.startExecution();
         task.setOnSucceeded(e -> AgentSession.finishExecution(execution, true));
         task.setOnFailed(e -> {
+            boolean validation = task.getException() instanceof PlanValidationException;
+            if (!validation) AppLog.error("Gagal menjalankan rencana", task.getException());
             // Tidak ada yang dijalankan; masalah validasi tampil lagi di layar lewat refresh().
-            AgentSession.finishExecution(execution, false);
-            if (!(task.getException() instanceof PlanValidationException)) {
-                AppLog.error("Gagal menjalankan rencana", task.getException());
+            if (AgentSession.finishExecution(execution, false) && !validation) {
                 DialogUtil.showError("Gagal menjalankan rencana", task.getException().getMessage());
             }
         });

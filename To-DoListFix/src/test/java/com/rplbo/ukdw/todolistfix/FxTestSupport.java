@@ -36,6 +36,8 @@ public final class FxTestSupport {
     private static boolean start() {
         boolean linux = System.getProperty("os.name").toLowerCase().contains("linux");
         if (linux && System.getenv("DISPLAY") == null) return false;
+        // -Dpinnacle.test.nofx=true meniru CI tanpa layar.
+        if (Boolean.getBoolean("pinnacle.test.nofx")) return false;
         try {
             CompletableFuture<Void> ready = new CompletableFuture<>();
             Platform.startup(() -> ready.complete(null));
