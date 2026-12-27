@@ -157,7 +157,9 @@ public class TaskDAOManager implements TaskDao {
 
     @Override
     public List<Task> getAllTasksByUserId(int userId) throws SQLException {
-        return tasksOfUser(userId, "(t.progress != 'Selesai' OR t.progress IS NULL)");
+        // Deadline terdekat dulu; yang tanpa deadline paling akhir.
+        return tasksOfUser(userId, "(t.progress != 'Selesai' OR t.progress IS NULL) "
+                + "ORDER BY COALESCE(t.deadline, '') = '', t.deadline, t.prioritas DESC, t.id");
     }
 
     @Override

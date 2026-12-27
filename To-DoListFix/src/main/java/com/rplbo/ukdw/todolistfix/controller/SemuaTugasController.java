@@ -6,6 +6,7 @@ import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 
@@ -17,17 +18,14 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.event.ActionEvent;
-import javafx.stage.StageStyle;
 
 import java.io.IOException;
 import java.net.URL;
@@ -37,7 +35,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -303,7 +300,7 @@ public class SemuaTugasController implements Initializable, SearchableController
             deadline.setCellValueFactory(cellData -> {
                 Task task = cellData.getValue();
                 if (task == null || task.getDeadline() == null) return new SimpleStringProperty("-");
-                return new SimpleStringProperty(task.getDeadline().format(DateTimeFormatter.ofPattern("dd MMM yy HH:mm")));
+                return new SimpleStringProperty(DateText.deadline(task.getDeadline()));
             });
         }
         if (status != null) {
@@ -390,31 +387,8 @@ public class SemuaTugasController implements Initializable, SearchableController
     }
 
     private void editTask(Task task) {
-        if (task == null) return;
-        try {
-            String fxmlPath = "/com/rplbo/ukdw/todolistfix/edittugas.fxml";
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
-            Parent root = loader.load();
-
-            EditTugasController editController = loader.getController();
-            editController.setTaskToEdit(task, this.currentidUser);
-
-            Stage editStage = new Stage();
-            editStage.initStyle(StageStyle.UNDECORATED);
-            editStage.setTitle("Edit Tugas: " + task.getJudul());
-            editStage.setScene(new Scene(root));
-            editStage.initModality(Modality.WINDOW_MODAL);
-            if (tabell != null && tabell.getScene() != null && tabell.getScene().getWindow() != null) {
-                editStage.initOwner(tabell.getScene().getWindow());
-            }
-            editStage.showAndWait();
-
-            loadTugas();
-
-        } catch (Exception e) {
-            AppLog.error("Gagal membuka form edit tugas", e);
-            DialogUtil.showFailure("Form edit tugas tidak bisa dibuka");
-        }
+        EditTugasController.open(task, this.currentidUser, tabell.getScene().getWindow());
+        loadTugas();
     }
 
     private String getUsernameFromDatabase(int userId) {

@@ -223,21 +223,24 @@
                         <VBox spacing="1">
                            <children>
                               <Label fx:id="lblSemuaTugas" text="Semua tugas (0)" styleClass="card-title"/>
-                              <Label text="Tugas aktif terbaru" styleClass="card-caption"/>
+                              <Label fx:id="lblKeteranganTugas" text="Deadline terdekat" styleClass="card-caption"/>
                            </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <Hyperlink fx:id="linkSemuaTugas" text="Lihat semua" styleClass="link" onAction="#handleLihatSemua" mnemonicParsing="false" minWidth="-Infinity"/>
                         <Button fx:id="btnAddSemuaTugas" accessibleText="Tambah tugas" styleClass="btn-round-add" onAction="#handleTambahTugasClick" mnemonicParsing="false">
                            <graphic><SVGPath content="M12 5v14M5 12h14" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
                            <tooltip><Tooltip text="Tambah tugas"/></tooltip>
                         </Button>
                      </children>
                   </HBox>
-                  <HBox styleClass="list-head">
+                  <HBox fx:id="kepalaDaftar" styleClass="list-head">
                      <children>
                         <Label fx:id="lblNoSemuaTugas" text="NO" minWidth="22.0"/>
                         <Label fx:id="prioritasSemuaTugas" text="" minWidth="10.0"/>
                         <Label fx:id="lblNamaSemuaTugas" text="JUDUL TUGAS"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label text="DEADLINE"/>
                      </children>
                   </HBox>
                   <VBox fx:id="vboxDaftarSemuaTugas" styleClass="list-box" VBox.vgrow="ALWAYS"/>

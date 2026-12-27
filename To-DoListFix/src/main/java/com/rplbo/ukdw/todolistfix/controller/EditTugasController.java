@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
@@ -13,10 +14,15 @@ import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.stage.Window;
 
 import java.net.URL;
 import java.sql.SQLException;
@@ -47,6 +53,24 @@ public class EditTugasController implements Initializable {
     public void initialize(URL url, ResourceBundle resourceBundle) {
         this.taskDao = new TaskDAOManager();
         this.kategoriDao = new KategoriDAOManager();
+    }
+
+    /** Menampilkan form edit dan menunggu sampai ditutup. */
+    static void open(com.rplbo.ukdw.todolistfix.model.Task task, int userId, Window owner) {
+        try {
+            FXMLLoader loader = new FXMLLoader(ToDoListApplication.class.getResource("edittugas.fxml"));
+            Parent root = loader.load();
+            loader.<EditTugasController>getController().setTaskToEdit(task, userId);
+            Stage stage = new Stage(StageStyle.UNDECORATED);
+            stage.setTitle("Edit Tugas: " + task.getJudul());
+            stage.setScene(new Scene(root));
+            stage.initModality(Modality.WINDOW_MODAL);
+            stage.initOwner(owner);
+            stage.showAndWait();
+        } catch (Exception e) {
+            AppLog.error("Gagal membuka form edit tugas", e);
+            DialogUtil.showFailure("Form edit tugas tidak bisa dibuka");
+        }
     }
 
     public void setTaskToEdit(com.rplbo.ukdw.todolistfix.model.Task task, int userId) {

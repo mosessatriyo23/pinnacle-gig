@@ -278,9 +278,13 @@
     -fx-spacing: 8;
     -fx-alignment: center-left;
 }
+.list-row.kbd-target { -fx-cursor: hand; }
 .list-row:hover { -fx-background-color: -c-primary-soft; }
 .list-row-no { -fx-text-fill: -c-text-3; -fx-font-size: 12px; -fx-min-width: 22; }
 .list-row-title { -fx-text-fill: -c-text; -fx-font-size: 13px; }
+.list-row-due { -fx-text-fill: -c-text-2; -fx-font-size: 12px; }
+.list-row-due.today { -fx-text-fill: #92400E; -fx-font-weight: bold; }
+.list-row-due.late { -fx-text-fill: #9F1239; -fx-font-weight: bold; }
 .list-row.priority { -fx-background-color: -c-amber-soft; }
 .list-row.priority .list-row-title { -fx-text-fill: #78350F; -fx-font-weight: bold; }
 .dot { -fx-min-width: 10; -fx-min-height: 10; -fx-max-width: 10; -fx-max-height: 10; -fx-background-radius: 5; }
@@ -312,6 +316,7 @@
 .cal-day.has-task { -fx-background-color: -c-primary-soft; }
 .cal-day.has-task .cal-day-num { -fx-text-fill: -c-primary; -fx-font-weight: bold; }
 .cal-day.today { -fx-background-color: linear-gradient(to bottom right, #0EA5E9, #6366F1); }
+.cal-day.selected { -fx-border-color: -c-primary; -fx-border-width: 2; -fx-border-radius: 9; }
 .cal-day.today .cal-day-num { -fx-text-fill: white; -fx-font-weight: bold; }
 .legend { -fx-spacing: 14; -fx-alignment: center-left; }
 .legend .label { -fx-text-fill: -c-text-3; -fx-font-size: 11px; }

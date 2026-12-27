@@ -2,6 +2,7 @@ package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.model.Task;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -61,6 +62,6 @@ record TaskForm(String judul, String deskripsi, LocalDate tanggal, Kategori proy
     /** Jam yang sudah tersimpan dipertahankan selama tanggalnya tidak diganti. */
     private LocalDateTime deadlineFor(LocalDateTime saved) {
         if (tanggal == null) return null;
-        return saved != null && saved.toLocalDate().equals(tanggal) ? saved : tanggal.atStartOfDay();
+        return saved != null && saved.toLocalDate().equals(tanggal) ? saved : DateText.endOf(tanggal);
     }
 }

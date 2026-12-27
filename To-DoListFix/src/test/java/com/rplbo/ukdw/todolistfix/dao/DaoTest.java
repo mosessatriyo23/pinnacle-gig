@@ -9,6 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -104,6 +105,23 @@ class DaoTest {
 
         assertEquals(1, kategoriDao.getKategoriByUserId(RINA).size());
         assertEquals(1, taskDao.getAllTasksByUserId(RINA).size());
+    }
+
+    @Test
+    void activeTasksAreOrderedByNearestDeadline() throws Exception {
+        String[][] rows = {{"Tanpa", null, "0"}, {"Februari", "2027-02-01T23:59", "0"}, {"Kosong", "", "0"}, {"Lewat", "2026-12-01T00:00", "0"},
+                {"Januari biasa", "2027-01-05T23:59", "0"}, {"Januari penting", "2027-01-05T23:59", "1"}};
+        try (Connection c = DatabaseUtil.getConnection();
+             PreparedStatement ps = c.prepareStatement("INSERT INTO task (judul, idUser, deadline, prioritas) VALUES (?, 1, ?, ?)")) {
+            for (String[] row : rows) {
+                ps.setString(1, row[0]);
+                ps.setString(2, row[1]);
+                ps.setInt(3, Integer.parseInt(row[2]));
+                ps.executeUpdate();
+            }
+        }
+        assertEquals(List.of("Lewat", "Januari penting", "Januari biasa", "Februari", "Tanpa", "Kosong"),
+                taskDao.getAllTasksByUserId(RINA).stream().map(Task::getJudul).toList());
     }
 
     @Test
