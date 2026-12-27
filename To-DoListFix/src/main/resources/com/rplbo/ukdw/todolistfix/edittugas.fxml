@@ -24,13 +24,13 @@
          <children>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Judul tugas" styleClass="field-label"/>
+                        <Label text="Judul tugas" styleClass="field-label" labelFor="${judulEditField}"/>
                         <TextField fx:id="judulEditField" promptText="Judul tugas"/>
                      </children>
                   </VBox>
             <VBox styleClass="form-group" VBox.vgrow="ALWAYS">
                <children>
-                  <Label text="Deskripsi" styleClass="field-label"/>
+                  <Label text="Deskripsi" styleClass="field-label" labelFor="${deskripsiEditArea}"/>
                   <TextArea fx:id="deskripsiEditArea" promptText="Deskripsi tugas" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
                </children>
             </VBox>
@@ -38,19 +38,19 @@
                <children>
                   <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
                      <children>
-                        <Label text="Deadline" styleClass="field-label"/>
+                        <Label text="Deadline" styleClass="field-label" labelFor="${deadlineDateEditPicker}"/>
                         <DatePicker fx:id="deadlineDateEditPicker" promptText="Pilih tanggal" maxWidth="Infinity"/>
                      </children>
                   </VBox>
                   <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
                      <children>
-                        <Label text="Proyek" styleClass="field-label"/>
+                        <Label text="Proyek" styleClass="field-label" labelFor="${kategoriEditComboBox}"/>
                         <ComboBox fx:id="kategoriEditComboBox" promptText="Pilih proyek" maxWidth="Infinity"/>
                      </children>
                   </VBox>
                   <VBox styleClass="form-group" prefWidth="130" minWidth="120">
                      <children>
-                        <Label text="Estimasi (jam)" styleClass="field-label"/>
+                        <Label text="Estimasi (jam)" styleClass="field-label" labelFor="${estimasiEditField}"/>
                         <TextField fx:id="estimasiEditField" promptText="mis. 3"/>
                      </children>
                   </VBox>

@@ -61,29 +61,29 @@
             <Label fx:id="errorLabel" text="" wrapText="true" styleClass="auth-error"/>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Username" styleClass="field-label"/>
+                        <Label text="Username" styleClass="field-label" labelFor="${usernameField}"/>
                         <TextField fx:id="usernameField" promptText="Pilih username"/>
                      </children>
                   </VBox>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Password" styleClass="field-label"/>
+                        <Label text="Password" styleClass="field-label" labelFor="${passwordField}"/>
                         <PasswordField fx:id="passwordField" promptText="Buat password"/>
                      </children>
                   </VBox>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Konfirmasi password" styleClass="field-label"/>
-                        <PasswordField fx:id="confirmPasswordField" promptText="Ulangi password" onAction="#handleRegister"/>
+                        <Label text="Konfirmasi password" styleClass="field-label" labelFor="${confirmPasswordField}"/>
+                        <PasswordField fx:id="confirmPasswordField" promptText="Ulangi password"/>
                      </children>
                   </VBox>
-            <Button fx:id="registerButton" text="Daftar" styleClass="btn-primary, btn-block" maxWidth="Infinity" onAction="#handleRegister" mnemonicParsing="false">
+            <Button fx:id="registerButton" text="Daftar" styleClass="btn-primary, btn-block" maxWidth="Infinity" defaultButton="true" onAction="#handleRegister" mnemonicParsing="false">
                <VBox.margin><Insets top="6.0"/></VBox.margin>
             </Button>
             <HBox spacing="5" alignment="CENTER">
                <children>
                   <Label text="Sudah punya akun?" styleClass="auth-switch"/>
-                  <Label fx:id="loginLabel" text="Masuk" styleClass="link"/>
+                  <Hyperlink fx:id="loginLink" text="Masuk" styleClass="link" onAction="#navigateToLogin" mnemonicParsing="false"/>
                </children>
             </HBox>
             <Region VBox.vgrow="ALWAYS"/>

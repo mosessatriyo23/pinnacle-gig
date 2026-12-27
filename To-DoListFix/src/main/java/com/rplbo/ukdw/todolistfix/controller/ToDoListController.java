@@ -22,6 +22,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
@@ -57,7 +58,7 @@ public class ToDoListController implements Initializable {
 
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
-    @FXML private Label lblMnthYrCal;
+    @FXML private Hyperlink lblMnthYrCal;
     @FXML private GridPane calenderGrid;
     @FXML private HBox btnHome;
     @FXML private VBox vboxDaftarSemuaTugas;
@@ -594,7 +595,7 @@ public class ToDoListController implements Initializable {
 
     @FXML private void handlePrevMnthClick(MouseEvent event) { if(currentYearMonth!=null && calenderGrid != null) currentYearMonth = currentYearMonth.minusMonths(1); updateCalendar(); }
     @FXML private void handleNextMnthClick(MouseEvent event) { if(currentYearMonth!=null && calenderGrid != null) currentYearMonth = currentYearMonth.plusMonths(1); updateCalendar(); }
-    @FXML private void handleCalClick(MouseEvent mouseEvent) { if(calenderGrid != null) currentYearMonth = YearMonth.now(); updateCalendar(); }
+    @FXML private void handleCalClick(ActionEvent event) { lblMnthYrCal.setVisited(false); if(calenderGrid != null) currentYearMonth = YearMonth.now(); updateCalendar(); }
     @FXML private void handleHomeClick(MouseEvent event) { loadScene("todolist.fxml"); }
     @FXML private void handleExitClick(MouseEvent event) {
         ToDoListApplication.requestExit(); }
@@ -614,8 +615,8 @@ public class ToDoListController implements Initializable {
             showAlert(Alert.AlertType.ERROR, "Logout Error", "Gagal kembali ke halaman login.");
         }
     }
-    @FXML private void handleTambahTugasClick(MouseEvent event) { loadScene("tambahtugas.fxml"); }
-    @FXML private void handleTambahKategoriClick(MouseEvent event) {
+    @FXML private void handleTambahTugasClick(ActionEvent event) { loadScene("tambahtugas.fxml"); }
+    @FXML private void handleTambahKategoriClick(ActionEvent event) {
         // Buka form proyek sebagai dialog (bukan ganti scene), lalu segarkan dashboard.
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(FXML_PATH_PREFIX + "formkategori.fxml"));
@@ -634,7 +635,8 @@ public class ToDoListController implements Initializable {
         }
     }
 
-    @FXML private void handleAgentClick(javafx.scene.input.MouseEvent event) { ShellSupport.agent(); }
+    @FXML private void handleAgentClick(MouseEvent event) { ShellSupport.agent(); }
+    @FXML private void handleAgentAction(ActionEvent event) { ShellSupport.agent(); }
 
     @FXML private void handleLogClick(javafx.scene.input.MouseEvent event) { ShellSupport.activity(); }
 }

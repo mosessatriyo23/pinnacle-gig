@@ -24,13 +24,13 @@
          <children>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Nama proyek" styleClass="field-label"/>
+                        <Label text="Nama proyek" styleClass="field-label" labelFor="${txtNamaKategori}"/>
                         <TextField fx:id="txtNamaKategori" promptText="mis. Klien — Kopi Senja"/>
                      </children>
                   </VBox>
             <VBox styleClass="form-group" VBox.vgrow="ALWAYS">
                <children>
-                  <Label text="Deskripsi" styleClass="field-label"/>
+                  <Label text="Deskripsi" styleClass="field-label" labelFor="${txtDeskripsi}"/>
                   <TextArea fx:id="txtDeskripsi" promptText="Jelaskan isi proyek ini" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
                </children>
             </VBox>

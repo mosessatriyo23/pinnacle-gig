@@ -13,13 +13,12 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import org.mindrot.jbcrypt.BCrypt;
@@ -38,39 +37,23 @@ public class LoginController {
     @FXML
     private Button loginButton;
     @FXML
-    private Label registerLabel;
+    private Hyperlink registerLink;
     @FXML
     private Label errorLabel;
-    @FXML
-    public void initialize() {
-
-        registerLabel.setOnMouseClicked(event -> navigateToRegister());
-    }
     private UserDAO userDao = new UserDAOManager();
 
+    @FXML
     private void navigateToRegister() {
         try {
             FXMLLoader fxmlLoader = new FXMLLoader(ToDoListApplication.class.getResource("register.fxml"));
             Parent root = fxmlLoader.load();
-            Stage currentStage = (Stage) registerLabel.getScene().getWindow();
+            Stage currentStage = (Stage) registerLink.getScene().getWindow();
             currentStage.getScene().setRoot(root);
             currentStage.show();
 
         } catch (Exception e) {
             AppLog.error("Gagal membuka halaman daftar", e);
             showAlert(AlertType.ERROR, "Error", "Could not navigate to register page: " + e.getMessage());
-        }
-    }
-
-    @FXML
-    private void onKeyPressEvent(KeyEvent event) {
-        if (event.getCode() == KeyCode.ENTER) {
-            try {
-                handleLogin();
-            } catch (IOException e) {
-                AppLog.error("Gagal membuka dashboard setelah login", e);
-                showAlert(Alert.AlertType.ERROR, "Error", "Login failed: " + e.getMessage());
-            }
         }
     }
 

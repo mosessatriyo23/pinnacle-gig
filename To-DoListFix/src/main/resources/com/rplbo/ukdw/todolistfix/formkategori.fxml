@@ -24,13 +24,13 @@
          <children>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Nama proyek" styleClass="field-label"/>
+                        <Label text="Nama proyek" styleClass="field-label" labelFor="${txtNamaKategori}"/>
                         <TextField fx:id="txtNamaKategori" promptText="mis. Rebranding Kopi Senja"/>
                      </children>
                   </VBox>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Klien" styleClass="field-label"/>
+                        <Label text="Klien" styleClass="field-label" labelFor="${txtKlien}"/>
                         <TextField fx:id="txtKlien" promptText="mis. Kopi Senja (Bu Rina)"/>
                      </children>
                   </VBox>
@@ -38,13 +38,13 @@
                      <children>
                         <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
                            <children>
-                              <Label text="Fee (Rp)" styleClass="field-label"/>
+                              <Label text="Fee (Rp)" styleClass="field-label" labelFor="${txtFee}"/>
                               <TextField fx:id="txtFee" promptText="mis. 2.500.000"/>
                            </children>
                         </VBox>
                         <VBox styleClass="form-group" prefWidth="150">
                            <children>
-                              <Label text="Kuota revisi" styleClass="field-label"/>
+                              <Label text="Kuota revisi" styleClass="field-label" labelFor="${txtRevisi}"/>
                               <TextField fx:id="txtRevisi" promptText="mis. 2"/>
                            </children>
                         </VBox>
@@ -52,7 +52,7 @@
                   </HBox>
             <VBox styleClass="form-group" VBox.vgrow="ALWAYS">
                <children>
-                  <Label text="Deskripsi" styleClass="field-label"/>
+                  <Label text="Deskripsi" styleClass="field-label" labelFor="${txtDeskripsi}"/>
                   <TextArea fx:id="txtDeskripsi" promptText="Ruang lingkup pekerjaan, deliverable, catatan klien" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
                </children>
             </VBox>

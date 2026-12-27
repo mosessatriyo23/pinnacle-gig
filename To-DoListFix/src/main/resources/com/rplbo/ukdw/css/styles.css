@@ -302,7 +302,7 @@
 }
 .cal-nav:hover { -fx-background-color: -c-sky-soft; }
 .cal-nav-glyph { -fx-fill: transparent; -fx-stroke: -c-sky; -fx-stroke-width: 2.2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
-.cal-month { -fx-font-size: 14.5px; -fx-font-weight: bold; -fx-text-fill: -c-text; -fx-cursor: hand; }
+.cal-month { -fx-font-size: 14.5px; -fx-font-weight: bold; -fx-text-fill: -c-text; -fx-cursor: hand; -fx-padding: 0; -fx-border-width: 0; -fx-underline: false; }
 .cal-month:hover { -fx-text-fill: -c-sky; }
 .cal-head { -fx-text-fill: -c-text-3; -fx-font-size: 11px; -fx-font-weight: bold; }
 .cal-head.weekend { -fx-text-fill: -c-rose; }
@@ -625,7 +625,7 @@
 .auth-subtitle { -fx-font-size: 13px; -fx-text-fill: -c-text-3; }
 .auth-error { -fx-text-fill: -c-rose; -fx-font-size: 12.5px; -fx-font-weight: bold; }
 .auth-switch { -fx-text-fill: -c-text-3; -fx-font-size: 12.5px; }
-.link { -fx-text-fill: -c-primary; -fx-font-weight: bold; -fx-cursor: hand; -fx-font-size: 12.5px; }
+.link, .link:visited { -fx-text-fill: -c-primary; -fx-font-weight: bold; -fx-cursor: hand; -fx-font-size: 12.5px; -fx-padding: 0 2 0 2; -fx-border-width: 0; }
 .link:hover { -fx-underline: true; }
 .btn-block { -fx-max-width: infinity; -fx-padding: 11 18 11 18; -fx-font-size: 14px; }
 .close-btn {
