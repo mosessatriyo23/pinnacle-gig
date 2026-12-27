@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.SVGPath;
@@ -40,6 +41,12 @@ final class AgentUi {
             "reschedule_task", "Geser deadline task",
             "generate_quotation", "Buat penawaran harga",
             "draft_client_email", "Draf email ke klien");
+
+    /** Penyebab gagal yang boleh dibaca pengguna. Pesan teknis (SQL, file) cukup ada di log. */
+    static String problemText(Throwable e) {
+        return e instanceof IllegalStateException && e.getMessage() != null ? e.getMessage()
+                : "Tidak ada data yang berubah. Coba lagi." + AppLog.locationHint();
+    }
 
     static String toolLabel(String tool) {
         if (tool == null) return "";

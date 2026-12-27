@@ -71,12 +71,10 @@ public class CustomDialogController {
         lblMessage.setText(message);
     }
 
-    public void setConfirm(
-            String title,
-            String message
-    ){
-        lblIcon.setText("?");
-        lblIcon.getStyleClass().add("dialog-confirm");
+    /** @param danger aksi yang tidak bisa dibatalkan: tombolnya merah dan Batal menjadi tombol default. */
+    public void setConfirm(String title, String message, String action, boolean danger) {
+        lblIcon.setText(danger ? "!" : "?");
+        lblIcon.getStyleClass().add(danger ? "dialog-error" : "dialog-confirm");
 
         lblTitle.setText(title);
         lblMessage.setText(message);
@@ -84,7 +82,17 @@ public class CustomDialogController {
         btnCancel.setVisible(true);
         btnCancel.setManaged(true);
 
-        btnOk.setText("Ya");
+        btnOk.setText(action);
+        if (danger) {
+            btnOk.getStyleClass().remove("btn-dialog-ok");
+            btnOk.getStyleClass().add("btn-danger");
+            btnOk.setDefaultButton(false);
+            btnCancel.setDefaultButton(true);
+        }
+    }
+
+    public void focusDefaultButton() {
+        (btnCancel.isDefaultButton() ? btnCancel : btnOk).requestFocus();
     }
 
     @FXML

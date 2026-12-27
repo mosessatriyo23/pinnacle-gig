@@ -278,7 +278,7 @@ public class ReviewPlanController {
                 problems = AgentSession.executor().validate(actions, SessionHelper.getUserId());
             } catch (Exception e) {
                 AppLog.error("Gagal memeriksa rencana", e);
-                problems = List.of("Tidak bisa memeriksa rencana: " + e.getMessage());
+                problems = List.of("Rencana tidak bisa diperiksa. Buka ulang halaman ini untuk mencoba lagi.");
             }
         }
         render();
@@ -320,7 +320,7 @@ public class ReviewPlanController {
             pinVerified = askPin(userId);
             if (!pinVerified) return;
         } else if (!DialogUtil.showConfirm("Jalankan " + approved + " aksi?",
-                "Perubahan akan disimpan ke database dalam satu transaksi. Kamu masih bisa membatalkannya dengan Undo.")) {
+                "Perubahan akan disimpan ke database dalam satu transaksi. Kamu masih bisa membatalkannya setelah itu.", "Jalankan")) {
             return;
         }
 
@@ -345,7 +345,7 @@ public class ReviewPlanController {
             if (!validation) AppLog.error("Gagal menjalankan rencana", task.getException());
             // Tidak ada yang dijalankan; masalah validasi tampil lagi di layar lewat refresh().
             if (AgentSession.finishExecution(execution, false) && !validation) {
-                DialogUtil.showError("Gagal menjalankan rencana", task.getException().getMessage());
+                DialogUtil.showError("Rencana tidak dijalankan", AgentUi.problemText(task.getException()));
             }
         });
         Thread worker = new Thread(task, "pinnacle-plan");
@@ -394,7 +394,7 @@ public class ReviewPlanController {
     @FXML
     private void handleUndo() {
         if (!DialogUtil.showConfirm("Batalkan perubahan?",
-                "Semua perubahan database dari rencana ini dikembalikan. File penawaran atau draf email yang sudah dibuat tidak ikut terhapus.")) {
+                "Semua perubahan database dari rencana ini dikembalikan. File penawaran atau draf email yang sudah dibuat tidak ikut terhapus.", "Batalkan perubahan")) {
             return;
         }
         try {
@@ -404,7 +404,7 @@ public class ReviewPlanController {
             DialogUtil.showSuccess("Perubahan dibatalkan", count + " aksi berhasil dibatalkan.");
         } catch (Exception e) {
             AppLog.error("Undo gagal", e);
-            DialogUtil.showError("Undo gagal", e.getMessage());
+            DialogUtil.showError("Tidak bisa dibatalkan", AgentUi.problemText(e));
         }
     }
 
@@ -460,7 +460,7 @@ public class ReviewPlanController {
             if (!PinService.hasPin(userId)) return createPin(userId);
         } catch (Exception e) {
             AppLog.error("Gagal membaca PIN", e);
-            DialogUtil.showError("PIN", "Tidak bisa membaca PIN: " + e.getMessage());
+            DialogUtil.showFailure("PIN tidak bisa diperiksa");
             return false;
         }
         if (pinAttempts >= MAX_PIN_ATTEMPTS) {
@@ -487,7 +487,7 @@ public class ReviewPlanController {
             }
         } catch (Exception e) {
             AppLog.error("Gagal memeriksa PIN", e);
-            DialogUtil.showError("PIN", e.getMessage());
+            DialogUtil.showFailure("PIN tidak bisa diperiksa");
             return false;
         }
         pinAttempts++;
@@ -524,7 +524,7 @@ public class ReviewPlanController {
             return true;
         } catch (Exception e) {
             AppLog.error("Gagal menyimpan PIN", e);
-            DialogUtil.showError("PIN", "Gagal menyimpan PIN: " + e.getMessage());
+            DialogUtil.showFailure("PIN tidak tersimpan");
             return false;
         }
     }

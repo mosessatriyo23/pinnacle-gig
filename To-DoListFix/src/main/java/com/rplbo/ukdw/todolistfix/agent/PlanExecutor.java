@@ -213,7 +213,7 @@ public final class PlanExecutor {
                 return rows.size();
             } catch (Exception e) {
                 conn.rollback();
-                throw e instanceof RuntimeException re ? re : new IllegalStateException(e.getMessage(), e);
+                throw e instanceof RuntimeException re ? re : new IllegalStateException("Data tidak bisa dikembalikan, jadi tidak ada yang berubah. Coba lagi.", e);
             } finally {
                 conn.setAutoCommit(true);
             }

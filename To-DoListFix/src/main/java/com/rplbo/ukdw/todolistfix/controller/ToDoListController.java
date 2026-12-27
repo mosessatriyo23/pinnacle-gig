@@ -9,6 +9,7 @@ import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
@@ -21,7 +22,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -83,6 +83,8 @@ public class ToDoListController implements Initializable {
     /** Batas jam kerja per minggu, sama dengan default tool check_capacity agen. */
     static final double WEEKLY_LIMIT_HOURS = 40;
     private static final String NOT_DONE = "(progress IS NULL OR progress != 'Selesai')";
+
+    private static final String LOAD_FAILED = "Gagal dimuat. Buka ulang halaman ini untuk mencoba lagi.";
 
     private int currentUserId;
     @FXML private VBox vboxRingkasanKategori;
@@ -181,8 +183,8 @@ public class ToDoListController implements Initializable {
             }
         } catch (SQLException e) {
             AppLog.error("Gagal memuat daftar tugas", e);
-            showAlert(Alert.AlertType.ERROR, "Database Error", "Gagal memuat daftar tugas: " + e.getMessage());
-            lblSemuaTugas.setText("Semua tugas (Error)");
+            lblSemuaTugas.setText("Semua tugas");
+            vboxDaftarSemuaTugas.getChildren().setAll(emptyLabel(LOAD_FAILED));
         }
 
     }
@@ -227,11 +229,7 @@ public class ToDoListController implements Initializable {
             }
         } catch (SQLException e) {
             AppLog.error("Gagal memuat tugas prioritas", e);
-            showAlert(Alert.AlertType.ERROR, "DB Error Prioritas", "Gagal memuat tugas prioritas: " + e.getMessage());
-            vboxRingkasanPrioritas.getChildren().add(emptyLabel("Error DB memuat prioritas."));
-        } catch (Exception e) {
-            AppLog.error("Gagal memuat tugas prioritas", e);
-            vboxRingkasanPrioritas.getChildren().add(emptyLabel("Error umum memuat prioritas."));
+            vboxRingkasanPrioritas.getChildren().setAll(emptyLabel(LOAD_FAILED));
         }
     }
 
@@ -251,7 +249,6 @@ public class ToDoListController implements Initializable {
                 if (allUserTasks == null) allUserTasks = Collections.emptyList();
             } catch (SQLException e) {
                 AppLog.error("Gagal memuat tugas untuk kalender", e);
-                showAlert(Alert.AlertType.ERROR, "Database Error", "Gagal memuat tugas untuk kalender: " + e.getMessage());
                 allUserTasks = Collections.emptyList();
             }
         } else {
@@ -361,10 +358,6 @@ public class ToDoListController implements Initializable {
     @FXML public void onSearchImg(MouseEvent mouseEvent) { performSearchAndNavigate(); }
 
     private void performSearchAndNavigate() {
-        if (searchbox == null) {
-            showAlert(Alert.AlertType.WARNING, "Search Error", "Komponen input pencarian tidak tersedia.");
-            return;
-        }
         String searchQuery = searchbox.getText().trim();
         try {
             ToDoListApplication.navigateToViewAndPassQuery(
@@ -372,7 +365,7 @@ public class ToDoListController implements Initializable {
                     com.rplbo.ukdw.todolistfix.controller.SemuaTugasController.class);
         } catch (IOException e) {
             AppLog.error("Gagal membuka hasil pencarian", e);
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Navigasi", "Gagal membuka halaman hasil pencarian: " + e.getMessage());
+            DialogUtil.showFailure("Hasil pencarian tidak bisa dibuka");
         }
     }
 
@@ -411,7 +404,7 @@ public class ToDoListController implements Initializable {
             }
         } catch (SQLException e) {
             AppLog.error("Gagal memuat ringkasan proyek", e);
-            vboxRingkasanKategori.getChildren().add(emptyLabel("Error memuat proyek."));
+            vboxRingkasanKategori.getChildren().setAll(emptyLabel(LOAD_FAILED));
         }
     }
 
@@ -554,10 +547,6 @@ public class ToDoListController implements Initializable {
     }
 
     private void loadScene(String fxmlFile) {
-        if (btnHome == null || btnHome.getScene() == null) {
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Navigasi", "Tidak dapat melakukan navigasi.");
-            return;
-        }
         String fxmlPath = FXML_PATH_PREFIX + fxmlFile;
         try {
             URL fxmlUrl = getClass().getResource(fxmlPath);
@@ -567,16 +556,8 @@ public class ToDoListController implements Initializable {
             stage.getScene().setRoot(root);
         } catch (IOException e) {
             AppLog.error("Gagal memuat tampilan " + fxmlFile, e);
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Pemuatan", "Gagal memuat tampilan: " + fxmlFile);
+            DialogUtil.showFailure("Halaman tidak bisa dibuka");
         }
-    }
-
-    private void showAlert(Alert.AlertType alertType, String title, String content) {
-        Alert alert = new Alert(alertType);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-        alert.showAndWait();
     }
 
     private String getUsernameFromDatabase(int userId) {
@@ -602,7 +583,7 @@ public class ToDoListController implements Initializable {
     @FXML private void handleSemuaTugasClick(MouseEvent event) {
         try {
             ToDoListApplication.navigateToViewAndPassQuery("semuatugas.fxml", "Semua Tugas", true, "", SemuaTugasController.class);
-        } catch (IOException e) { AppLog.error("Gagal membuka Semua Tugas", e); showAlert(Alert.AlertType.ERROR, "Navigasi Error", "Gagal ke Semua Tugas.");}
+        } catch (IOException e) { AppLog.error("Gagal membuka Semua Tugas", e); DialogUtil.showFailure("Halaman tidak bisa dibuka"); }
     }
     @FXML private void handleKategoriClick(MouseEvent event) { loadScene("kategori.fxml"); }
     @FXML private void handlePrioritasClick(MouseEvent event) { loadScene("prioritas.fxml"); }
@@ -612,7 +593,7 @@ public class ToDoListController implements Initializable {
             ToDoListApplication.setRoot("login", "Login", false);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke halaman login", e);
-            showAlert(Alert.AlertType.ERROR, "Logout Error", "Gagal kembali ke halaman login.");
+            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
         }
     }
     @FXML private void handleTambahTugasClick(ActionEvent event) { loadScene("tambahtugas.fxml"); }
@@ -631,7 +612,7 @@ public class ToDoListController implements Initializable {
             refreshAllSummariesAndCalendar();
         } catch (IOException e) {
             AppLog.error("Gagal membuka form proyek", e);
-            showAlert(Alert.AlertType.ERROR, "Gagal Membuka Form", "Tidak dapat membuka form proyek: " + e.getMessage());
+            DialogUtil.showFailure("Form proyek tidak bisa dibuka");
         }
     }
 

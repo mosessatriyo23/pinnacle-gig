@@ -81,7 +81,7 @@ class TaskArchiveTest {
         return fx(() -> {
             Parent dialog = Window.getWindows().stream().filter(Window::isShowing).findFirst().orElseThrow().getScene().getRoot();
             String text = all(dialog, Labeled.class).stream().map(Labeled::getText).collect(Collectors.joining("\n"));
-            button(dialog, "Ya").fire();
+            button(dialog, "Tandai selesai").fire();
             return text;
         });
     }

@@ -3,6 +3,7 @@ package com.rplbo.ukdw.todolistfix.controller;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -64,7 +65,7 @@ final class ShellSupport {
             ToDoListApplication.setRoot(fxmlBaseName, title, false);
         } catch (Exception e) {
             AppLog.error("Gagal membuka halaman " + fxmlBaseName, e);
-            com.rplbo.ukdw.todolistfix.util.DialogUtil.showError("Navigasi gagal", "Tidak bisa membuka halaman: " + e.getMessage());
+            DialogUtil.showFailure("Halaman tidak bisa dibuka");
         }
     }
 

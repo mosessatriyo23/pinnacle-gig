@@ -107,7 +107,7 @@ public class ActivityLogController {
                 }
             } catch (Exception e) {
                 AppLog.error("Gagal membaca log aktivitas", e);
-                DialogUtil.showError("Log aktivitas", "Gagal membaca log: " + e.getMessage());
+                DialogUtil.showFailure("Log aktivitas tidak bisa dibaca");
             }
         }
         entries = list;
@@ -298,7 +298,7 @@ public class ActivityLogController {
 
     private static void openFile(Path file) {
         if (!Desktop.isDesktopSupported()) {
-            DialogUtil.showWarning("Buka file", "Buka manual: " + file);
+            DialogUtil.showWarning("File tidak bisa dibuka dari sini", "Buka lewat File Explorer: " + file);
             return;
         }
         // Desktop.open bisa lambat; jangan blok thread UI.
@@ -308,7 +308,7 @@ public class ActivityLogController {
             } catch (Exception ex) {
                 AppLog.error("Gagal membuka file hasil", ex);
                 javafx.application.Platform.runLater(() ->
-                        DialogUtil.showError("Buka file", "Gagal membuka " + file + ": " + ex.getMessage()));
+                        DialogUtil.showError("File tidak bisa dibuka", "Buka lewat File Explorer: " + file));
             }
         }, "open-file");
         t.setDaemon(true);
@@ -317,7 +317,7 @@ public class ActivityLogController {
 
     private void undoAction(Entry e) {
         if (!DialogUtil.showConfirm("Batalkan aksi ini?",
-                AgentUi.toolLabel(e.tool()) + ": " + e.summary() + "\nData dikembalikan seperti sebelum aksi dijalankan.")) {
+                AgentUi.toolLabel(e.tool()) + ": " + e.summary() + "\nData dikembalikan seperti sebelum aksi dijalankan.", "Batalkan aksi")) {
             return;
         }
         try {
@@ -325,13 +325,13 @@ public class ActivityLogController {
             reload();
         } catch (Exception ex) {
             AppLog.error("Undo gagal", ex);
-            DialogUtil.showError("Tidak bisa dibatalkan", ex.getMessage());
+            DialogUtil.showError("Tidak bisa dibatalkan", AgentUi.problemText(ex));
         }
     }
 
     private void undoRun(String runId, long count) {
         if (!DialogUtil.showConfirm("Batalkan seluruh run?",
-                count + " perubahan dari run ini dikembalikan. File penawaran atau draf email tidak ikut terhapus.")) {
+                count + " perubahan dari run ini dikembalikan. File penawaran atau draf email tidak ikut terhapus.", "Batalkan semua")) {
             return;
         }
         try {
@@ -339,7 +339,7 @@ public class ActivityLogController {
             reload();
         } catch (Exception ex) {
             AppLog.error("Undo gagal", ex);
-            DialogUtil.showError("Tidak bisa dibatalkan", ex.getMessage());
+            DialogUtil.showError("Tidak bisa dibatalkan", AgentUi.problemText(ex));
         }
     }
 

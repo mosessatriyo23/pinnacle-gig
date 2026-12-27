@@ -36,8 +36,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Calendar;
 import java.util.List;
 
@@ -50,7 +48,6 @@ public class TambahTugasController {
     @FXML private ComboBox<Kategori> kategoriComboBox;
     @FXML private CheckBox chkPrioritas;
     @FXML private Button btnSmp1;
-    @FXML private Button btnBtl1;
     @FXML private Button btnKembali;
     @FXML private DatePicker pickDL;
     @FXML private TextField txtEstimasiJam;
@@ -78,10 +75,6 @@ public class TambahTugasController {
 
         if (this.loggedInUserId == -1) {
             lblname.setText("Guest");
-            DialogUtil.showError(
-                    "Gagal Menyimpan",
-                    "Tidak ada pengguna yang login."
-            );
             btnSmp1.setDisable(true);
         } else {
             String username = getUsernameFromDatabase(this.loggedInUserId);
@@ -183,124 +176,43 @@ public class TambahTugasController {
 
     @FXML
     private void handleSimpan(ActionEvent event) {
-
-        if (loggedInUserId == -1) {
-            DialogUtil.showError(
-                    "Gagal Menyimpan",
-                    "Tidak ada pengguna yang login."
-            );
-            return;
-        }
-
-        String judul = txtJudulTugas.getText().trim();
-        String deskripsi = txtDeskripsiTugas.getText().trim();
-
-        Kategori kategoriTerpilih =
-                kategoriComboBox.getSelectionModel().getSelectedItem();
-
-        boolean prioritas =
-                chkPrioritas.isSelected();
-
-        LocalDate deadlineDate =
-                pickDL.getValue();
-
-        if (judul.isEmpty()) {
-            DialogUtil.showWarning(
-                    "Form Tidak Lengkap",
-                    "Judul tugas harus diisi."
-            );
-            txtJudulTugas.requestFocus();
-            return;
-        }
-
-        if (deadlineDate == null) {
-            DialogUtil.showWarning(
-                    "Form Tidak Lengkap",
-                    "Deadline harus dipilih."
-            );
-            return;
-        }
-
-        if (kategoriTerpilih == null
-                && !observableDaftarKategori.isEmpty()) {
-
-            DialogUtil.showWarning(
-                    "Input Tidak Lengkap",
-                    "Silakan pilih proyek."
-            );
-
-            kategoriComboBox.requestFocus();
-            return;
-        }
-
-        Double estimasi;
-        try {
-            estimasi = Task.parseEstimasiJam(txtEstimasiJam != null ? txtEstimasiJam.getText() : "");
-        } catch (NumberFormatException e) {
-            DialogUtil.showWarning(
-                    "Input Tidak Valid",
-                    "Estimasi harus angka jam antara 0 dan 200, mis. 3 atau 2,5."
-            );
-            if (txtEstimasiJam != null) txtEstimasiJam.requestFocus();
-            return;
-        }
-
-        LocalDateTime deadline =
-                deadlineDate.atStartOfDay();
-
+        if (loggedInUserId == -1) return; // tombolnya nonaktif
+        TaskForm form = new TaskForm(txtJudulTugas.getText(), txtDeskripsiTugas.getText(), pickDL.getValue(),
+                kategoriComboBox.getValue(), !observableDaftarKategori.isEmpty(),
+                txtEstimasiJam.getText(), chkPrioritas.isSelected());
         Task newTask = new Task();
-
-        newTask.setJudul(judul);
-        newTask.setDeskripsi(deskripsi);
-        newTask.setKategoriId(
-                kategoriTerpilih != null
-                        ? kategoriTerpilih.getId()
-                        : null
-        );
-        newTask.setPrioritas(prioritas);
-        newTask.setDeadline(deadline);
         newTask.setIdUser(loggedInUserId);
         newTask.setProgress("Belum Selesai");
-        newTask.setEstimasiJam(estimasi);
+        try {
+            form.applyTo(newTask);
+        } catch (TaskForm.InvalidException e) {
+            DialogUtil.showWarning("Periksa isian", e.getMessage());
+            (switch (e.field()) {
+                case JUDUL -> txtJudulTugas;
+                case DEADLINE -> pickDL;
+                case PROYEK -> kategoriComboBox;
+                case ESTIMASI -> txtEstimasiJam;
+            }).requestFocus();
+            return;
+        }
 
         try {
-
-            boolean berhasil =
-                    taskDao.addTask(newTask);
-
-            if (berhasil) {
-
-                DialogUtil.showSuccess(
-                        "Berhasil",
-                        "Tugas berhasil disimpan!"
-                );
-
-                clearForm();
+            if (taskDao.addTask(newTask)) {
+                DialogUtil.showSuccess("Tugas ditambahkan", "\"" + newTask.getJudul() + "\" sudah tersimpan.");
                 handleKembali(event);
-
             } else {
-
-                DialogUtil.showError(
-                        "Gagal",
-                        "Terjadi kesalahan saat menyimpan tugas."
-                );
+                DialogUtil.showFailure("Tugas tidak tersimpan");
             }
-
         } catch (SQLException e) {
-
             AppLog.error("Gagal menyimpan tugas", e);
-
-            DialogUtil.showError(
-                    "Database Error",
-                    e.getMessage()
-            );
+            DialogUtil.showFailure("Tugas tidak tersimpan");
         }
     }
 
     private void loadKategoriToComboBox() {
         if (this.loggedInUserId == -1) {
             observableDaftarKategori.clear();
-            kategoriComboBox.setPromptText("Login untuk memilih proyek");
+            kategoriComboBox.setPromptText("Masuk dulu untuk memilih proyek");
             return;
         }
         try {
@@ -311,16 +223,13 @@ public class TambahTugasController {
                 observableDaftarKategori.clear();
             }
             if (observableDaftarKategori.isEmpty()) {
-                kategoriComboBox.setPromptText("Belum ada proyek untuk Anda");
+                kategoriComboBox.setPromptText("Belum ada proyek");
             } else {
                 kategoriComboBox.setPromptText("Pilih Proyek");
             }
         } catch (SQLException e) {
             AppLog.error("Gagal memuat daftar proyek", e);
-            DialogUtil.showError(
-                    "Error Database",
-                    "Gagal memuat daftar proyek: " + e.getMessage()
-            );
+            DialogUtil.showFailure("Daftar proyek tidak bisa dimuat");
         }
     }
 
@@ -339,40 +248,13 @@ public class TambahTugasController {
     }
 
     @FXML
-    private void handleBatal(ActionEvent event) {
-        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION,
-                "Apakah Anda yakin ingin membatalkan?", ButtonType.YES, ButtonType.NO);
-        confirmAlert.setTitle("Konfirmasi Batal");
-        confirmAlert.setHeaderText(null);
-        confirmAlert.showAndWait().ifPresent(response -> {
-            if (response == ButtonType.YES) clearForm();
-        });
-    }
-
-    @FXML
     private void handleKembali(ActionEvent event) {
         try {
             loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/semuatugas.fxml", event);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke Semua Tugas", e);
-            DialogUtil.showError(
-                    "Gagal Kembali",
-                    "Tidak dapat memuat halaman Semua Tugas."
-            );
+            DialogUtil.showFailure("Halaman tidak bisa dibuka");
         }
-    }
-
-    private void clearForm() {
-        txtJudulTugas.clear();
-        txtDeskripsiTugas.clear();
-        pickDL.setValue(null);
-        if (txtEstimasiJam != null) txtEstimasiJam.clear();
-        chkPrioritas.setSelected(false);
-        kategoriComboBox.getSelectionModel().clearSelection();
-        kategoriComboBox.setPromptText("Pilih Proyek");
-        if (lblAiResult != null) lblAiResult.setText("Klik tombol 'Analisis & Beri Saran' untuk mendapatkan rekomendasi AI.");
-        if (lblAiPriority != null) lblAiPriority.setText("AI akan menyarankan apakah tugas ini perlu ditandai prioritas.");
-        setSuggestedPriority(null);
     }
 
     private void loadSceneFromEvent(String fxmlPath, ActionEvent event) throws IOException {
@@ -384,13 +266,7 @@ public class TambahTugasController {
 
     private void loadSceneFromNode(String fxmlPath, Node node) throws IOException {
         URL fxmlUrl = getClass().getResource(fxmlPath);
-        if (fxmlUrl == null) {
-            DialogUtil.showError(
-                    "Kesalahan Navigasi",
-                    "File FXML tidak ditemukan: " + fxmlPath
-            );
-            return;
-        }
+        if (fxmlUrl == null) throw new IOException("Tampilan tidak ditemukan: " + fxmlPath);
         Parent root = FXMLLoader.load(fxmlUrl);
         Stage stage = (Stage) node.getScene().getWindow();
         if (stage != null) stage.getScene().setRoot(root);

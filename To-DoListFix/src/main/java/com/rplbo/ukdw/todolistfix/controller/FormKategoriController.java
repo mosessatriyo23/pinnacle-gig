@@ -4,6 +4,7 @@ import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.util.AiService;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
@@ -43,7 +44,7 @@ public class FormKategoriController {
         this.currentUserId = SessionHelper.getUserId();
 
         if (this.currentUserId == -1) {
-            showAlert(Alert.AlertType.ERROR, "Error", "Sesi pengguna tidak ditemukan. Silakan login kembali.");
+            DialogUtil.showWarning("Masuk dulu", "Kamu harus masuk untuk mengelola proyek.");
             closeForm();
             return;
         }
@@ -59,7 +60,7 @@ public class FormKategoriController {
             if (txtRevisi != null && kategoriToEdit.getRevisiKuota() != null) txtRevisi.setText(String.valueOf(kategoriToEdit.getRevisiKuota()));
             if (lblFormTitle != null) lblFormTitle.setText("Edit Proyek");
             if (lblFormSubtitle != null) lblFormSubtitle.setText("Perbarui data klien, fee, dan kuota revisi");
-            if (btnSimpan != null) btnSimpan.setText("Update");
+            if (btnSimpan != null) btnSimpan.setText("Simpan perubahan");
         } else {
             this.isEditMode = false;
             txtNamaKategori.clear();
@@ -117,7 +118,7 @@ public class FormKategoriController {
         String deskripsi = (txtDeskripsi != null) ? txtDeskripsi.getText().trim() : "";
 
         if (namaKategori.isEmpty()) {
-            showAlert(Alert.AlertType.ERROR, "Input Tidak Valid", "Nama proyek tidak boleh kosong.");
+            DialogUtil.showWarning("Isian belum lengkap", "Nama proyek harus diisi.");
             txtNamaKategori.requestFocus();
             return;
         }
@@ -127,7 +128,7 @@ public class FormKategoriController {
         try {
             fee = parseRupiah(txtFee != null ? txtFee.getText() : "");
         } catch (NumberFormatException e) {
-            showAlert(Alert.AlertType.ERROR, "Input Tidak Valid", "Fee harus berupa angka, mis. 2.500.000.");
+            DialogUtil.showWarning("Periksa isian", "Fee harus berupa angka, mis. 2.500.000.");
             txtFee.requestFocus();
             return;
         }
@@ -136,12 +137,12 @@ public class FormKategoriController {
             revisi = r.isEmpty() ? null : Integer.valueOf(r);
             if (revisi != null && revisi < 0) throw new NumberFormatException();
         } catch (NumberFormatException e) {
-            showAlert(Alert.AlertType.ERROR, "Input Tidak Valid", "Kuota revisi harus angka bulat, mis. 2.");
+            DialogUtil.showWarning("Periksa isian", "Kuota revisi harus angka bulat, mis. 2.");
             txtRevisi.requestFocus();
             return;
         }
         if (this.currentUserId == -1) {
-            showAlert(Alert.AlertType.ERROR, "Error Sesi", "Sesi pengguna tidak valid.");
+            DialogUtil.showWarning("Masuk dulu", "Kamu harus masuk untuk menyimpan proyek.");
             return;
         }
 
@@ -151,10 +152,6 @@ public class FormKategoriController {
             Kategori kategoriProses;
 
             if (isEditMode) {
-                if (kategoriEdit == null || kategoriEdit.getId() == 0) {
-                    showAlert(Alert.AlertType.ERROR, "Error", "Data proyek untuk diedit tidak valid.");
-                    return;
-                }
                 kategoriProses = new Kategori(kategoriEdit.getId(), namaKategori, deskripsi, kategoriEdit.getUserId());
                 applyProjectFields(kategoriProses, klien, fee, revisi);
                 sukses = kategoriDao.updateKategori(kategoriProses);
@@ -167,15 +164,15 @@ public class FormKategoriController {
             }
 
             if (sukses) {
-                showAlert(Alert.AlertType.INFORMATION, "Sukses", "Proyek berhasil " + pesanAksi + ".");
+                DialogUtil.showSuccess("Proyek " + pesanAksi, "\"" + namaKategori + "\" sudah tersimpan.");
                 if (kategoriControllerParent != null) kategoriControllerParent.refreshTampilanKategori();
                 closeForm();
             } else {
-                showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal menyimpan proyek.");
+                DialogUtil.showError("Proyek tidak tersimpan", "Proyek ini mungkin sudah dihapus.");
             }
         } catch (SQLException e) {
             AppLog.error("Gagal menyimpan proyek", e);
-            showAlert(Alert.AlertType.ERROR, "Database Error", "Terjadi kesalahan SQL: " + e.getMessage());
+            DialogUtil.showFailure("Proyek tidak tersimpan");
         }
     }
 
@@ -204,11 +201,4 @@ public class FormKategoriController {
         }
     }
 
-    private void showAlert(Alert.AlertType alertType, String title, String message) {
-        Alert alert = new Alert(alertType);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
 }

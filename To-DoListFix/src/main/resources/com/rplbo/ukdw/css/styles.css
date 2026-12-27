@@ -674,7 +674,7 @@
 }
 .btn-dialog-cancel:hover { -fx-background-color: -c-surface-alt; }
 
-/* Default JavaFX Alerts used by older controllers */
+/* Dialog berisi form: PIN dan edit usulan agen */
 .dialog-pane { -fx-background-color: white; }
 .dialog-pane > .button-bar .button { -fx-background-color: -c-primary; -fx-text-fill: white; }
 

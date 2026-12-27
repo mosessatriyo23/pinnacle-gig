@@ -7,6 +7,7 @@ import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.util.AiService;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
@@ -19,9 +20,6 @@ import javafx.stage.StageStyle;
 
 import java.net.URL;
 import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.ResourceBundle;
 
@@ -81,8 +79,6 @@ public class EditTugasController implements Initializable {
                 }
             }
         } else {
-            showAlert(Alert.AlertType.ERROR, "Error Data",
-                    "Tidak ada data tugas yang valid untuk diedit.");
             closeWindow();
         }
     }
@@ -169,98 +165,39 @@ public class EditTugasController implements Initializable {
 
         } catch (SQLException e) {
             AppLog.error("Gagal memuat daftar proyek", e);
-            showAlert(Alert.AlertType.ERROR,
-                    "Database Error",
-                    "Gagal memuat daftar proyek: " + e.getMessage());
+            DialogUtil.showFailure("Daftar proyek tidak bisa dimuat");
         }
     }
 
     @FXML
     private void handleSimpanEdit(ActionEvent event) {
-        if (taskToEdit == null) {
-            showAlert(Alert.AlertType.ERROR,
-                    "Error Simpan",
-                    "Tidak ada tugas yang dipilih.");
-            return;
-        }
-
-        String judul = judulEditField.getText().trim();
-        String deskripsi = deskripsiEditArea.getText().trim();
-        Kategori selectedKategori = kategoriEditComboBox.getValue();
-        boolean isPrioritas = prioritasEditCheckBox.isSelected();
-        String progressSaatIni = taskToEdit.getProgress();
-
-        if (judul.isEmpty()) {
-            showAlert(Alert.AlertType.WARNING,
-                    "Input Tidak Valid",
-                    "Judul tugas tidak boleh kosong.");
-            return;
-        }
-
-        Double estimasi;
+        if (taskToEdit == null) return;
+        TaskForm form = new TaskForm(judulEditField.getText(), deskripsiEditArea.getText(), deadlineDateEditPicker.getValue(),
+                kategoriEditComboBox.getValue(), !kategoriEditComboBox.getItems().isEmpty(),
+                estimasiEditField.getText(), prioritasEditCheckBox.isSelected());
         try {
-            estimasi = com.rplbo.ukdw.todolistfix.model.Task.parseEstimasiJam(
-                    estimasiEditField != null ? estimasiEditField.getText() : "");
-        } catch (NumberFormatException e) {
-            showAlert(Alert.AlertType.WARNING, "Input Tidak Valid",
-                    "Estimasi harus angka jam antara 0 dan 200, mis. 3 atau 2,5.");
+            form.applyTo(taskToEdit);
+        } catch (TaskForm.InvalidException e) {
+            DialogUtil.showWarning("Periksa isian", e.getMessage());
+            (switch (e.field()) {
+                case JUDUL -> judulEditField;
+                case DEADLINE -> deadlineDateEditPicker;
+                case PROYEK -> kategoriEditComboBox;
+                case ESTIMASI -> estimasiEditField;
+            }).requestFocus();
             return;
         }
-
-        LocalDateTime deadline = null;
-        LocalDate selectedDate = deadlineDateEditPicker.getValue();
-
-        if (selectedDate != null) {
-            if (taskToEdit.getDeadline() != null
-                    && taskToEdit.getDeadline().toLocalDate().equals(selectedDate)) {
-
-                deadline = LocalDateTime.of(
-                        selectedDate,
-                        taskToEdit.getDeadline().toLocalTime()
-                );
-
-            } else {
-                deadline = LocalDateTime.of(
-                        selectedDate,
-                        LocalTime.MIDNIGHT
-                );
-            }
-        }
-
-        taskToEdit.setJudul(judul);
-        taskToEdit.setDeskripsi(deskripsi);
-        taskToEdit.setKategoriId(
-                selectedKategori != null ? selectedKategori.getId() : null
-        );
-        taskToEdit.setNamaKategori(
-                selectedKategori != null
-                        ? selectedKategori.getNamaKategori()
-                        : null
-        );
-        taskToEdit.setPrioritas(isPrioritas);
-        taskToEdit.setDeadline(deadline);
-        taskToEdit.setProgress(progressSaatIni);
-        taskToEdit.setEstimasiJam(estimasi);
 
         try {
-            boolean success = taskDao.updateTask(taskToEdit);
-
-            if (success) {
-                showAlert(Alert.AlertType.INFORMATION,
-                        "Sukses",
-                        "Tugas berhasil diperbarui.");
+            if (taskDao.updateTask(taskToEdit)) {
+                DialogUtil.showSuccess("Tugas diperbarui", "\"" + taskToEdit.getJudul() + "\" sudah tersimpan.");
                 closeWindow();
             } else {
-                showAlert(Alert.AlertType.ERROR,
-                        "Gagal",
-                        "Gagal memperbarui tugas di database.");
+                DialogUtil.showError("Tugas tidak tersimpan", "Tugas ini mungkin sudah dihapus.");
             }
-
         } catch (SQLException e) {
             AppLog.error("Gagal menyimpan perubahan tugas", e);
-            showAlert(Alert.AlertType.ERROR,
-                    "Database Error",
-                    "Terjadi kesalahan SQL: " + e.getMessage());
+            DialogUtil.showFailure("Tugas tidak tersimpan");
         }
     }
 
@@ -277,16 +214,5 @@ public class EditTugasController implements Initializable {
             Stage stage = (Stage) simpanEditButton.getScene().getWindow();
             stage.close();
         }
-    }
-
-    private void showAlert(Alert.AlertType alertType,
-                           String title,
-                           String content) {
-
-        Alert alert = new Alert(alertType);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-        alert.showAndWait();
     }
 }
