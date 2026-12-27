@@ -4,6 +4,7 @@ import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -132,7 +133,9 @@ public final class PlanExecutor {
                     AppLog.error("Aksi " + a.tool().name() + " gagal", e);
                     allOk = false;
                     a.setStatus(PendingAction.Status.FAILED);
-                    a.setResult(e.getMessage());
+                    // Pesan IOException dari Java hanya berupa path, jadi jelaskan sendiri.
+                    a.setResult(e instanceof IOException ? "Dokumen tidak bisa disimpan di " + outputDir
+                            + ". Pastikan folder itu bisa ditulis dan penyimpanan tidak penuh." : e.getMessage());
                 }
             }
 
