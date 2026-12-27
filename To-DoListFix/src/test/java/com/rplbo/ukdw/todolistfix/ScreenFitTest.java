@@ -60,6 +60,8 @@ class ScreenFitTest {
     @Test
     void fixedTextIsNeverCutOff() throws Exception {
         List<String> cut = new ArrayList<>(cutOffTexts());
+        sql("INSERT INTO kategori (id, nama_kategori, user_id) VALUES (99, 'Logo', 1)");
+        cut.addAll(cutOffTexts());
         fillAccount();
         cut.addAll(cutOffTexts());
         assertEquals(List.of(), cut);

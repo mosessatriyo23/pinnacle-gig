@@ -7,6 +7,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Labeled;
 import javafx.scene.text.Text;
@@ -133,7 +134,8 @@ public final class FxTestSupport {
     /** Teks yang tampil terpotong menjadi "…". Isi tabel dan daftar tidak dihitung, karena punya tooltip atau diperiksa sendiri. */
     public static List<String> cutOffTexts(Node node) {
         List<String> found = new ArrayList<>();
-        if (!node.isVisible() || node instanceof IndexedCell<?>) return found;
+        boolean listContent = node instanceof IndexedCell<?> && !(node.getParent() instanceof ComboBox<?>);
+        if (!node.isVisible() || listContent) return found;
         if (node instanceof Labeled l && l.getText() != null) {
             for (Node child : l.getChildrenUnmodifiable()) {
                 if (child instanceof Text t && !t.getText().isEmpty() && t.getText().length() < l.getText().length()) {

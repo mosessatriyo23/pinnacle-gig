@@ -150,13 +150,13 @@
                   </VBox>
                   <HBox spacing="14">
                      <children>
-                        <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                        <VBox styleClass="form-group" prefWidth="150" HBox.hgrow="ALWAYS">
                            <children>
                               <Label text="Deadline" styleClass="field-label" labelFor="${pickDL}"/>
                               <DatePicker fx:id="pickDL" promptText="Pilih tanggal" maxWidth="Infinity"/>
                            </children>
                         </VBox>
-                        <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                        <VBox styleClass="form-group" prefWidth="150" HBox.hgrow="ALWAYS">
                            <children>
                               <Label text="Proyek" styleClass="field-label" labelFor="${kategoriComboBox}"/>
                               <ComboBox fx:id="kategoriComboBox" promptText="Pilih proyek" maxWidth="Infinity"/>

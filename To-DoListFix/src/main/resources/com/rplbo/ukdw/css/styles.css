@@ -15,8 +15,8 @@
     -c-pink-soft:      #FDEBF4;
     -c-amber:          #D97706;
     -c-amber-soft:     #FFF4DE;
-    -c-emerald:        #059669;
-    -c-emerald-hover:  #047857;
+    -c-emerald:        #047857;
+    -c-emerald-hover:  #065F46;
     -c-emerald-soft:   #E3F8EF;
     -c-sky:            #0284C7;
     -c-sky-soft:       #E2F3FC;
@@ -32,7 +32,10 @@
     -c-border-strong:  #CBD0E6;
     -c-text:           #1E1B4B;
     -c-text-2:         #475569;
-    -c-text-3:         #64748B;
+    -c-text-3:         #58677E;   /* minimal 4,5:1 di semua latar terang, termasuk -c-bg */
+    -c-placeholder:    #64748B;   /* hanya di atas putih */
+    -c-focus:          #1E1B4B;   /* garis fokus; di tombol selalu berjarak celah putih 2 px */
+    -c-focus-gap:      #FFFFFF;
     -c-sidebar-top:    #2E2A7A;
     -c-sidebar-bottom: #5B1F8F;
 
@@ -41,7 +44,7 @@
     -fx-text-fill: -c-text;
     -fx-background-color: -c-bg;
     -fx-accent: -c-primary;
-    -fx-focus-color: -c-primary;
+    -fx-focus-color: -c-focus;
     -fx-faint-focus-color: #4F46E522;
 }
 
@@ -165,7 +168,7 @@
     -fx-background-color: transparent;
     -fx-padding: 8 2 8 2;
     -fx-text-fill: -c-text;
-    -fx-prompt-text-fill: #94A3B8;
+    -fx-prompt-text-fill: -c-placeholder;
 }
 .search-box .search-field, .search-box .search-field:focused {
     -fx-background-color: transparent;
@@ -173,7 +176,7 @@
     -fx-border-color: transparent;
     -fx-effect: null;
 }
-.search-icon { -fx-fill: transparent; -fx-stroke: #94A3B8; -fx-stroke-width: 2; -fx-stroke-line-cap: round; }
+.search-icon { -fx-fill: transparent; -fx-stroke: -c-placeholder; -fx-stroke-width: 2; -fx-stroke-line-cap: round; }
 .search-btn {
     -fx-background-color: -c-primary-soft;
     -fx-background-radius: 9;
@@ -307,7 +310,7 @@
 .cal-nav:hover { -fx-background-color: -c-sky-soft; }
 .cal-nav-glyph { -fx-fill: transparent; -fx-stroke: -c-sky; -fx-stroke-width: 2.2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
 .cal-month { -fx-font-size: 14.5px; -fx-font-weight: bold; -fx-text-fill: -c-text; -fx-cursor: hand; -fx-padding: 0; -fx-border-width: 0; -fx-underline: false; }
-.cal-month:hover { -fx-text-fill: -c-sky; }
+.cal-month:hover { -fx-text-fill: -c-primary; }
 .cal-head { -fx-text-fill: -c-text-3; -fx-font-size: 11px; -fx-font-weight: bold; }
 .cal-head.weekend { -fx-text-fill: -c-rose; }
 .cal-day { -fx-background-radius: 9; -fx-spacing: 3; }
@@ -315,7 +318,7 @@
 .cal-day-num { -fx-font-size: 12px; -fx-text-fill: -c-text-2; }
 .cal-day.has-task { -fx-background-color: -c-primary-soft; }
 .cal-day.has-task .cal-day-num { -fx-text-fill: -c-primary; -fx-font-weight: bold; }
-.cal-day.today { -fx-background-color: linear-gradient(to bottom right, #0EA5E9, #6366F1); }
+.cal-day.today { -fx-background-color: linear-gradient(to bottom right, #0369A1, #4F46E5); }
 .cal-day.selected { -fx-border-color: -c-primary; -fx-border-width: 2; -fx-border-radius: 9; }
 .cal-day.today .cal-day-num { -fx-text-fill: white; -fx-font-weight: bold; }
 .legend { -fx-spacing: 14; -fx-alignment: center-left; }
@@ -333,7 +336,6 @@
     -fx-cursor: hand;
     -fx-background-insets: 0;
 }
-.button:focused { -fx-border-color: #A5B4FC; -fx-border-width: 2; }
 
 .btn-primary { -fx-background-color: -c-primary; -fx-text-fill: white; }
 .btn-primary:hover { -fx-background-color: -c-primary-hover; }
@@ -430,13 +432,14 @@
     -fx-border-width: 1;
     -fx-font-size: 13px;
     -fx-text-fill: -c-text;
-    -fx-prompt-text-fill: #94A3B8;
+    -fx-prompt-text-fill: -c-placeholder;
 }
 .text-field, .password-field { -fx-padding: 9 12 9 12; }
 .text-field:focused, .password-field:focused, .text-area:focused,
 .combo-box:focused, .date-picker:focused {
-    -fx-border-color: -c-primary;
+    -fx-border-color: -c-focus;
     -fx-border-width: 2;
+    -fx-border-insets: -1;
     -fx-effect: dropshadow(gaussian, #4F46E533, 8, 0, 0, 0);
 }
 .text-area { -fx-padding: 4; }
@@ -521,7 +524,7 @@
     -fx-selection-bar: -c-primary-soft;
     -fx-selection-bar-non-focused: -c-primary-soft;
 }
-.table-view:focused { -fx-background-insets: 0; -fx-border-color: -c-border-strong; }
+.table-view:focused { -fx-background-insets: 0; -fx-border-color: -c-focus; -fx-border-width: 2; -fx-border-insets: -1; }
 .table-view .column-header-background { -fx-background-color: transparent; -fx-padding: 0 0 4 0; }
 .table-view .column-header-background .filler { -fx-background-color: transparent; }
 .table-view .column-header {
@@ -596,8 +599,8 @@
     -fx-alignment: center-left;
 }
 .modal-header.tone-indigo  { -fx-background-color: linear-gradient(to right, #4F46E5, #7C3AED); }
-.modal-header.tone-emerald { -fx-background-color: linear-gradient(to right, #059669, #0EA5E9); }
-.modal-header.tone-sky     { -fx-background-color: linear-gradient(to right, #0284C7, #6366F1); }
+.modal-header.tone-emerald { -fx-background-color: linear-gradient(to right, #047857, #0369A1); }
+.modal-header.tone-sky     { -fx-background-color: linear-gradient(to right, #0369A1, #4F46E5); }
 .modal-header .chip-icon { -fx-background-color: rgba(255,255,255,0.18); }
 .modal-header .chip-glyph { -fx-stroke: white; }
 .modal-title    { -fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold; }
@@ -677,7 +680,7 @@
     -fx-text-fill: -c-primary;
 }
 .dialog-success { -fx-background-color: -c-emerald-soft; -fx-text-fill: -c-emerald; }
-.dialog-warning { -fx-background-color: -c-amber-soft;   -fx-text-fill: -c-amber; }
+.dialog-warning { -fx-background-color: -c-amber-soft;   -fx-text-fill: #B45309; }
 .dialog-error   { -fx-background-color: -c-rose-soft;    -fx-text-fill: -c-rose; }
 .dialog-confirm { -fx-background-color: -c-primary-soft; -fx-text-fill: -c-primary; }
 .dialog-title   { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
@@ -747,7 +750,7 @@
     -fx-padding: 0;
     -fx-border-width: 0;
 }
-.trace-list:focused { -fx-background-color: transparent; }
+.trace-list:focused { -fx-background-color: transparent; -fx-border-color: -c-focus; -fx-border-width: 2; -fx-border-insets: -4; -fx-border-radius: 12; }
 .trace-list .placeholder { -fx-padding: 30; }
 .trace-cell, .trace-cell:filled, .trace-cell:selected, .trace-cell:filled:hover {
     -fx-background-color: transparent;
@@ -769,9 +772,9 @@
 .trace-row.trace-rose    { -fx-border-color: transparent transparent transparent #F43F5E; -fx-background-color: #FFF5F7; }
 .trace-row.trace-indigo  { -fx-border-color: transparent transparent transparent #6366F1; -fx-background-color: #F6F7FF; }
 .trace-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
-.trace-time  { -fx-font-size: 11px; -fx-text-fill: #94A3B8; }
+.trace-time  { -fx-font-size: 11px; -fx-text-fill: -c-text-3; }
 .trace-text  { -fx-font-size: 12.5px; -fx-text-fill: -c-text-2; -fx-line-spacing: 2; }
-.trace-toggle { -fx-font-size: 12px; -fx-padding: 2 0 2 0; }
+.trace-toggle { -fx-font-size: 12px; -fx-padding: 2 0 2 0; -fx-border-width: 0; }
 .trace-data  { -fx-font-family: "Consolas", "Cascadia Mono", monospace; -fx-font-size: 11px; -fx-text-fill: -c-text-3; }
 
 .legend-swatch { -fx-min-width: 12; -fx-min-height: 12; -fx-max-width: 12; -fx-max-height: 12; -fx-background-radius: 3; }
@@ -790,7 +793,8 @@
 .action-card.diff-new      { -fx-border-color: #E3E6F3 #E3E6F3 #E3E6F3 #10B981; }
 .action-card.diff-shift    { -fx-border-color: #E3E6F3 #E3E6F3 #E3E6F3 #F59E0B; }
 .action-card.diff-external { -fx-border-color: #E3E6F3 #E3E6F3 #E3E6F3 #EC4899; }
-.action-card.action-rejected { -fx-opacity: 0.55; }
+.action-card.action-rejected { -fx-background-color: -c-surface-alt; -fx-border-color: -c-border -c-border -c-border -c-border-strong; -fx-effect: null; }
+.action-card.action-rejected .action-title, .action-card.action-rejected .action-summary { -fx-text-fill: -c-text-3; }
 .action-card .check-box { -fx-padding: 6 0 0 0; }
 .action-card .check-box:selected .box { -fx-background-color: #10B981; -fx-border-color: #10B981; }
 .action-title   { -fx-font-size: 13.5px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
@@ -864,7 +868,6 @@
     -fx-text-fill: white;
     -fx-font-weight: bold;
 }
-.filter-chip:focused { -fx-border-color: -c-primary; }
 .log-day {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
@@ -890,7 +893,8 @@
 .log-row.log-pink    { -fx-border-color: transparent transparent transparent #EC4899; }
 .log-row.log-amber   { -fx-border-color: transparent transparent transparent #F59E0B; -fx-background-color: #FFFBF0; }
 .log-row.log-rose    { -fx-border-color: transparent transparent transparent #F43F5E; -fx-background-color: #FFF5F7; }
-.log-row.log-slate   { -fx-border-color: transparent transparent transparent #CBD5E1; -fx-opacity: 0.8; }
+.log-row.log-slate   { -fx-border-color: transparent transparent transparent #CBD5E1; }
+.log-row.log-slate .log-title { -fx-text-fill: -c-text-2; }
 .log-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .log-empty {
     -fx-background-color: -c-surface;
@@ -952,13 +956,6 @@
 .capacity-bar.load-over > .bar { -fx-background-color: linear-gradient(to right, #F43F5E, #E11D48); }
 
 /* ---- Akses keyboard & tombol jendela ---- */
-.kbd-target:focused {
-    -fx-border-color: #A5B4FC;
-    -fx-border-width: 2;
-    -fx-border-radius: 12;
-    -fx-background-radius: 12;
-}
-.nav-item.kbd-target:focused { -fx-border-color: rgba(255,255,255,0.85); }
 .window-btn {
     -fx-background-color: white;
     -fx-background-radius: 14;
@@ -971,5 +968,61 @@
     -fx-cursor: hand;
 }
 .window-btn:hover { -fx-background-color: #EEF0FF; }
-.window-btn:focused { -fx-border-color: #A5B4FC; -fx-border-width: 2; }
 .window-btn-icon { -fx-stroke: #4F46E5; -fx-stroke-width: 2.2; -fx-fill: transparent; -fx-stroke-line-cap: round; }
+
+/* =====================================================================
+   Garis fokus keyboard (N-11). Digambar di luar kontrol dengan inset
+   negatif, jadi ukuran kontrol dan isi di sekitarnya tidak bergeser.
+   ===================================================================== */
+/* Tombol: celah putih 2 px, lalu garis 2 px */
+.button:focused, .dialog-pane.pin-dialog > .button-bar .button:focused {
+    -fx-border-color: transparent, -c-focus-gap, -c-focus;
+    -fx-border-width: 0, 2, 2;
+    -fx-border-insets: 0, -2, -4;
+    -fx-border-radius: 10, 12, 14;
+}
+.btn-ghost:focused, .btn-dialog-cancel:focused, .dialog-pane.pin-dialog > .button-bar .button:focused {
+    -fx-border-color: -c-border-strong, -c-focus-gap, -c-focus;
+    -fx-border-width: 1, 2, 2;
+}
+.dialog-pane.pin-dialog > .button-bar .button:default:focused { -fx-border-color: -c-primary, -c-focus-gap, -c-focus; }
+.window-btn:focused {
+    -fx-border-color: #E6E8F2, -c-focus-gap, -c-focus;
+    -fx-border-width: 1, 2, 2;
+    -fx-border-radius: 14, 16, 18;
+}
+.filter-chip:focused {
+    -fx-border-color: -c-border-strong, -c-focus-gap, -c-focus;
+    -fx-border-width: 1, 2, 2;
+    -fx-border-insets: 0, -2, -4;
+    -fx-border-radius: 20, 22, 24;
+}
+.filter-chip:selected:focused { -fx-border-color: -c-primary, -c-focus-gap, -c-focus; }
+
+/* Kontrol berlatar terang: garis langsung di tepinya */
+.kbd-target:focused, .hyperlink:focused, .check-box:focused {
+    -fx-border-color: -c-focus;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 10;
+}
+.hyperlink:focused { -fx-border-radius: 5; -fx-border-style: solid; }
+.check-box:focused { -fx-border-insets: -5; }
+.cal-day.today:focused { -fx-border-color: -c-focus-gap, -c-focus; -fx-border-width: 2, 2; -fx-border-insets: -2, -4; -fx-border-radius: 11, 13; }
+/* Baris daftar menempel ke tepi area gulir, jadi garisnya di dalam baris */
+.list-row.kbd-target:focused { -fx-border-insets: 0; -fx-padding: 7 8 7 8; }
+.search-box .search-field:focused {
+    -fx-border-color: -c-focus;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+    -fx-border-radius: 8;
+}
+
+/* Sidebar gelap: garis putih; menu aktif berlatar putih memakai garis gelap di dalamnya */
+.nav-item.kbd-target:focused { -fx-border-color: rgba(255,255,255,0.85); -fx-border-radius: 12; }
+.nav-item.active.kbd-target:focused {
+    -fx-border-color: transparent;
+    -fx-background-color: white, -c-focus, white;
+    -fx-background-insets: 0, 2, 4;
+    -fx-background-radius: 10, 8, 6;
+}

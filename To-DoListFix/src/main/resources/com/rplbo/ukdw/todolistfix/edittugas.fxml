@@ -36,13 +36,13 @@
             </VBox>
             <HBox spacing="14">
                <children>
-                  <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                  <VBox styleClass="form-group" prefWidth="150" HBox.hgrow="ALWAYS">
                      <children>
                         <Label text="Deadline" styleClass="field-label" labelFor="${deadlineDateEditPicker}"/>
                         <DatePicker fx:id="deadlineDateEditPicker" promptText="Pilih tanggal" maxWidth="Infinity"/>
                      </children>
                   </VBox>
-                  <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                  <VBox styleClass="form-group" prefWidth="150" HBox.hgrow="ALWAYS">
                      <children>
                         <Label text="Proyek" styleClass="field-label" labelFor="${kategoriEditComboBox}"/>
                         <ComboBox fx:id="kategoriEditComboBox" promptText="Pilih proyek" maxWidth="Infinity"/>
