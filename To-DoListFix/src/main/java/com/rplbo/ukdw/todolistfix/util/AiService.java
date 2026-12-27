@@ -1,7 +1,6 @@
 package com.rplbo.ukdw.todolistfix.util;
 
 import com.anthropic.client.AnthropicClient;
-import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.beta.AnthropicBeta;
 import com.anthropic.models.beta.messages.BetaMessage;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
@@ -22,6 +21,8 @@ import java.util.regex.Pattern;
 public class AiService {
 
     private static final long MAX_TOKENS = 2048;
+    /** Cukup untuk membuktikan Claude menjawab; isi jawabannya tidak dipakai. */
+    private static final long TEST_MAX_TOKENS = 16;
     private static AnthropicClient client;
 
     /** Mengirim prompt dan mengembalikan teks jawaban. */
@@ -104,6 +105,29 @@ public class AiService {
         return ask(prompt);
     }
 
+    /** Permintaan berikutnya memakai pengaturan terbaru, tanpa membuka ulang aplikasi. */
+    public static synchronized void reconnect() {
+        client = null;
+    }
+
+    /**
+     * Mengirim satu pesan sangat pendek lewat jalur yang sama dengan permintaan lain, jadi alamat, kode akses,
+     * model, dan kuota ikut terperiksa. Memakai sedikit kuota.
+     *
+     * @throws AiException dengan pesan untuk pengguna bila gagal.
+     */
+    public static void testConnection(String baseUrl, String accessCode) {
+        AnthropicClient test = ClaudeClientFactory.createForTest(baseUrl, accessCode);
+        try {
+            test.beta().messages().create(params("Balas: ok", TEST_MAX_TOKENS)).id();
+        } catch (Exception e) {
+            AppLog.error("Tes koneksi AI gagal", new AiException(null, e));
+            throw AiException.from(e);
+        } finally {
+            test.close();
+        }
+    }
+
     private static synchronized AnthropicClient client() {
         if (client == null) client = ClaudeClientFactory.create();
         return client;
@@ -118,27 +142,26 @@ public class AiService {
             throw e;
         } catch (Exception e) {
             AppLog.error("Permintaan AI gagal", new AiException(null, e));
-            throw new AiException(e instanceof IllegalStateException
-                    ? "AI belum aktif. Ikuti langkah 3 di README untuk menghubungkannya."
-                    : e instanceof AnthropicServiceException api
-                    ? "Layanan AI sedang bermasalah (kode " + api.statusCode() + "). Coba lagi sebentar lagi."
-                    : "Tidak bisa terhubung ke AI. Cek koneksi internet, lalu coba lagi.", e);
+            throw AiException.from(e);
         }
         if (answer == null || answer.isBlank()) throw new AiException("AI tidak memberikan jawaban. Coba lagi.", null);
         return answer.trim();
     }
 
-    private static String callClaude(String prompt) {
-        MessageCreateParams params = MessageCreateParams.builder()
+    private static MessageCreateParams params(String prompt, long maxTokens) {
+        return MessageCreateParams.builder()
                 .model(ClaudeClientFactory.model())
-                .maxTokens(MAX_TOKENS)
+                .maxTokens(maxTokens)
                 // Tugas ringan: effort rendah supaya cepat dan hemat.
                 .outputConfig(BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.LOW).build())
                 .fallbacksDefault()
                 .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
                 .addUserMessage(prompt)
                 .build();
-        BetaMessage response = client().beta().messages().create(params);
+    }
+
+    private static String callClaude(String prompt) {
+        BetaMessage response = client().beta().messages().create(params(prompt, MAX_TOKENS));
         Optional<BetaStopReason> stop = response.stopReason();
         if (stop.isPresent() && stop.get().equals(BetaStopReason.REFUSAL)) {
             throw new AiException("AI tidak bisa menjawab permintaan ini.", null);

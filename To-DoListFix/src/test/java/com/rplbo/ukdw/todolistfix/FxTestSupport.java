@@ -100,12 +100,14 @@ public final class FxTestSupport {
         return new Screen(loader, root);
     }
 
-    /** Database sementara berisi satu pengguna (id 1) yang sudah masuk. */
+    /** Database dan file pengaturan sementara, dengan satu pengguna (id 1) yang sudah masuk. */
     public static void useTemporaryDatabase(Path dir) throws SQLException {
         DatabaseUtil.useDatabaseUrlForTests("jdbc:sqlite:" + dir.resolve("ui.sqlite").toString().replace('\\', '/'));
         try (Connection c = DatabaseUtil.getConnection()) {
             DatabaseUtil.initializeDatabase(c);
         }
+        // Pengaturan AI pengguna yang asli tidak boleh ikut terbaca atau tertimpa.
+        System.setProperty("pinnacle.config", dir.resolve("config.properties").toString());
         sql("INSERT INTO users (id, username, password) VALUES (1, 'rina', 'x')");
         SessionHelper.setCurrentUser(1);
     }

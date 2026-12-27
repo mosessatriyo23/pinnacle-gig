@@ -107,6 +107,7 @@
                   </children>
                </VBox>
                <Region HBox.hgrow="ALWAYS"/>
+               <Button fx:id="btnAiSettings" text="Pengaturan AI" styleClass="btn-ghost, btn-sm" onAction="#handleAiSettings" mnemonicParsing="false" minWidth="-Infinity"/>
                <HBox styleClass="clock-pill">
                   <children>
                      <SVGPath content="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5V12l3 2" styleClass="clock-icon"/>
@@ -122,6 +123,12 @@
          </HBox>
          <VBox styleClass="page-content" VBox.vgrow="ALWAYS">
             <children>
+            <HBox fx:id="aiNotice" styleClass="notice" visible="false" managed="false">
+               <children>
+                  <Label text="AI belum aktif. Hubungkan dengan alamat proxy dan kode akses supaya agen bisa bekerja." wrapText="true" styleClass="notice-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                  <Button fx:id="btnActivateAi" text="Aktifkan AI" styleClass="btn-primary, btn-sm" onAction="#handleAiSettings" mnemonicParsing="false" minWidth="-Infinity"/>
+               </children>
+            </HBox>
             <HBox spacing="18" VBox.vgrow="ALWAYS">
                <children>
                   <VBox styleClass="card, tone-violet" minWidth="372.0" maxWidth="372.0" spacing="12">

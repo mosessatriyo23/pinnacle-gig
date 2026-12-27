@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<VBox prefWidth="520" styleClass="modal" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.AiSettingsController">
+   <children>
+      <HBox styleClass="modal-header, tone-indigo">
+         <children>
+            <StackPane styleClass="chip-icon">
+               <children><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="chip-glyph"/></children>
+            </StackPane>
+            <VBox spacing="2">
+               <children>
+                  <Label text="Pengaturan AI" styleClass="modal-title"/>
+                  <Label text="Hubungkan aplikasi ke layanan AI lewat proxy" styleClass="modal-subtitle"/>
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+      <VBox styleClass="modal-body" VBox.vgrow="ALWAYS">
+         <children>
+            <Label fx:id="lblSource" wrapText="true" minHeight="-Infinity" styleClass="notice" maxWidth="Infinity" visible="false" managed="false"/>
+            <VBox styleClass="form-group">
+               <children>
+                  <Label text="Alamat proxy" styleClass="field-label" labelFor="${txtBaseUrl}"/>
+                  <TextField fx:id="txtBaseUrl" promptText="https://nama-proxy.workers.dev"/>
+               </children>
+            </VBox>
+            <VBox styleClass="form-group">
+               <children>
+                  <Label text="Kode akses" styleClass="field-label" labelFor="${txtAccessCode}"/>
+                  <PasswordField fx:id="txtAccessCode" promptText="Kode dari pemilik proxy"/>
+               </children>
+            </VBox>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+               <children>
+                  <Button fx:id="btnTest" text="Tes koneksi" styleClass="btn-ghost, btn-sm" onAction="#handleTest" mnemonicParsing="false" minWidth="-Infinity"/>
+                  <Label text="Tes mengirim satu pesan sangat pendek dan memakai sedikit kuota AI." wrapText="true" minHeight="-Infinity" styleClass="field-hint" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+               </children>
+            </HBox>
+            <Label fx:id="lblStatus" wrapText="true" minHeight="38" alignment="TOP_LEFT" styleClass="auth-error" maxWidth="Infinity"/>
+         </children>
+      </VBox>
+      <HBox styleClass="modal-footer">
+         <children>
+            <Button fx:id="btnCancel" text="Batal" styleClass="btn-ghost" cancelButton="true" onAction="#handleCancel" mnemonicParsing="false"/>
+            <Button fx:id="btnSave" text="Simpan" styleClass="btn-primary" defaultButton="true" onAction="#handleSave" mnemonicParsing="false"/>
+         </children>
+      </HBox>
+   </children>
+</VBox>

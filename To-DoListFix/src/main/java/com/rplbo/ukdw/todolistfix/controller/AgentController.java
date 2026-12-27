@@ -55,8 +55,11 @@ public class AgentController {
     @FXML private Button btnReview;
     @FXML private Button btnStop;
     @FXML private Label lblRunHint;
+    @FXML private Button btnAiSettings;
+    @FXML private HBox aiNotice;
 
     private Timeline elapsed;
+    private boolean aiActive;
 
     @FXML
     public void initialize() {
@@ -94,10 +97,23 @@ public class AgentController {
         });
 
         if (AgentSession.isRunning()) showRunning(); else showResult(AgentSession.lastResult());
+        checkAi();
+    }
+
+    private void checkAi() {
+        aiActive = AgentSession.isAiActive();
+        aiNotice.setVisible(!aiActive);
+        aiNotice.setManaged(!aiActive);
         refreshButtons();
     }
 
     // ------------------------------------------------------------------ actions
+
+    @FXML
+    private void handleAiSettings() {
+        AiSettingsController.open(btnAiSettings.getScene().getWindow());
+        checkAi();
+    }
 
     @FXML
     private void handleExample() {
@@ -124,11 +140,8 @@ public class AgentController {
         long started = System.currentTimeMillis();
         task.setOnSucceeded(e -> AgentSession.finishRun(run, task.getValue()));
         task.setOnFailed(e -> {
-            // Biasanya kredensial Claude belum diatur sehingga klien tidak bisa dibuat.
-            Throwable err = task.getException();
-            AppLog.error("Agen tidak bisa dijalankan", err);
-            String message = "Agen tidak bisa dijalankan: " + (err != null ? err.getMessage() : "kesalahan tidak diketahui")
-                    + ". Pastikan ANTHROPIC_API_KEY (atau PINNACLE_API_BASE_URL untuk proxy) sudah diatur.";
+            AppLog.error("Agen tidak bisa dijalankan", task.getException());
+            String message = "Agen berhenti karena kesalahan di aplikasi. Coba jalankan lagi." + AppLog.locationHint();
             AgentSession.addTrace(run, AgentEvent.of(AgentEvent.Type.ERROR, null, null, message));
             AgentSession.finishRun(run, new AgentRunResult("-", AgentRunResult.Status.FAILED, "", java.util.List.of(), 0, 0,
                     System.currentTimeMillis() - started, message));
@@ -206,7 +219,7 @@ public class AgentController {
         boolean running = AgentSession.isRunning();
         boolean loggedIn = SessionHelper.getUserId() != -1;
         String brief = txtBrief.getText() == null ? "" : txtBrief.getText().trim();
-        btnRun.setDisable(running || brief.isEmpty() || !loggedIn);
+        btnRun.setDisable(running || brief.isEmpty() || !loggedIn || !aiActive);
         btnRun.setText(running ? "Agen bekerja…" : "Jalankan agen");
         btnExample.setDisable(running);
         btnStop.setVisible(running);
@@ -222,7 +235,7 @@ public class AgentController {
                 ? (AgentSession.isExecuted() ? "Lihat hasil eksekusi" : "Tinjau rencana (" + r.pendingActions().size() + " aksi)")
                 : "Tinjau rencana");
         lblRunHint.setText(loggedIn ? "Teks brief dikirim ke Claude (Anthropic) untuk dianalisis."
-                : "Login terlebih dahulu untuk menjalankan agen.");
+                : "Masuk dulu untuk menjalankan agen.");
     }
 
     private static VBox placeholder() {
