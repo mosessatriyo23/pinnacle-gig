@@ -12,7 +12,8 @@ public interface TaskDao {
     List<Task> getTaskByUser(int idUser) throws SQLException;
     List<Task> getAllTasks() throws SQLException;
     List<Task> getAllTasksByUserId(int userId) throws SQLException;
+    /** Arsip: tugas yang sudah selesai, yang dibuat paling akhir lebih dulu. */
+    List<Task> getFinishedTasksByUserId(int userId) throws SQLException;
     List<Task> getTasksByKategoriIdAndUserId(int kategoriId, int userId) throws SQLException;
     boolean updateTaskProgress(int taskId, String newProgress, int userId) throws SQLException;
-    int countTasksByProgress(int userId, String progressStatus) throws SQLException;
 }
