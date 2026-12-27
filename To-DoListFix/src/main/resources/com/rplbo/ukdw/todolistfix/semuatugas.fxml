@@ -110,7 +110,7 @@
                <HBox styleClass="search-box" prefWidth="300.0">
                   <children>
                      <SVGPath content="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM20 20l-4.6-4.6" styleClass="search-icon" scaleX="0.8" scaleY="0.8"/>
-                     <TextField fx:id="searchFieldSemuaTugas" promptText="Filter judul tugas…" styleClass="search-field" HBox.hgrow="ALWAYS"/>
+                     <TextField fx:id="searchFieldSemuaTugas" accessibleText="Filter judul tugas" promptText="Filter judul tugas…" styleClass="search-field" HBox.hgrow="ALWAYS"/>
                   </children>
                </HBox>
                <HBox styleClass="clock-pill">

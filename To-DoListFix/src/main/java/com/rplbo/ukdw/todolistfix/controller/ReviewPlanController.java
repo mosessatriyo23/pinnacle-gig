@@ -471,6 +471,7 @@ public class ReviewPlanController {
                 "Rencana ini berisi aksi eksternal (dokumen untuk klien). Masukkan PIN " + PinService.LENGTH + " digit untuk menyetujuinya.");
         PasswordField pin = new PasswordField();
         pin.setPromptText("PIN " + PinService.LENGTH + " digit");
+        pin.setAccessibleText("PIN " + PinService.LENGTH + " digit");
         VBox content = new VBox(8, pin);
         content.setPadding(new Insets(6, 20, 6, 20));
         d.getDialogPane().setContent(content);
@@ -499,8 +500,10 @@ public class ReviewPlanController {
                 "PIN dipakai setiap kali agen ingin membuat dokumen untuk klien. Buat " + PinService.LENGTH + " digit angka.");
         PasswordField pin = new PasswordField();
         pin.setPromptText("PIN baru");
+        pin.setAccessibleText("PIN baru, " + PinService.LENGTH + " digit");
         PasswordField confirm = new PasswordField();
         confirm.setPromptText("Ulangi PIN");
+        confirm.setAccessibleText("Ulangi PIN");
         VBox content = new VBox(8, pin, confirm);
         content.setPadding(new Insets(6, 20, 6, 20));
         d.getDialogPane().setContent(content);

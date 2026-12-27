@@ -10,6 +10,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -29,7 +30,7 @@ public class RegisterController {
     private Button registerButton;
 
     @FXML
-    private Label loginLabel;
+    private Hyperlink loginLink;
 
     @FXML
     private PasswordField confirmPasswordField;
@@ -37,11 +38,6 @@ public class RegisterController {
     @FXML
     private Label errorLabel;
 
-    @FXML
-    public void initialize() {
-
-        loginLabel.setOnMouseClicked(event -> navigateToLogin());
-    }
     private UserDAO userDao = new UserDAOManager();
 
     @FXML
@@ -75,11 +71,12 @@ public class RegisterController {
         }
     }
 
+    @FXML
     private void navigateToLogin() {
         try {
             FXMLLoader fxmlLoader = new FXMLLoader(ToDoListApplication.class.getResource("login.fxml"));
             Parent root = fxmlLoader.load();
-            Stage currentStage = (Stage) loginLabel.getScene().getWindow();
+            Stage currentStage = (Stage) loginLink.getScene().getWindow();
             currentStage.getScene().setRoot(root);
             currentStage.show();
         } catch (Exception e) {

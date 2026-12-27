@@ -138,13 +138,13 @@
                   </HBox>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Judul tugas" styleClass="field-label"/>
+                        <Label text="Judul tugas" styleClass="field-label" labelFor="${txtJudulTugas}"/>
                         <TextField fx:id="txtJudulTugas" promptText="mis. Desain logo untuk Kopi Senja"/>
                      </children>
                   </VBox>
                   <VBox styleClass="form-group" VBox.vgrow="ALWAYS">
                      <children>
-                        <Label text="Deskripsi" styleClass="field-label"/>
+                        <Label text="Deskripsi" styleClass="field-label" labelFor="${txtDeskripsiTugas}"/>
                         <TextArea fx:id="txtDeskripsiTugas" promptText="Ruang lingkup, catatan klien, revisi…" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
                      </children>
                   </VBox>
@@ -152,19 +152,19 @@
                      <children>
                         <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
                            <children>
-                              <Label text="Deadline" styleClass="field-label"/>
+                              <Label text="Deadline" styleClass="field-label" labelFor="${pickDL}"/>
                               <DatePicker fx:id="pickDL" promptText="Pilih tanggal" maxWidth="Infinity"/>
                            </children>
                         </VBox>
                         <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
                            <children>
-                              <Label text="Proyek" styleClass="field-label"/>
+                              <Label text="Proyek" styleClass="field-label" labelFor="${kategoriComboBox}"/>
                               <ComboBox fx:id="kategoriComboBox" promptText="Pilih proyek" maxWidth="Infinity"/>
                            </children>
                         </VBox>
                         <VBox styleClass="form-group" prefWidth="130" minWidth="120">
                            <children>
-                              <Label text="Estimasi (jam)" styleClass="field-label"/>
+                              <Label text="Estimasi (jam)" styleClass="field-label" labelFor="${txtEstimasiJam}"/>
                               <TextField fx:id="txtEstimasiJam" promptText="mis. 3"/>
                            </children>
                         </VBox>

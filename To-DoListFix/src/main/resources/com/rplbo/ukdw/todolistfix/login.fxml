@@ -53,7 +53,7 @@
          <children>
             <HBox alignment="TOP_RIGHT">
                <children>
-                  <StackPane fx:id="closeLogin" styleClass="close-btn" onMouseClicked="#onCloseLogin">
+                  <StackPane fx:id="closeLogin" accessibleText="Tutup aplikasi" styleClass="close-btn" onMouseClicked="#onCloseLogin">
                      <children><SVGPath content="M6 6l12 12M18 6L6 18" styleClass="close-glyph" scaleX="0.75" scaleY="0.75"/></children>
                   </StackPane>
                </children>
@@ -68,24 +68,24 @@
             <Label fx:id="errorLabel" text="" wrapText="true" styleClass="auth-error"/>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Username" styleClass="field-label"/>
+                        <Label text="Username" styleClass="field-label" labelFor="${usernameField}"/>
                         <TextField fx:id="usernameField" promptText="Masukkan username"/>
                      </children>
                   </VBox>
                   <VBox styleClass="form-group">
                      <children>
-                        <Label text="Password" styleClass="field-label"/>
-                        <PasswordField fx:id="passwordField" promptText="Masukkan password" onAction="#handleLogin"/>
+                        <Label text="Password" styleClass="field-label" labelFor="${passwordField}"/>
+                        <PasswordField fx:id="passwordField" promptText="Masukkan password"/>
                      </children>
                   </VBox>
             <CheckBox fx:id="rememberCheck" text="Ingat saya di perangkat ini" styleClass="remember-check" mnemonicParsing="false"/>
-            <Button fx:id="loginButton" text="Masuk" styleClass="btn-primary, btn-block" maxWidth="Infinity" onAction="#handleLogin" onKeyPressed="#onKeyPressEvent" mnemonicParsing="false">
+            <Button fx:id="loginButton" text="Masuk" styleClass="btn-primary, btn-block" maxWidth="Infinity" onAction="#handleLogin" defaultButton="true" mnemonicParsing="false">
                <VBox.margin><Insets top="6.0"/></VBox.margin>
             </Button>
             <HBox spacing="5" alignment="CENTER">
                <children>
                   <Label text="Belum punya akun?" styleClass="auth-switch"/>
-                  <Label fx:id="registerLabel" text="Daftar sekarang" styleClass="link"/>
+                  <Hyperlink fx:id="registerLink" text="Daftar sekarang" styleClass="link" onAction="#navigateToRegister" mnemonicParsing="false"/>
                </children>
             </HBox>
             <Label text="Coba dulu dengan akun demo:  demo  /  pinnacle123" styleClass="demo-hint" maxWidth="Infinity" alignment="CENTER"/>

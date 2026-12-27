@@ -109,8 +109,8 @@
                <Region HBox.hgrow="ALWAYS"/>
                <HBox styleClass="search-box" prefWidth="300.0">
                   <children>
-                     <TextField fx:id="searchbox" promptText="Cari tugas lalu tekan Enter…" styleClass="search-field" HBox.hgrow="ALWAYS" onAction="#onSearchBox"/>
-                     <StackPane fx:id="searchImg" styleClass="search-btn" onMouseClicked="#onSearchImg">
+                     <TextField fx:id="searchbox" accessibleText="Cari tugas" promptText="Cari tugas lalu tekan Enter…" styleClass="search-field" HBox.hgrow="ALWAYS" onAction="#onSearchBox"/>
+                     <StackPane fx:id="searchImg" accessibleText="Cari tugas" styleClass="search-btn" onMouseClicked="#onSearchImg">
                         <children>
                            <SVGPath content="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM20 20l-4.6-4.6" styleClass="search-icon" scaleX="0.8" scaleY="0.8"/>
                         </children>
@@ -143,7 +143,7 @@
                            <Label text="Tempel chat klien, agen menyusun proyek, task, dan penawaran — kamu yang menyetujui." styleClass="hero-text"/>
                         </children>
                      </VBox>
-                     <Button text="Tanya agen AI" styleClass="hero-button" onMouseClicked="#handleAgentClick" mnemonicParsing="false">
+                     <Button text="Tanya agen AI" styleClass="hero-button" onAction="#handleAgentAction" mnemonicParsing="false">
                         <graphic><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
                      </Button>
                   </children>
@@ -227,7 +227,7 @@
                            </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Button fx:id="btnAddSemuaTugas" styleClass="btn-round-add" onMouseClicked="#handleTambahTugasClick" mnemonicParsing="false">
+                        <Button fx:id="btnAddSemuaTugas" accessibleText="Tambah tugas" styleClass="btn-round-add" onAction="#handleTambahTugasClick" mnemonicParsing="false">
                            <graphic><SVGPath content="M12 5v14M5 12h14" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
                            <tooltip><Tooltip text="Tambah tugas"/></tooltip>
                         </Button>
@@ -254,17 +254,17 @@
                         </StackPane>
                         <VBox spacing="1">
                            <children>
-                              <Label fx:id="lblMnthYrCal" text="Bulan" styleClass="cal-month" onMouseClicked="#handleCalClick">
+                              <Hyperlink fx:id="lblMnthYrCal" text="Bulan" styleClass="cal-month" onAction="#handleCalClick" mnemonicParsing="false">
                                  <tooltip><Tooltip text="Kembali ke bulan ini"/></tooltip>
-                              </Label>
+                              </Hyperlink>
                               <Label text="Deadline tugas" styleClass="card-caption"/>
                            </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <StackPane fx:id="lblPrevMnth" styleClass="cal-nav" onMouseClicked="#handlePrevMnthClick">
+                        <StackPane fx:id="lblPrevMnth" accessibleText="Bulan sebelumnya" styleClass="cal-nav" onMouseClicked="#handlePrevMnthClick">
                            <children><SVGPath content="M14.5 18l-6-6 6-6" styleClass="cal-nav-glyph" scaleX="0.75" scaleY="0.75"/></children>
                         </StackPane>
-                        <StackPane fx:id="lblNextMnth" styleClass="cal-nav" onMouseClicked="#handleNextMnthClick">
+                        <StackPane fx:id="lblNextMnth" accessibleText="Bulan berikutnya" styleClass="cal-nav" onMouseClicked="#handleNextMnthClick">
                            <children><SVGPath content="M9.5 18l6-6-6-6" styleClass="cal-nav-glyph" scaleX="0.75" scaleY="0.75"/></children>
                         </StackPane>
                      </children>
@@ -317,7 +317,7 @@
                            </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Button styleClass="btn-round-add, emerald" onMouseClicked="#handleTambahKategoriClick" mnemonicParsing="false">
+                        <Button accessibleText="Tambah proyek" styleClass="btn-round-add, emerald" onAction="#handleTambahKategoriClick" mnemonicParsing="false">
                            <graphic><SVGPath content="M12 5v14M5 12h14" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
                            <tooltip><Tooltip text="Tambah proyek"/></tooltip>
                         </Button>
