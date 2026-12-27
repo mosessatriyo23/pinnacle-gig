@@ -13,7 +13,9 @@
  *   `container`, `mcp_servers`) dan tool bawaan server (web search, code execution) ditolak.
  * - Hanya header beta yang dipakai aplikasi yang diteruskan.
  * - Model dibatasi, max_tokens dibatasi, ukuran body dibatasi.
- * - Rate limit per kode akses (binding Rate Limiting Cloudflare, lihat wrangler.toml).
+ * - Kode salah dibatasi per alamat IP: 10 kali dalam 10 menit, lalu terkunci sampai 10 menit itu habis.
+ *   IP dan kode akses hanya dipakai sebagai HMAC, tidak disimpan atau dicatat apa adanya.
+ * - Batas per menit (binding Rate Limiting) dan per hari (Durable Object) untuk setiap kode akses.
  * - Atur juga batas belanja bulanan di Claude Console untuk workspace key ini.
  *
  * Secret (set lewat `wrangler secret put`):
@@ -23,9 +25,13 @@
  *   ALLOWED_MODELS     daftar model yang boleh dipakai, dipisah koma
  *   MAX_TOKENS         batas atas max_tokens per permintaan
  *   MAX_BODY_BYTES     batas ukuran body permintaan (default 200000)
+ *   DAILY_LIMIT        permintaan per kode akses per hari, berganti pukul 00.00 WIB (default 300)
  * Binding (wrangler.toml):
  *   RATE_LIMITER       Rate Limiting Cloudflare; tanpa binding dipakai batas per-isolate
+ *   USAGE              Durable Object `Usage`; tanpa binding dipakai hitungan per-isolate
  */
+
+import { Limits, memoryStore } from "./limits.js";
 
 const UPSTREAM = "https://api.anthropic.com";
 
@@ -55,14 +61,22 @@ export default {
       .split(",")
       .map((c) => c.trim())
       .filter(Boolean);
-    if (codes.length === 0 || !(await matchesAny(given, codes))) {
-      return error(401, "authentication_error", "Kode akses tidak valid.");
+    const valid = codes.length > 0 && (await matchesAny(given, codes));
+    const codeId = await fingerprint(env, given);
+    try {
+      const sender = usage(env, `ip:${await fingerprint(env, network(request.headers.get("cf-connecting-ip") || ""))}`);
+      // Selama terkunci, kode yang benar ikut ditolak supaya tebakan yang tepat tidak ketahuan.
+      const locked = await (valid ? sender.blockedFor() : sender.wrongCode());
+      if (locked > 0) return wait(locked, "Terlalu banyak kode akses yang salah. Coba lagi nanti.");
+    } catch {
+      return unavailable();
     }
+    if (!valid) return error(401, "authentication_error", "Kode akses tidak valid.");
     if (!env.ANTHROPIC_API_KEY) {
       return error(500, "api_error", "Proxy belum dikonfigurasi.");
     }
 
-    if (!(await withinRateLimit(env, await sha256Hex(given)))) {
+    if (!(await withinRateLimit(env, codeId))) {
       return error(429, "rate_limit_error", "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.");
     }
 
@@ -97,6 +111,14 @@ export default {
     const unknownBeta = betas.find((b) => !ALLOWED_BETAS.has(b));
     if (unknownBeta) {
       return error(400, "invalid_request_error", `Fitur beta ${unknownBeta} tidak diizinkan di proxy ini.`);
+    }
+
+    // Terakhir, supaya permintaan yang ditolak tidak mengurangi jatah.
+    try {
+      const untilTomorrow = await usage(env, `kode:${codeId}`).takeDaily(Number(env.DAILY_LIMIT) || 300);
+      if (untilTomorrow > 0) return wait(untilTomorrow, "Batas harian kode akses ini sudah habis. Coba lagi besok.");
+    } catch {
+      return unavailable();
     }
 
     const headers = new Headers({
@@ -193,6 +215,35 @@ async function withinRateLimit(env, key) {
   return true;
 }
 
+// ---- hitungan lintas lokasi -----------------------------------------------------------------
+
+const localUsage = new Map();
+
+function usage(env, name) {
+  if (env.USAGE) return env.USAGE.getByName(name);
+  if (localUsage.size > 10_000) localUsage.clear();
+  if (!localUsage.has(name)) localUsage.set(name, new Limits(memoryStore()));
+  return localUsage.get(name);
+}
+
+/** Satu pelanggan IPv6 biasanya menguasai satu jaringan /64, jadi yang dihitung jaringannya. */
+function network(ip) {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.toLowerCase().split("::");
+  const start = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const full = ip.includes("::") ? [...start, ...Array(Math.max(0, 8 - start.length - end.length)).fill("0"), ...end] : start;
+  return full.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, "")).join(":");
+}
+
+/** HMAC, bukan hash biasa: semua IPv4 bisa dicoba satu per satu untuk membalik hash tanpa kunci. */
+async function fingerprint(env, text) {
+  const secret = new TextEncoder().encode(`pinnacle:${env.ACCESS_CODE || ""}`);
+  const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+  return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 // ---- kode akses -----------------------------------------------------------------------------
 
 function accessCodeFrom(request) {
@@ -204,10 +255,6 @@ function accessCodeFrom(request) {
 
 async function sha256(text) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-}
-
-async function sha256Hex(text) {
-  return [...(await sha256(text))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** Membandingkan hash (panjang selalu 32 byte) supaya waktu tidak bergantung pada panjang kode. */
@@ -227,6 +274,19 @@ async function matchesAny(given, codes) {
 
 function tooLarge(maxBytes) {
   return error(413, "request_too_large", `Permintaan melebihi ${maxBytes} byte.`);
+}
+
+/** 429 yang baru berguna dicoba lagi setelah jeda ini, jadi SDK diminta tidak mengulang sendiri. */
+function wait(ms, message) {
+  const res = error(429, "rate_limit_error", message);
+  res.headers.set("retry-after", String(Math.ceil(ms / 1000)));
+  res.headers.set("x-should-retry", "false");
+  return res;
+}
+
+/** Tanpa hitungan, batas biaya tidak bisa dijamin. Lebih aman menolak daripada meneruskan. */
+function unavailable() {
+  return error(503, "api_error", "Batas pemakaian tidak bisa diperiksa. Coba lagi sebentar lagi.");
 }
 
 function json(status, obj) {

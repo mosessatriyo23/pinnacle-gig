@@ -1,11 +1,13 @@
 name = "pinnacle-gig-proxy"
-main = "worker.js"
+main = "index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
 ALLOWED_MODELS = "claude-opus-5-5"
 MAX_TOKENS = "16000"
 MAX_BODY_BYTES = "200000"
+# Permintaan per kode akses per hari (berganti pukul 00.00 WIB). Satu run agen memakai maks. 10 permintaan.
+DAILY_LIMIT = "300"
 
 # Batas 20 permintaan per menit untuk setiap kode akses. Satu run agen memakai beberapa
 # permintaan (maks. 10 iterasi), jadi 20/menit cukup untuk pemakaian normal.
@@ -16,6 +18,16 @@ namespace_id = "1001"
   [ratelimits.simple]
   limit = 20
   period = 60
+
+# Hitungan kode salah per IP dan jatah harian per kode akses. Durable Object, karena hitungannya
+# harus sama di semua lokasi. Alasannya dan biayanya ada di README.md.
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "Usage"
+
+[exports.Usage]
+type = "durable-object"
+storage = "sqlite"
 
 # Secret TIDAK ditulis di sini. Set dengan:
 #   npx wrangler secret put ANTHROPIC_API_KEY

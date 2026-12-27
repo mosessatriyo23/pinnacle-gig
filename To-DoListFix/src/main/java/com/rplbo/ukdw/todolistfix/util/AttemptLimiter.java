@@ -92,9 +92,10 @@ final class AttemptLimiter {
         }
     }
 
-    /** "30 detik" atau "2 menit", dibulatkan ke atas. */
+    /** "30 detik", "2 menit", atau "5 jam", dibulatkan ke atas. */
     static String text(Duration wait) {
         long seconds = Math.max(1, (wait.toMillis() + 999) / 1000);
-        return seconds < 60 ? seconds + " detik" : (seconds + 59) / 60 + " menit";
+        if (seconds < 60) return seconds + " detik";
+        return seconds <= 3600 ? (seconds + 59) / 60 + " menit" : (seconds + 3599) / 3600 + " jam";
     }
 }

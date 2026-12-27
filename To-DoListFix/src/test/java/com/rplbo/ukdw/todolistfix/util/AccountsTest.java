@@ -198,6 +198,8 @@ class AccountsTest {
         assertEquals("1 menit", AttemptLimiter.text(Duration.ofSeconds(60)));
         assertEquals("2 menit", AttemptLimiter.text(Duration.ofSeconds(61)));
         assertEquals("1 detik", AttemptLimiter.text(Duration.ofMillis(3)));
+        assertEquals("60 menit", AttemptLimiter.text(Duration.ofHours(1)));
+        assertEquals("5 jam", AttemptLimiter.text(Duration.ofMinutes(241)));
     }
 
     @Test

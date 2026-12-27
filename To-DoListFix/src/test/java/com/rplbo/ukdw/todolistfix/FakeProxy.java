@@ -19,10 +19,15 @@ public final class FakeProxy implements Closeable {
     private final ServerSocket server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
     private final int status;
     private final String body;
+    private final String headers;
 
-    public FakeProxy(int status, String body) throws IOException {
+    public FakeProxy(int status, String body) throws IOException { this(status, body, ""); }
+
+    /** @param headers header tambahan, masing-masing diakhiri "\r\n" */
+    public FakeProxy(int status, String body, String headers) throws IOException {
         this.status = status;
         this.body = body;
+        this.headers = headers;
         Thread worker = new Thread(this::serve, "fake-proxy");
         worker.setDaemon(true);
         worker.start();
@@ -45,7 +50,7 @@ public final class FakeProxy implements Closeable {
             try (Socket socket = server.accept()) {
                 requests.add(read(new BufferedInputStream(socket.getInputStream())));
                 byte[] content = body.getBytes(StandardCharsets.UTF_8);
-                socket.getOutputStream().write(("HTTP/1.1 " + status + " x\r\nContent-Type: application/json\r\nContent-Length: "
+                socket.getOutputStream().write(("HTTP/1.1 " + status + " x\r\n" + headers + "Content-Type: application/json\r\nContent-Length: "
                         + content.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
                 socket.getOutputStream().write(content);
                 socket.getOutputStream().flush();
