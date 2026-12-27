@@ -43,7 +43,7 @@ class DialogTest {
     @AfterEach
     void tearDown() throws Exception {
         SessionHelper.setCurrentUser(-1);
-        fx(() -> { if (owner != null) owner.close(); return null; });
+        if (owner != null) fx(() -> { owner.close(); return null; }); // tanpa layar, setUp dilewati tetapi tearDown tetap berjalan
     }
 
     private void showOwner(Screen screen) {
