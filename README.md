@@ -98,6 +98,7 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 
 **Keamanan:**
 - Tidak ada API key di kode.
+- Alamat proxy wajib `https://` (kecuali `localhost`), dan `ANTHROPIC_API_KEY` tidak pernah dikirim ke proxy.
 - Mode juri memakai proxy dengan kode akses, pembatasan model, dan pembatasan `max_tokens`.
 - Teks brief diperlakukan sebagai data, bukan perintah, sebagai pertahanan terhadap prompt injection.
 - Agen tidak punya tool untuk menghapus data.

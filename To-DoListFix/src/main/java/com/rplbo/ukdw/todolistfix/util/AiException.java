@@ -19,9 +19,6 @@ public class AiException extends RuntimeException {
     }
 
     private static String messageFor(Exception e) {
-        if (e instanceof IllegalStateException) {
-            return "AI belum aktif. Buka Agen AI, lalu klik Pengaturan AI untuk menghubungkannya.";
-        }
         if (e instanceof UnauthorizedException || e instanceof PermissionDeniedException) {
             return "Kode akses AI ditolak. Periksa lagi kodenya di Pengaturan AI.";
         }

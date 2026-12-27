@@ -55,7 +55,12 @@ public final class AgentSession {
 
     /** Agen bisa dijalankan: kredensial Claude sudah diatur, atau agennya diganti pengujian. */
     static boolean isAiActive() {
-        return orchestratorFactory != CLAUDE || ClaudeClientFactory.isActive();
+        return aiProblem() == null;
+    }
+
+    /** Penyebab agen belum bisa dijalankan, untuk pengguna; null bila siap. */
+    static String aiProblem() {
+        return orchestratorFactory != CLAUDE ? null : ClaudeClientFactory.problem();
     }
 
     /** Run berikutnya memakai pengaturan AI terbaru. Run yang sedang berjalan tidak terganggu. */

@@ -125,7 +125,7 @@
             <children>
             <HBox fx:id="aiNotice" styleClass="notice" visible="false" managed="false">
                <children>
-                  <Label text="AI belum aktif. Hubungkan dengan alamat proxy dan kode akses supaya agen bisa bekerja." wrapText="true" styleClass="notice-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                  <Label fx:id="lblAiNotice" wrapText="true" styleClass="notice-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                   <Button fx:id="btnActivateAi" text="Aktifkan AI" styleClass="btn-primary, btn-sm" onAction="#handleAiSettings" mnemonicParsing="false" minWidth="-Infinity"/>
                </children>
             </HBox>
