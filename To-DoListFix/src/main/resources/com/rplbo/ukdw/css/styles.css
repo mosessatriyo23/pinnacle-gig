@@ -539,6 +539,14 @@
 .table-row-cell:selected .table-cell { -fx-text-fill: -c-text; }
 .table-cell { -fx-padding: 4 8 4 8; -fx-alignment: center-left; -fx-text-fill: -c-text; -fx-font-size: 12.5px; }
 .table-cell.col-center { -fx-alignment: center; }
+.undo-bar {
+    -fx-background-color: -c-emerald-soft;
+    -fx-background-radius: 10;
+    -fx-alignment: center-left;
+    -fx-spacing: 12;
+    -fx-padding: 8 12 8 14;
+}
+.undo-text { -fx-text-fill: #065F46; -fx-font-size: 13px; }
 .table-view .placeholder .label { -fx-text-fill: -c-text-3; -fx-font-size: 13px; }
 
 .badge {

@@ -109,9 +109,9 @@ class DaoTest {
     @Test
     void completingTaskMovesItToArchiveCount() throws Exception {
         Task task = addTask("Kirim invoice", null, RINA);
-        assertEquals(0, taskDao.countTasksByProgress(RINA, "Selesai"));
+        assertEquals(0, taskDao.getFinishedTasksByUserId(RINA).size());
         assertTrue(taskDao.updateTaskProgress(task.getId(), "Selesai", RINA));
-        assertEquals(1, taskDao.countTasksByProgress(RINA, "Selesai"));
+        assertEquals(1, taskDao.getFinishedTasksByUserId(RINA).size());
     }
 
     @Test

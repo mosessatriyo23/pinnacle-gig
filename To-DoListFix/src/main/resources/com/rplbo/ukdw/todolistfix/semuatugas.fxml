@@ -130,30 +130,18 @@
             <children>
             <HBox spacing="12" alignment="CENTER_LEFT">
                <children>
-               <HBox styleClass="stat, tone-indigo">
-                  <children>
-                     <StackPane styleClass="chip-icon">
-                        <children>
-                           <SVGPath content="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" styleClass="chip-glyph"/>
-                        </children>
-                     </StackPane>
-                     <Label fx:id="lblSumSemuaTugas" text="Tugas Aktif (0)" styleClass="stat-label"/>
-                  </children>
-               </HBox>
-               <HBox styleClass="stat, tone-emerald">
-                  <children>
-                     <StackPane styleClass="chip-icon">
-                        <children>
-                           <SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="chip-glyph"/>
-                        </children>
-                     </StackPane>
-                     <Label fx:id="lblTugasSelesaiCount" text="Arsip Selesai: 0" styleClass="stat-label"/>
-                  </children>
-               </HBox>
+                  <ToggleButton fx:id="btnAktif" text="Tugas aktif" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
+                  <ToggleButton fx:id="btnArsip" text="Arsip selesai" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
                   <Region HBox.hgrow="ALWAYS"/>
                   <Button fx:id="btnTambahTugas" text="Tambah tugas" styleClass="btn-primary" onAction="#actionTambahTugas" mnemonicParsing="false">
                      <graphic><SVGPath content="M12 5v14M5 12h14" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
                   </Button>
+               </children>
+            </HBox>
+            <HBox fx:id="undoBar" styleClass="undo-bar" visible="false" managed="false">
+               <children>
+                  <Label fx:id="lblUndo" styleClass="undo-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                  <Button fx:id="btnUndo" text="Urungkan" styleClass="btn-ghost, btn-sm" onAction="#handleUndoSelesai" mnemonicParsing="false" minWidth="-Infinity"/>
                </children>
             </HBox>
             <TableView fx:id="tabell" VBox.vgrow="ALWAYS">
@@ -163,7 +151,7 @@
                   <TableColumn fx:id="deskripsi" text="DESKRIPSI" prefWidth="190"/>
                   <TableColumn fx:id="deadline" text="DEADLINE" prefWidth="130" minWidth="120.0" maxWidth="150.0"/>
                   <TableColumn fx:id="status" text="STATUS" prefWidth="105" minWidth="105.0" maxWidth="120.0"/>
-                  <TableColumn fx:id="kolomAksiSelesai" text="AKSI" prefWidth="95" minWidth="95.0" maxWidth="95.0" styleClass="col-center"/>
+                  <TableColumn fx:id="kolomAksiSelesai" text="AKSI" prefWidth="120" minWidth="120.0" maxWidth="120.0" styleClass="col-center"/>
                   <TableColumn fx:id="edit" text="EDIT" prefWidth="58" minWidth="58.0" maxWidth="58.0" styleClass="col-center"/>
                   <TableColumn fx:id="hapus" text="HAPUS" prefWidth="64" minWidth="64.0" maxWidth="64.0" styleClass="col-center"/>
                </columns>

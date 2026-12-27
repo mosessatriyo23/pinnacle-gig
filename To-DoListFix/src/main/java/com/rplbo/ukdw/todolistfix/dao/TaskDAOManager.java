@@ -157,11 +157,21 @@ public class TaskDAOManager implements TaskDao {
 
     @Override
     public List<Task> getAllTasksByUserId(int userId) throws SQLException {
+        return tasksOfUser(userId, "(t.progress != 'Selesai' OR t.progress IS NULL)");
+    }
+
+    @Override
+    public List<Task> getFinishedTasksByUserId(int userId) throws SQLException {
+        return tasksOfUser(userId, "t.progress = 'Selesai' ORDER BY t.id DESC");
+    }
+
+    /** @param condition potongan SQL tetap dari kelas ini, bukan masukan pengguna. */
+    private List<Task> tasksOfUser(int userId, String condition) throws SQLException {
         List<Task> tasks = new ArrayList<>();
         String sql = "SELECT t.id, t.judul, t.deskripsi, t.kategori_id, k.nama_kategori AS namaKategoriDisplay, " +
                 "t.prioritas, t.idUser, t.deadline, t.progress, t.estimasi_jam " +
                 "FROM task t LEFT JOIN kategori k ON t.kategori_id = k.id " +
-                "WHERE t.idUser = ? AND (t.progress != 'Selesai' OR t.progress IS NULL)";
+                "WHERE t.idUser = ? AND " + condition;
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, userId);
@@ -204,21 +214,5 @@ public class TaskDAOManager implements TaskDao {
             pstmt.setInt(3, userId);
             return pstmt.executeUpdate() > 0;
         }
-    }
-
-    @Override
-    public int countTasksByProgress(int userId, String progressStatus) throws SQLException {
-        String sql = "SELECT COUNT(*) AS total FROM task WHERE idUser = ? AND progress = ?";
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, userId);
-            pstmt.setString(2, progressStatus);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("total");
-                }
-            }
-        }
-        return 0;
     }
 }

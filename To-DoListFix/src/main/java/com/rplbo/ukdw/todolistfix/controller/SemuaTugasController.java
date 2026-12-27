@@ -6,6 +6,7 @@ import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 
 import javafx.application.Platform;
@@ -22,6 +23,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.event.ActionEvent;
@@ -39,6 +41,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.List;
 import java.util.ResourceBundle;
+import java.util.function.Consumer;
 
 public class SemuaTugasController implements Initializable, SearchableController {
 
@@ -57,8 +60,10 @@ public class SemuaTugasController implements Initializable, SearchableController
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
     @FXML private Label lblname;
-    @FXML private Label lblSumSemuaTugas;
-    @FXML private Label lblTugasSelesaiCount;
+    @FXML private ToggleButton btnAktif;
+    @FXML private ToggleButton btnArsip;
+    @FXML private HBox undoBar;
+    @FXML private Label lblUndo;
     @FXML private Label lblPageTitle;
     @FXML private TextField searchFieldSemuaTugas;
 
@@ -66,6 +71,10 @@ public class SemuaTugasController implements Initializable, SearchableController
     private int currentidUser = -1;
     private ObservableList<Task> taskList;
     private FilteredList<Task> filteredTasksList;
+    private int finishedCount;
+    private boolean loadFailed;
+    /** Tugas yang baru ditandai selesai, untuk tombol Urungkan. */
+    private Task lastFinished;
     private String initialSearchQuery = "";
 
     @Override
@@ -94,6 +103,18 @@ public class SemuaTugasController implements Initializable, SearchableController
             return;
         }
 
+        ToggleGroup view = new ToggleGroup();
+        view.getToggles().addAll(btnAktif, btnArsip);
+        view.selectToggle(btnAktif);
+        view.selectedToggleProperty().addListener((o, was, now) -> {
+            if (now == null) {
+                view.selectToggle(was); // selalu ada satu tampilan yang terpilih
+            } else if (was != null) {
+                showUndo(null);
+                loadTugas();
+            }
+        });
+
         this.currentidUser = SessionHelper.getUserId();
         if (this.currentidUser != -1) {
             String username = getUsernameFromDatabase(this.currentidUser);
@@ -103,10 +124,7 @@ public class SemuaTugasController implements Initializable, SearchableController
         } else {
             if (lblname != null) lblname.setText("Guest");
             tabell.setDisable(true);
-            tabell.setPlaceholder(new Label("Anda harus login untuk melihat tugas."));
-            taskList.clear();
-            if (lblSumSemuaTugas != null) lblSumSemuaTugas.setText("Tugas Aktif (0)");
-            if (lblTugasSelesaiCount != null) lblTugasSelesaiCount.setText("Tugas Selesai: -");
+            loadTugas();
         }
 
         configureTableColumns();
@@ -147,70 +165,67 @@ public class SemuaTugasController implements Initializable, SearchableController
             return;
         }
         kolomAksiSelesai.setCellFactory(param -> new TableCell<Task, Void>() {
-            private final Button btnSelesaikan = new Button("Selesai");
-            {
-                btnSelesaikan.getStyleClass().addAll("btn-success", "btn-sm");
-                btnSelesaikan.setOnAction(event -> {
+            private final Button btnSelesaikan = rowButton("Selesai", "btn-success", SemuaTugasController.this::konfirmasiSelesai);
+            private final Button btnKembalikan = rowButton("Kembalikan", "btn-ghost",
+                    task -> ubahProgress(task, "Belum Selesai", "mengembalikan tugas"));
+
+            private Button rowButton(String text, String styleClass, Consumer<Task> action) {
+                Button button = new Button(text);
+                button.setMnemonicParsing(false);
+                button.setMinWidth(Region.USE_PREF_SIZE); // jangan terpotong menjadi "Kembalik..."
+                button.getStyleClass().addAll(styleClass, "btn-sm");
+                button.setOnAction(event -> {
                     if (getIndex() >= 0 && getIndex() < getTableView().getItems().size()) {
-                        Task task = getTableView().getItems().get(getIndex());
-                        if (task != null) {
-                            Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION,
-                                    "Apakah Anda yakin ingin menandai tugas '" + task.getJudul() + "' sebagai selesai dan menghapusnya?",
-                                    ButtonType.YES, ButtonType.NO);
-                            confirmAlert.setTitle("Konfirmasi Selesai & Hapus");
-                            confirmAlert.setHeaderText(null);
-                            confirmAlert.initOwner(getTableView().getScene().getWindow());
-                            confirmAlert.showAndWait().ifPresent(response -> {
-                                if (response == ButtonType.YES) {
-                                    selesaikanDanHapusTugasDariDb(task);
-                                }
-                            });
-                        }
+                        action.accept(getTableView().getItems().get(getIndex()));
                     }
                 });
+                return button;
             }
 
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                setGraphic(empty ? null : btnSelesaikan);
+                setGraphic(empty ? null : btnArsip.isSelected() ? btnKembalikan : btnSelesaikan);
             }
         });
     }
 
-    private void selesaikanDanHapusTugasDariDb(Task task) {
-        if (task == null || this.currentidUser == -1) return;
-        try {
-            boolean success = taskDao.updateTaskProgress(
-                    task.getId(), "Selesai", this.currentidUser);
-            if (success) {
-                taskList.remove(task);
-                if (lblSumSemuaTugas != null)
-                    lblSumSemuaTugas.setText("Tugas Aktif (" + filteredTasksList.size() + ")");
-                updateTugasSelesaiCountDisplay();
-                showAlert(Alert.AlertType.INFORMATION, "Sukses", "Tugas berhasil diselesaikan.");
-            } else {
-                showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal memperbarui status tugas.");
-            }
-        } catch (SQLException e) {
-            AppLog.error("Gagal menandai tugas selesai", e);
-            showAlert(Alert.AlertType.ERROR, "Database Error", e.getMessage());
-        }
+    private void konfirmasiSelesai(Task task) {
+        if (!DialogUtil.showConfirm("Tandai selesai?", "\"" + task.getJudul()
+                + "\" akan pindah ke Arsip selesai. Kamu bisa mengembalikannya kapan saja.")) return;
+        if (ubahProgress(task, "Selesai", "menandai tugas selesai")) showUndo(task);
     }
 
-    private void updateTugasSelesaiCountDisplay() {
-        if (lblTugasSelesaiCount == null) return;
-        if (this.currentidUser == -1) {
-            lblTugasSelesaiCount.setText("Tugas Selesai: -");
-            return;
-        }
+    @FXML
+    private void handleUndoSelesai() {
+        Task task = lastFinished;
+        if (task == null) return;
+        // task masih menyimpan progress sebelum ditandai selesai.
+        ubahProgress(task, task.getProgress() != null ? task.getProgress() : "Belum Selesai", "mengembalikan tugas");
+    }
+
+    /** @param action untuk pesan gagal, misalnya "mengembalikan tugas". */
+    private boolean ubahProgress(Task task, String progress, String action) {
         try {
-            int count = taskDao.countTasksByProgress(this.currentidUser, "Selesai");
-            lblTugasSelesaiCount.setText("Arsip Selesai: " + count);
+            if (taskDao.updateTaskProgress(task.getId(), progress, this.currentidUser)) {
+                showUndo(null);
+                loadTugas();
+                return true;
+            }
+            showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal " + action + ". Tugas ini mungkin sudah dihapus.");
         } catch (SQLException e) {
-            AppLog.error("Gagal menghitung tugas selesai", e);
-            lblTugasSelesaiCount.setText("Tugas Selesai: Error DB");
+            AppLog.error("Gagal " + action, e);
+            showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal " + action + ". Coba lagi.");
         }
+        return false;
+    }
+
+    /** Menampilkan "ditandai selesai — Urungkan" untuk tugas ini, atau menyembunyikannya bila null. */
+    private void showUndo(Task finished) {
+        lastFinished = finished;
+        undoBar.setVisible(finished != null);
+        undoBar.setManaged(finished != null);
+        if (finished != null) lblUndo.setText("\"" + finished.getJudul() + "\" ditandai selesai.");
     }
 
     private void applyFilter(String query) {
@@ -233,30 +248,47 @@ public class SemuaTugasController implements Initializable, SearchableController
             return titleMatch;
         });
 
-        if (lblSumSemuaTugas != null) {
-            lblSumSemuaTugas.setText("Tugas Aktif (" + this.filteredTasksList.size() + ")");
+        updatePlaceholder();
+    }
+
+    /** Tabel kosong bisa berarti beberapa hal; jelaskan yang mana dan apa langkah berikutnya. */
+    private void updatePlaceholder() {
+        String query = searchFieldSemuaTugas != null ? searchFieldSemuaTugas.getText().trim() : initialSearchQuery;
+        String text;
+        if (currentidUser == -1) {
+            text = "Masuk dulu untuk melihat tugas.";
+        } else if (loadFailed) {
+            text = "Tugas gagal dimuat. Buka ulang halaman ini untuk mencoba lagi.";
+        } else if (!taskList.isEmpty()) {
+            text = "Tidak ada tugas " + (btnArsip.isSelected() ? "selesai" : "aktif") + " dengan judul \"" + query + "\".";
+        } else if (btnArsip.isSelected()) {
+            text = "Belum ada tugas selesai. Tugas yang kamu tandai selesai akan muncul di sini.";
+        } else if (finishedCount > 0) {
+            text = "Semua tugas sudah selesai. Klik \"Tambah tugas\" untuk membuat yang baru.";
+        } else {
+            text = "Belum ada tugas. Klik \"Tambah tugas\" untuk memulai.";
         }
+        tabell.setPlaceholder(new Label(text));
     }
 
     private void loadTugas() {
-        if (this.currentidUser == -1) {
-            this.taskList.clear();
-            if(lblSumSemuaTugas != null) lblSumSemuaTugas.setText("Tugas Aktif (0)");
-            if(tabell != null) tabell.setPlaceholder(new Label("Login untuk melihat tugas."));
-            updateTugasSelesaiCountDisplay();
-            return;
+        List<Task> active = List.of();
+        List<Task> finished = List.of();
+        loadFailed = false;
+        if (this.currentidUser != -1) {
+            try {
+                active = taskDao.getTaskByUser(this.currentidUser);
+                finished = taskDao.getFinishedTasksByUserId(this.currentidUser);
+            } catch (SQLException e) {
+                AppLog.error("Gagal memuat daftar tugas", e);
+                loadFailed = true;
+            }
         }
-        if(tabell != null) tabell.setPlaceholder(new Label("Memuat tugas..."));
-
-        try {
-            List<Task> tugasDariDb = taskDao.getTaskByUser(this.currentidUser);
-            this.taskList.setAll(tugasDariDb == null ? FXCollections.emptyObservableList() : tugasDariDb);
-        } catch (SQLException e) {
-            AppLog.error("Gagal memuat daftar tugas", e);
-            showAlert(Alert.AlertType.ERROR, "Gagal Memuat Tugas", "Kesalahan SQL: " + e.getMessage());
-            this.taskList.clear();
-        }
-        updateTugasSelesaiCountDisplay();
+        this.taskList.setAll(btnArsip.isSelected() ? finished : active);
+        finishedCount = finished.size();
+        btnAktif.setText("Tugas aktif (" + active.size() + ")");
+        btnArsip.setText("Arsip selesai (" + finishedCount + ")");
+        updatePlaceholder();
     }
 
     private void configureTableColumns() {
@@ -357,8 +389,8 @@ public class SemuaTugasController implements Initializable, SearchableController
                 try {
                     boolean success = taskDao.deleteTask(task.getId(), this.currentidUser);
                     if (success) {
-                        taskList.remove(task);
-                        if (lblSumSemuaTugas != null) lblSumSemuaTugas.setText("Tugas Aktif (" + this.filteredTasksList.size() + ")");
+                        if (task == lastFinished) showUndo(null);
+                        loadTugas();
                         showAlert(Alert.AlertType.INFORMATION, "Sukses", "Tugas '" + task.getJudul() + "' berhasil dihapus.");
                     } else {
                         showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal menghapus tugas dari database.");
