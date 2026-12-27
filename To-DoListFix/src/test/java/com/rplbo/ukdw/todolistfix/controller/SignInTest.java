@@ -78,7 +78,7 @@ class SignInTest {
     @Test
     void sameNameWithSpacesIsTaken() throws Exception {
         account(5, "demo", "rahasia");
-        Screen s = register("demo ", "lain123", "lain123");
+        Screen s = register("demo ", "lain1234", "lain1234");
         assertEquals("Username \"demo\" sudah dipakai. Pilih yang lain.", message(s));
         assertEquals(1, count("SELECT COUNT(*) FROM users WHERE TRIM(username) = 'demo'"));
     }
@@ -92,9 +92,28 @@ class SignInTest {
     }
 
     @Test
+    void newPasswordsAreCheckedBeforeSaving() throws Exception {
+        assertEquals("Password minimal 8 karakter.", message(register("budi", "1234567", "1234567")));
+        assertTrue(message(register("budi", "a".repeat(73), "a".repeat(73))).startsWith("Password terlalu panjang."));
+        assertEquals(0, count("SELECT COUNT(*) FROM users WHERE username = 'budi'"));
+    }
+
+    @Test
+    void repeatedWrongPasswordsMustWait() throws Exception {
+        account(5, "demo", "123"); // password pendek dari versi lama
+        for (int i = 0; i < 4; i++) assertEquals("Username atau password salah.", login("demo", "salah"));
+        assertEquals("Terlalu banyak percobaan yang salah. Coba lagi dalam 30 detik.", login("demo", "salah"));
+        assertTrue(login("demo", "123").startsWith("Terlalu banyak percobaan yang salah."), "berlaku juga di layar yang dibuka ulang");
+        assertEquals(-1, SessionHelper.getUserId());
+        sql("UPDATE auth_attempt SET locked_until = '2000-01-01T00:00:00Z'");
+        login("demo", "123");
+        assertEquals(5, SessionHelper.getUserId());
+    }
+
+    @Test
     void registeringLeadsStraightToSignIn() throws Exception {
         Screen s = fx(() -> load("register"));
-        Scene scene = submit(s, "registerButton", "usernameField", " budi ", "passwordField", "rahasia", "confirmPasswordField", "rahasia");
+        Scene scene = submit(s, "registerButton", "usernameField", " budi ", "passwordField", "rahasia1", "confirmPasswordField", "rahasia1");
         Parent login = fx(scene::getRoot);
         assertNotSame(s.root(), login, "harus pindah ke halaman login");
         fx(() -> {
@@ -105,7 +124,7 @@ class SignInTest {
             assertFalse(message.getStyleClass().contains("auth-error"));
             return null;
         });
-        login("budi", "rahasia");
+        login("budi", "rahasia1");
         assertEquals(count("SELECT id FROM users WHERE username = 'budi'"), SessionHelper.getUserId());
     }
 

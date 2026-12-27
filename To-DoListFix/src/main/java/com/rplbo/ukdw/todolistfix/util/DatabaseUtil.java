@@ -188,6 +188,18 @@ public class DatabaseUtil {
                             ")"
             );
 
+            // Password dan PIN yang salah berturut-turut, supaya batasnya bertahan saat aplikasi dibuka ulang.
+            stmt.execute(
+                    "CREATE TABLE IF NOT EXISTS auth_attempt (" +
+                            "  user_id      INTEGER NOT NULL, " +
+                            "  kind         TEXT NOT NULL, " +
+                            "  failed       INTEGER NOT NULL, " +
+                            "  locked_until TEXT, " +
+                            "  PRIMARY KEY (user_id, kind), " +
+                            "  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
+                            ")"
+            );
+
             // Token "Ingat saya": hanya hash-nya yang disimpan.
             stmt.execute(
                     "CREATE TABLE IF NOT EXISTS remember_token (" +

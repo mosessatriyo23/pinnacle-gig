@@ -9,6 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class UserDAOManager implements UserDAO {
 
@@ -24,13 +25,20 @@ public class UserDAOManager implements UserDAO {
 
     @Override
     public List<User> findByName(String username) throws SQLException {
-        String sql = "SELECT id, username, password FROM users WHERE username = ? OR TRIM(username) = ? "
-                + "ORDER BY username = ? DESC, id";
+        return query("WHERE username = ? OR TRIM(username) = ? ORDER BY username = ? DESC, id",
+                username, username.trim(), username);
+    }
+
+    @Override
+    public Optional<User> findById(int id) throws SQLException {
+        return query("WHERE id = ?", id).stream().findFirst();
+    }
+
+    private static List<User> query(String condition, Object... values) throws SQLException {
         List<User> found = new ArrayList<>();
-        try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
-            ps.setString(2, username.trim());
-            ps.setString(3, username);
+        try (Connection conn = DatabaseUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement("SELECT id, username, password FROM users " + condition)) {
+            for (int i = 0; i < values.length; i++) ps.setObject(i + 1, values[i]);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     User user = new User(rs.getString("username"), rs.getString("password"));

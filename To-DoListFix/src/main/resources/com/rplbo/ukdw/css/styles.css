@@ -114,6 +114,9 @@
     -fx-spacing: 10;
     -fx-alignment: center-left;
 }
+.user-card:hover, .user-card.active { -fx-background-color: rgba(255,255,255,0.18); }
+.user-card:hover .user-role, .user-card.active .user-role { -fx-text-fill: white; }
+.user-card.kbd-target { -fx-cursor: hand; }
 .avatar {
     -fx-background-color: linear-gradient(to bottom right, #22D3EE, #6366F1);
     -fx-background-radius: 50;
@@ -421,6 +424,7 @@
    Form controls
    ===================================================================== */
 .field-label { -fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: -c-text-2; }
+.body-text   { -fx-font-size: 13px; -fx-text-fill: -c-text-2; }
 .field-hint  { -fx-font-size: 11.5px; -fx-text-fill: -c-text-3; }
 .form-group  { -fx-spacing: 6; }
 
@@ -832,6 +836,7 @@
 
 .pin-dialog { -fx-background-color: white; -fx-padding: 0 0 10 0; }
 .pin-dialog > .header-panel { -fx-background-color: white; }
+.pin-dialog > .content { -fx-padding: 0; }
 .pin-dialog > .button-bar > .container { -fx-padding: 6 20 10 20; }
 .dialog-pane.pin-dialog > .button-bar .button { -fx-background-color: -c-surface; -fx-text-fill: -c-text-2; -fx-border-color: -c-border-strong; -fx-border-width: 1; }
 .dialog-pane.pin-dialog > .button-bar .button:hover { -fx-background-color: -c-surface-alt; }
@@ -1019,7 +1024,7 @@
 }
 
 /* Sidebar gelap: garis putih; menu aktif berlatar putih memakai garis gelap di dalamnya */
-.nav-item.kbd-target:focused { -fx-border-color: rgba(255,255,255,0.85); -fx-border-radius: 12; }
+.nav-item.kbd-target:focused, .user-card.kbd-target:focused { -fx-border-color: rgba(255,255,255,0.85); -fx-border-radius: 12; }
 .nav-item.active.kbd-target:focused {
     -fx-border-color: transparent;
     -fx-background-color: white, -c-focus, white;

@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix;
 
+import com.rplbo.ukdw.todolistfix.controller.AccountController;
 import javafx.event.Event;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -24,6 +25,7 @@ import javafx.stage.Stage;
  * <ul>
  *   <li>elemen yang hanya punya handler klik mouse (item sidebar, tombol ikon) bisa dijangkau
  *       dengan Tab dan dijalankan dengan Enter/Spasi, lengkap dengan nama untuk pembaca layar;</li>
+ *   <li>kartu nama pengguna di sidebar membuka halaman akun;</li>
  *   <li>tombol minimize di topbar layar aplikasi (jendelanya tanpa bingkai Windows).</li>
  * </ul>
  */
@@ -37,6 +39,8 @@ public final class ShellChrome {
     static void decorate(Parent root, Stage stage) {
         if (root == null || root.getProperties().containsKey(DONE)) return;
         root.getProperties().put(DONE, Boolean.TRUE);
+        Node account = root.lookup(".user-card");
+        if (account != null) makeClickable(account, "Akun dan privasi", AccountController::open);
         makeKeyboardReachable(root);
         if (root.getStyleClass().contains("app-shell")) addMinimizeButton(root, stage);
     }

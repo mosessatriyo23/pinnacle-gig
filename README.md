@@ -102,6 +102,7 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 - Mode juri memakai proxy dengan kode akses, pembatasan model, dan pembatasan `max_tokens`.
 - Teks brief diperlakukan sebagai data, bukan perintah, sebagai pertahanan terhadap prompt injection.
 - Agen tidak punya tool untuk menghapus data.
+- Password baru minimal 8 karakter. Setelah 5 kali salah masuk atau 3 kali salah PIN, ada jeda yang makin lama. Hitungannya tersimpan di database, jadi membuka ulang aplikasi tidak menghapusnya.
 
 ## Asal proyek (deklarasi)
 

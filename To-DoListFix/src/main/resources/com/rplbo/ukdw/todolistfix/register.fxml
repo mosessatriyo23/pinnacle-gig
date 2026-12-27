@@ -68,7 +68,7 @@
                   <VBox styleClass="form-group">
                      <children>
                         <Label text="Password" styleClass="field-label" labelFor="${passwordField}"/>
-                        <PasswordField fx:id="passwordField" promptText="Buat password"/>
+                        <PasswordField fx:id="passwordField" promptText="Minimal 8 karakter"/>
                      </children>
                   </VBox>
                   <VBox styleClass="form-group">
