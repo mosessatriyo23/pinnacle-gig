@@ -9,6 +9,9 @@ import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -59,7 +62,6 @@ public final class AgentSession {
     public static boolean isRunning() { return running.get(); }
     static javafx.beans.property.ReadOnlyBooleanProperty runningProperty() { return running; }
     static boolean isExecuted() { return executed; }
-    static void setExecuted(boolean value) { executed = value; }
 
     static long runStartedAt() { return runStartedAt; }
 
@@ -69,8 +71,12 @@ public final class AgentSession {
      * muncul di sesi pengguna berikutnya.
      */
     private static long generation;
+    /** Tanda batal milik run terakhir; setiap run punya tandanya sendiri. */
+    private static AtomicBoolean cancelSignal = new AtomicBoolean();
 
     static long startRun() {
+        cancelSignal.set(true);
+        cancelSignal = new AtomicBoolean();
         generation++;
         runStartedAt = System.currentTimeMillis();
         trace.clear();
@@ -92,13 +98,53 @@ public final class AgentSession {
         return true;
     }
 
-    /** Dipanggil saat logout supaya data pengguna lain tidak terlihat. */
+    /** Tanda batal untuk run yang baru dimulai; aman dibaca dari thread agen. */
+    static BooleanSupplier cancelled() {
+        return cancelSignal::get;
+    }
+
+    /**
+     * Menghentikan run yang sedang berjalan. Layar langsung bebas dipakai lagi; permintaan yang sudah
+     * terkirim ke Claude dibiarkan selesai di latar, hasilnya diabaikan, dan tidak ada permintaan baru.
+     */
+    static void cancelRun() {
+        if (!isRunning()) return;
+        addTrace(generation, AgentEvent.of(AgentEvent.Type.CANCELLED, null, null, "Tidak ada data yang berubah."));
+        cancelSignal.set(true);
+        generation++;
+        lastResult = new AgentRunResult("-", AgentRunResult.Status.CANCELLED, "", List.of(), 0, 0,
+                System.currentTimeMillis() - runStartedAt, null);
+        running.set(false);
+    }
+
+    // ---- menjalankan rencana yang disetujui
+
+    private static final javafx.beans.property.BooleanProperty executing = new javafx.beans.property.SimpleBooleanProperty(false);
+
+    public static boolean isExecuting() { return executing.get(); }
+    static javafx.beans.property.ReadOnlyBooleanProperty executingProperty() { return executing; }
+
+    static long startExecution() {
+        executing.set(true);
+        return generation;
+    }
+
+    /** @param finished false bila rencana tidak jadi dijalankan, sehingga masih bisa diperbaiki dan dicoba lagi. */
+    static void finishExecution(long runGeneration, boolean finished) {
+        if (runGeneration != generation) return;
+        if (finished) executed = true;
+        executing.set(false);
+    }
+
+    /** Dipanggil saat logout dan keluar: hentikan agen, dan jangan tampilkan data ke pengguna berikutnya. */
     public static void clear() {
+        cancelSignal.set(true);
         generation++;
         trace.clear();
         brief = "";
         lastResult = null;
         running.set(false);
         executed = false;
+        executing.set(false);
     }
 }

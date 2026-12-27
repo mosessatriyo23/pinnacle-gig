@@ -2,12 +2,15 @@ package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
+import com.rplbo.ukdw.todolistfix.agent.PlanExecutor;
 import com.rplbo.ukdw.todolistfix.agent.PlanValidationException;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.PinService;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
+import javafx.beans.value.ChangeListener;
+import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -89,8 +92,28 @@ public class ReviewPlanController {
         lblAgentSummary.setText(run.finalText() == null || run.finalText().isBlank()
                 ? "Agen tidak menulis ringkasan. Periksa setiap usulan di bawah."
                 : run.finalText());
+        ChangeListener<Boolean> executionState = (o, was, now) -> refresh();
+        AgentSession.executingProperty().addListener(executionState);
+        // State agen bersifat global; lepas listener saat layar ini ditutup.
+        actionList.sceneProperty().addListener((o, old, scene) -> {
+            if (scene == null) AgentSession.executingProperty().removeListener(executionState);
+        });
+        refresh();
+    }
+
+    /** Sesuaikan layar dengan keadaan rencana: sedang dijalankan (terkunci), sudah dijalankan, atau masih ditinjau. */
+    private void refresh() {
+        boolean executing = AgentSession.isExecuting();
+        actionList.setDisable(executing);
+        btnSelectAll.setDisable(executing);
+        btnSelectNone.setDisable(executing);
+        if (executing) {
+            btnExecute.setDisable(true);
+            btnExecute.setText("Menjalankan…");
+            return;
+        }
         revalidate();
-        if (AgentSession.isExecuted()) showExecutedState(null);
+        if (AgentSession.isExecuted()) showExecutedState();
     }
 
     private long count(RiskLevel risk) {
@@ -297,24 +320,39 @@ public class ReviewPlanController {
             return;
         }
 
-        try {
-            boolean ok = AgentSession.executor().execute(run.runId(), actions, userId, pinVerified);
-            AgentSession.setExecuted(true);
-            showExecutedState(ok);
-        } catch (PlanValidationException e) {
-            problemBox.setVisible(true);
-            problemBox.setManaged(true);
-            lblProblems.setText(String.join("\n", e.problems()));
-        } catch (Exception e) {
-            DialogUtil.showError("Gagal menjalankan rencana", e.getMessage());
-        }
+        execute(userId, pinVerified);
     }
 
-    private void showExecutedState(Boolean ok) {
+    /** Menjalankan rencana di background thread; layar terkunci lewat {@link #refresh()} sampai selesai. */
+    void execute(int userId, boolean pinVerified) {
+        PlanExecutor executor = AgentSession.executor();
+        String runId = run.runId();
+        List<PendingAction> plan = actions;
+        Task<Boolean> task = new Task<>() {
+            @Override
+            protected Boolean call() throws Exception {
+                return executor.execute(runId, plan, userId, pinVerified);
+            }
+        };
+        long execution = AgentSession.startExecution();
+        task.setOnSucceeded(e -> AgentSession.finishExecution(execution, true));
+        task.setOnFailed(e -> {
+            // Tidak ada yang dijalankan; masalah validasi tampil lagi di layar lewat refresh().
+            AgentSession.finishExecution(execution, false);
+            if (!(task.getException() instanceof PlanValidationException)) {
+                DialogUtil.showError("Gagal menjalankan rencana", task.getException().getMessage());
+            }
+        });
+        Thread worker = new Thread(task, "pinnacle-plan");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void showExecutedState() {
         long executed = actions.stream().filter(a -> a.status() == PendingAction.Status.EXECUTED).count();
         long failed = actions.stream().filter(a -> a.status() == PendingAction.Status.FAILED).count();
         long rejected = actions.stream().filter(a -> a.status() == PendingAction.Status.REJECTED).count();
-        boolean success = ok != null ? ok : failed == 0;
+        boolean success = failed == 0;
 
         resultBox.setVisible(true);
         resultBox.setManaged(true);
@@ -357,7 +395,7 @@ public class ReviewPlanController {
         try {
             int count = AgentSession.executor().undoRun(run.runId(), SessionHelper.getUserId());
             undone = true;
-            showExecutedState(null);
+            showExecutedState();
             DialogUtil.showSuccess("Perubahan dibatalkan", count + " aksi berhasil dibatalkan.");
         } catch (Exception e) {
             DialogUtil.showError("Undo gagal", e.getMessage());

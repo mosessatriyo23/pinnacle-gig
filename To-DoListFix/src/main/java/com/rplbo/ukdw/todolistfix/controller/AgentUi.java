@@ -16,6 +16,7 @@ final class AgentUi {
     static final String ICON_LIST = "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01";
     static final String ICON_EYE = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z";
     static final String ICON_PAUSE = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM10 9v6M14 9v6";
+    static final String ICON_STOP = "M7 7h10v10H7z";
     static final String ICON_ALERT = "M12 3l9.5 17h-19zM12 10v4M12 17.5h.01";
     static final String ICON_CHAT = "M4 5h16v11H9l-5 4z";
     static final String ICON_CHECK = "M5 12.5l4.5 4.5L19 7.5";

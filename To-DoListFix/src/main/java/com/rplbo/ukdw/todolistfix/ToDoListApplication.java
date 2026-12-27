@@ -98,6 +98,11 @@ public class ToDoListApplication extends Application {
                 "Menutup aplikasi akan menghentikan agen yang sedang menyusun rencana. Tetap keluar?")) {
             return;
         }
+        if (AgentSession.isExecuting() && !DialogUtil.showConfirm("Rencana sedang dijalankan",
+                "Menutup aplikasi sekarang bisa membuat rencana tidak selesai dijalankan. Tetap keluar?")) {
+            return;
+        }
+        AgentSession.clear();
         Platform.exit();
     }
 

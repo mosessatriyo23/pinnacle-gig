@@ -29,6 +29,7 @@ import javafx.util.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 /** Layar Agent Workspace: tempel brief klien, jalankan agen, lihat jejaknya secara live. */
 public class AgentController {
@@ -51,6 +52,7 @@ public class AgentController {
     @FXML private ProgressIndicator spinner;
     @FXML private Label lblStats;
     @FXML private Button btnReview;
+    @FXML private Button btnStop;
     @FXML private Label lblRunHint;
 
     private Timeline elapsed;
@@ -106,15 +108,16 @@ public class AgentController {
     private void handleRun() {
         String brief = txtBrief.getText() == null ? "" : txtBrief.getText().trim();
         int userId = SessionHelper.getUserId();
-        if (brief.isEmpty() || userId == -1 || AgentSession.isRunning()) return;
+        if (brief.isEmpty() || userId == -1 || AgentSession.isRunning() || AgentSession.isExecuting()) return;
 
         long run = AgentSession.startRun(); // memicu showRunning() lewat listener status
+        BooleanSupplier cancelled = AgentSession.cancelled();
 
         Task<AgentRunResult> task = new Task<>() {
             @Override
             protected AgentRunResult call() {
                 return AgentSession.orchestrator().run(brief, userId,
-                        event -> Platform.runLater(() -> AgentSession.addTrace(run, event)));
+                        event -> Platform.runLater(() -> AgentSession.addTrace(run, event)), cancelled);
             }
         };
         long started = System.currentTimeMillis();
@@ -131,6 +134,11 @@ public class AgentController {
         Thread worker = new Thread(task, "pinnacle-agent");
         worker.setDaemon(true);
         worker.start();
+    }
+
+    @FXML
+    private void handleStop() {
+        AgentSession.cancelRun();
     }
 
     @FXML
@@ -165,9 +173,14 @@ public class AgentController {
             case COMPLETED -> setStatus(AgentSession.isExecuted() ? "Rencana sudah dijalankan" : "Rencana siap ditinjau", "status-done");
             case PARTIAL -> setStatus("Rencana parsial", "status-warn");
             case FAILED -> setStatus("Gagal", "status-error");
+            case CANCELLED -> setStatus("Dihentikan", "status-warn");
         }
         long write = count(r, RiskLevel.WRITE);
         long external = count(r, RiskLevel.EXTERNAL);
+        if (r.status() == AgentRunResult.Status.CANCELLED) {
+            lblStats.setText("Agen dihentikan dan tidak ada data yang berubah. Permintaan yang sudah terkirim ke Claude mungkin tetap dihitung.");
+            return;
+        }
         if (r.status() == AgentRunResult.Status.FAILED) {
             lblStats.setText("Tidak ada data yang berubah. Perbaiki masalahnya lalu jalankan lagi.");
             return;
@@ -194,6 +207,10 @@ public class AgentController {
         btnRun.setDisable(running || brief.isEmpty() || !loggedIn);
         btnRun.setText(running ? "Agen bekerja…" : "Jalankan agen");
         btnExample.setDisable(running);
+        btnStop.setVisible(running);
+        btnStop.setManaged(running);
+        btnReview.setVisible(!running);
+        btnReview.setManaged(!running);
         txtBrief.setEditable(!running);
 
         AgentRunResult r = AgentSession.lastResult();
@@ -250,6 +267,7 @@ public class AgentController {
                 }
                 case TOOL_ERROR -> { tone = "rose"; icon = AgentUi.ICON_ALERT; title = "Input ditolak · " + AgentUi.toolLabel(e.toolName()); }
                 case MODEL_TEXT -> { tone = "indigo"; icon = AgentUi.ICON_CHAT; title = "Ringkasan agen"; }
+                case CANCELLED -> { tone = "amber"; icon = AgentUi.ICON_STOP; title = "Dihentikan"; }
                 case DONE -> { tone = "emerald"; icon = AgentUi.ICON_CHECK; title = "Selesai"; }
                 default -> { tone = "rose"; icon = AgentUi.ICON_X; title = "Gagal"; }
             }
