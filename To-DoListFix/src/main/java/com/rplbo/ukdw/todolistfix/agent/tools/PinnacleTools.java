@@ -269,6 +269,7 @@ public final class PinnacleTools {
                             if (!keys.next()) throw new SQLException("ID proyek tidak didapat.");
                             int id = keys.getInt(1);
                             ctx.recordUndo("kategori_id", id);
+                            ctx.recordUndo("created", rowState(ctx, PROJECT_STATE, id));
                             return "Proyek dibuat (id " + id + ")";
                         }
                     }
@@ -285,6 +286,7 @@ public final class PinnacleTools {
                             }
                         }
                     }
+                    requireUnchanged(undo, rowState(ctx, PROJECT_STATE, id), "Proyek", "nama_kategori", "Proyek");
                     deleteOwned(ctx, "DELETE FROM kategori WHERE id = ? AND user_id = ?", id, "Proyek");
                     return "Proyek id " + id + " dibatalkan";
                 })
@@ -333,12 +335,14 @@ public final class PinnacleTools {
                             if (!keys.next()) throw new SQLException("ID task tidak didapat.");
                             int id = keys.getInt(1);
                             ctx.recordUndo("task_id", id);
+                            ctx.recordUndo("created", rowState(ctx, TASK_STATE, id));
                             return "Task dibuat (id " + id + ")";
                         }
                     }
                 })
                 .undo((ctx, undo) -> {
                     int id = ((Number) undo.get("task_id")).intValue();
+                    requireUnchanged(undo, rowState(ctx, TASK_STATE, id), "Tugas", "judul", "Semua Tugas");
                     deleteOwned(ctx, "DELETE FROM task WHERE id = ? AND idUser = ?", id, "Task");
                     return "Task id " + id + " dibatalkan";
                 })
@@ -480,6 +484,37 @@ public final class PinnacleTools {
             ps.setInt(2, ctx.userId());
             if (ps.executeUpdate() != 1) throw new IllegalStateException(label + " id " + id + " sudah tidak ada.");
         }
+    }
+
+    private static final String TASK_STATE =
+            "SELECT judul, deskripsi, kategori_id, prioritas, deadline, progress, estimasi_jam FROM task WHERE id = ? AND idUser = ?";
+    private static final String PROJECT_STATE =
+            "SELECT nama_kategori, deskripsi, client_name, fee, revisi_kuota, scope_json FROM kategori WHERE id = ? AND user_id = ?";
+
+    /** Isi baris saat ini sebagai teks, untuk mendeteksi perubahan oleh pengguna; null bila barisnya tidak ada. */
+    private static Map<String, String> rowState(ToolContext ctx, String sql, int id) throws SQLException {
+        try (PreparedStatement ps = ctx.connection().prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.setInt(2, ctx.userId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                Map<String, String> state = new LinkedHashMap<>();
+                for (int i = 1; i <= rs.getMetaData().getColumnCount(); i++) {
+                    String value = rs.getString(i);
+                    state.put(rs.getMetaData().getColumnName(i), value == null ? "" : value);
+                }
+                return state;
+            }
+        }
+    }
+
+    /** Menolak undo bila pengguna sudah mengubah data buatan agen, supaya pekerjaannya tidak ikut terhapus. */
+    private static void requireUnchanged(Map<String, Object> undo, Map<String, String> now, String label, String nameColumn, String page) {
+        Object created = undo.get("created");
+        // Log dari versi lama belum menyimpan kondisi awal, jadi tidak bisa dibandingkan.
+        if (created == null || now == null || created.equals(now)) return;
+        throw new IllegalStateException(label + " \"" + now.get(nameColumn) + "\" sudah diubah sejak dibuat agen, "
+                + "jadi tidak dihapus. Hapus sendiri di halaman " + page + " bila tidak diperlukan.");
     }
 
     /** @return {judul, deadline}; error bila task tidak ada atau bukan milik pengguna. */
