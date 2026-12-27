@@ -37,10 +37,12 @@ class AgentStopTest {
     Path tmp;
     private final AtomicInteger calls = new AtomicInteger();
     private final Semaphore replies = new Semaphore(0);
+    private boolean ready;
 
     @BeforeEach
     void setUp() throws Exception {
         requireToolkit();
+        ready = true;
         useTemporaryDatabase(tmp);
         // Claude tiruan yang selalu minta tool lagi, dan baru menjawab setelah diizinkan test.
         AgentOrchestrator.MessageSender sender = params -> {
@@ -57,7 +59,8 @@ class AgentStopTest {
     void tearDown() throws Exception {
         replies.release(100);
         if (Thread.getAllStackTraces().keySet().stream().anyMatch(t -> t.getName().equals("pinnacle-agent"))) Thread.sleep(200);
-        fx(() -> { AgentSession.clear(); return null; });
+        // Tanpa layar setUp dilewati, tetapi tearDown tetap dipanggil.
+        if (ready) fx(() -> { AgentSession.clear(); return null; });
         SessionHelper.setCurrentUser(-1);
     }
 
