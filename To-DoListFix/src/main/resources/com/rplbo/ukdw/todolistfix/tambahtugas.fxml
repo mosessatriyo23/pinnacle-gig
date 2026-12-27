@@ -212,7 +212,7 @@
                               </ScrollPane>
                               <Label text="SARAN PRIORITAS" styleClass="field-label"/>
                               <Label fx:id="lblAiPriority" text="AI akan menyarankan apakah tugas ini perlu ditandai prioritas." wrapText="true" styleClass="ai-result" maxWidth="Infinity"/>
-                              <Button text="Terapkan saran prioritas" styleClass="btn-soft-amber, btn-sm" maxWidth="Infinity" onAction="#handleAiApplyPriority" mnemonicParsing="false">
+                              <Button fx:id="btnAiApplyPriority" disable="true" text="Terapkan saran prioritas" styleClass="btn-soft-amber, btn-sm" maxWidth="Infinity" onAction="#handleAiApplyPriority" mnemonicParsing="false">
                                  <graphic><SVGPath content="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" styleClass="btn-glyph" scaleX="0.7" scaleY="0.7"/></graphic>
                               </Button>
                            </children>

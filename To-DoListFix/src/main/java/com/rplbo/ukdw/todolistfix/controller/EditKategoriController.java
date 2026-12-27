@@ -96,7 +96,7 @@ public class EditKategoriController {
             if (btnAiEditKategori != null) btnAiEditKategori.setDisable(false);
         });
         aiTask.setOnFailed(e -> {
-            if (lblAiEditKategori != null) lblAiEditKategori.setText("⚠️ Gagal mendapatkan saran AI.");
+            if (lblAiEditKategori != null) lblAiEditKategori.setText("⚠️ " + AiService.errorMessage(aiTask.getException()));
             if (btnAiEditKategori != null) btnAiEditKategori.setDisable(false);
         });
         Thread thread = new Thread(aiTask);

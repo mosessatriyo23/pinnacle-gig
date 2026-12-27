@@ -123,7 +123,7 @@ public class PrioritasController implements Initializable {
         });
 
         aiTask.setOnFailed(e -> {
-            if (lblAiPrioritasSummary != null) lblAiPrioritasSummary.setText("⚠️ Gagal mendapatkan analisis AI. Cek koneksi internet.");
+            if (lblAiPrioritasSummary != null) lblAiPrioritasSummary.setText("⚠️ " + AiService.errorMessage(aiTask.getException()));
             if (btnAiAnalyze != null) btnAiAnalyze.setDisable(false);
         });
 

@@ -9,16 +9,48 @@ import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.MessageCreateParams;
 import com.rplbo.ukdw.todolistfix.agent.ClaudeClientFactory;
 
+import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Bantuan AI satu-langkah (saran tugas, prioritas, deskripsi kategori) memakai Claude.
  * Kredensial dan proxy diatur oleh {@link ClaudeClientFactory}; tidak ada key di kode.
+ * Kegagalan selalu berupa {@link AiException}, tidak pernah berupa teks jawaban.
  */
 public class AiService {
 
     private static final long MAX_TOKENS = 2048;
     private static AnthropicClient client;
+
+    /** Mengirim prompt dan mengembalikan teks jawaban. */
+    @FunctionalInterface
+    public interface Transport {
+        String send(String prompt);
+    }
+
+    private static volatile Transport transport = AiService::callClaude;
+
+    /** Hanya untuk pengujian: ganti Claude dengan jawaban tiruan; null mengembalikan yang asli. */
+    public static void useTransportForTests(Transport fake) {
+        transport = fake != null ? fake : AiService::callClaude;
+    }
+
+    private static final Pattern PRIORITY_ANSWER = Pattern.compile(
+            "^[^\\p{L}]*(TIDAK\\s+PRIORITAS|PRIORITAS)\\b(?!\\s*/)(?!\\W*:\\W*(?:TIDAK|BUKAN)\\b)");
+
+    /** Keputusan dari awal jawaban {@link #suggestPriority}; kosong bila jawabannya tidak jelas. */
+    public static Optional<Boolean> parsePriority(String answer) {
+        if (answer == null) return Optional.empty();
+        Matcher m = PRIORITY_ANSWER.matcher(answer.toUpperCase(Locale.ROOT));
+        return m.find() ? Optional.of(!m.group(1).startsWith("TIDAK")) : Optional.empty();
+    }
+
+    /** Pesan untuk ditampilkan saat permintaan AI gagal. */
+    public static String errorMessage(Throwable e) {
+        return e instanceof AiException ? e.getMessage() : "Gagal mendapatkan jawaban AI. Coba lagi sebentar lagi.";
+    }
 
     public static String suggestTask(String judul, String deskripsi) {
         String prompt = "Kamu adalah asisten produktivitas cerdas. " +
@@ -77,32 +109,41 @@ public class AiService {
         return client;
     }
 
+    /** @throws AiException bila tidak ada jawaban yang bisa dipakai. */
     private static String ask(String prompt) {
+        String answer;
         try {
-            MessageCreateParams params = MessageCreateParams.builder()
-                    .model(ClaudeClientFactory.model())
-                    .maxTokens(MAX_TOKENS)
-                    // Tugas ringan: effort rendah supaya cepat dan hemat.
-                    .outputConfig(BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.LOW).build())
-                    .fallbacksDefault()
-                    .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
-                    .addUserMessage(prompt)
-                    .build();
-            BetaMessage response = client().beta().messages().create(params);
-            Optional<BetaStopReason> stop = response.stopReason();
-            if (stop.isPresent() && stop.get().equals(BetaStopReason.REFUSAL)) {
-                return "AI tidak bisa menjawab permintaan ini.";
-            }
-            StringBuilder text = new StringBuilder();
-            response.content().forEach(block -> block.text().ifPresent(t -> text.append(t.text())));
-            String result = text.toString().trim();
-            return result.isEmpty() ? "AI tidak memberikan respons." : result;
+            answer = transport.send(prompt);
+        } catch (AiException e) {
+            throw e;
         } catch (IllegalStateException e) {
-            return "AI belum aktif: " + e.getMessage();
+            throw new AiException("AI belum aktif. Ikuti langkah 3 di README untuk menghubungkannya.", e);
         } catch (AnthropicServiceException e) {
-            return "Error API Claude (" + e.statusCode() + "). Coba lagi sebentar lagi.";
+            throw new AiException("Layanan AI sedang bermasalah (kode " + e.statusCode() + "). Coba lagi sebentar lagi.", e);
         } catch (Exception e) {
-            return "Gagal terhubung ke AI: " + e.getMessage();
+            throw new AiException("Tidak bisa terhubung ke AI. Cek koneksi internet, lalu coba lagi.", e);
         }
+        if (answer == null || answer.isBlank()) throw new AiException("AI tidak memberikan jawaban. Coba lagi.", null);
+        return answer.trim();
+    }
+
+    private static String callClaude(String prompt) {
+        MessageCreateParams params = MessageCreateParams.builder()
+                .model(ClaudeClientFactory.model())
+                .maxTokens(MAX_TOKENS)
+                // Tugas ringan: effort rendah supaya cepat dan hemat.
+                .outputConfig(BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.LOW).build())
+                .fallbacksDefault()
+                .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
+                .addUserMessage(prompt)
+                .build();
+        BetaMessage response = client().beta().messages().create(params);
+        Optional<BetaStopReason> stop = response.stopReason();
+        if (stop.isPresent() && stop.get().equals(BetaStopReason.REFUSAL)) {
+            throw new AiException("AI tidak bisa menjawab permintaan ini.", null);
+        }
+        StringBuilder text = new StringBuilder();
+        response.content().forEach(block -> block.text().ifPresent(t -> text.append(t.text())));
+        return text.toString();
     }
 }
