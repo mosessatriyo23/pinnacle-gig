@@ -138,7 +138,7 @@ public final class FxTestSupport {
         if (!node.isVisible() || listContent) return found;
         if (node instanceof Labeled l && l.getText() != null) {
             for (Node child : l.getChildrenUnmodifiable()) {
-                if (child instanceof Text t && !t.getText().isEmpty() && t.getText().length() < l.getText().length()) {
+                if (child instanceof Text t && !t.getText().isEmpty() && !t.getText().equals(l.getText())) {
                     found.add("\"" + t.getText() + "\" dari \"" + l.getText() + "\"");
                 }
             }

@@ -88,4 +88,18 @@ class TaskTableTest {
             return null;
         });
     }
+
+    @Test
+    void theDeadlineIsNeverCutOff() throws Exception {
+        sql("INSERT INTO task (judul, idUser, prioritas, deadline, progress) VALUES ('Rapat', 1, 1, '"
+                + LocalDate.now().getYear() + "-12-30T17:00', 'Belum Selesai')");
+        for (String screen : List.of("semuatugas", "prioritas")) {
+            Screen s = fx(() -> load(screen));
+            List<String> cut = fx(() -> {
+                assertTrue(String.join("", rows(s)).contains("30 Des"), screen);
+                return s.root().lookupAll(".deadline-cell").stream().flatMap(n -> cutOffTexts(n).stream()).toList();
+            });
+            assertEquals(List.of(), cut, screen);
+        }
+    }
 }
