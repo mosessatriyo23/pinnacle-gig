@@ -547,6 +547,9 @@
 .table-row-cell:selected .table-cell { -fx-text-fill: -c-text; }
 .table-cell { -fx-padding: 4 8 4 8; -fx-alignment: center-left; -fx-text-fill: -c-text; -fx-font-size: 12.5px; }
 .table-cell.col-center { -fx-alignment: center; }
+.deadline-cell { -fx-alignment: center-left; }
+.deadline-cell .label { -fx-font-size: 12.5px; }
+.deadline-cell .list-row-due { -fx-font-size: 11px; }
 .undo-bar {
     -fx-background-color: -c-emerald-soft;
     -fx-background-radius: 10;

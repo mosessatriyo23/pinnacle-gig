@@ -6,7 +6,6 @@ import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
-import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 
@@ -19,7 +18,6 @@ import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -46,11 +44,15 @@ public class SemuaTugasController implements Initializable, SearchableController
     @FXML private TableColumn<Task, Integer> no;
     @FXML private TableColumn<Task, String> judulTugas;
     @FXML private TableColumn<Task, String> deskripsi;
-    @FXML private TableColumn<Task, String> deadline;
+    @FXML private TableColumn<Task, String> proyek;
+    @FXML private TableColumn<Task, LocalDateTime> deadline;
     @FXML private TableColumn<Task, String> status;
     @FXML private TableColumn<Task, Void> kolomAksiSelesai;
     @FXML private TableColumn<Task, Void> edit;
     @FXML private TableColumn<Task, Void> hapus;
+
+    /** Lebar tabel yang cukup untuk kolom deskripsi tanpa memotong judul. */
+    private static final double DESCRIPTION_WIDTH = 1000;
 
     @FXML private Button btnTambahTugas;
     @FXML private HBox btnHome;
@@ -294,15 +296,13 @@ public class SemuaTugasController implements Initializable, SearchableController
                 }
             });
         }
-        if (judulTugas != null) judulTugas.setCellValueFactory(new PropertyValueFactory<>("judul"));
-        if (deskripsi != null) deskripsi.setCellValueFactory(new PropertyValueFactory<>("deskripsi"));
-        if (deadline != null) {
-            deadline.setCellValueFactory(cellData -> {
-                Task task = cellData.getValue();
-                if (task == null || task.getDeadline() == null) return new SimpleStringProperty("-");
-                return new SimpleStringProperty(DateText.deadline(task.getDeadline()));
-            });
-        }
+        TaskCells.text(judulTugas, TaskCells::title, TaskCells::titleAndDescription);
+        TaskCells.text(proyek, TaskCells::project, TaskCells::project);
+        TaskCells.text(deskripsi, TaskCells::description, TaskCells::description);
+        TaskCells.deadline(deadline);
+        // Di layar sempit ruangnya diberikan ke judul; deskripsinya tetap ada di tooltip judul.
+        deskripsi.setVisible(false);
+        tabell.widthProperty().addListener((o, was, width) -> deskripsi.setVisible(width.doubleValue() >= DESCRIPTION_WIDTH));
         if (status != null) {
             status.setCellValueFactory(cellData -> {
                 Task task = cellData.getValue();
