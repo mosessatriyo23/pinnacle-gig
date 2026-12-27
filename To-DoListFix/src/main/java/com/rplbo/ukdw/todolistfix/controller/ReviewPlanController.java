@@ -49,6 +49,8 @@ public class ReviewPlanController {
 
     private static final int MAX_PIN_ATTEMPTS = 3;
 
+    private static final ButtonType CANCEL = new ButtonType("Batal", ButtonBar.ButtonData.CANCEL_CLOSE);
+
     @FXML private Label lblname;
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
@@ -473,7 +475,7 @@ public class ReviewPlanController {
         content.setPadding(new Insets(6, 20, 6, 20));
         d.getDialogPane().setContent(content);
         ButtonType ok = new ButtonType("Setujui & jalankan", ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ok);
+        d.getDialogPane().getButtonTypes().addAll(CANCEL, ok);
         pin.requestFocus();
         Optional<ButtonType> r = d.showAndWait();
         if (r.isEmpty() || r.get() != ok) return false;
@@ -503,7 +505,7 @@ public class ReviewPlanController {
         content.setPadding(new Insets(6, 20, 6, 20));
         d.getDialogPane().setContent(content);
         ButtonType ok = new ButtonType("Simpan PIN & jalankan", ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ok);
+        d.getDialogPane().getButtonTypes().addAll(CANCEL, ok);
         Optional<ButtonType> r = d.showAndWait();
         if (r.isEmpty() || r.get() != ok) return false;
         if (!PinService.isValidFormat(pin.getText())) {
@@ -540,7 +542,7 @@ public class ReviewPlanController {
         problems.setManaged(false);
         d.getDialogPane().setContent(new VBox(6, scroll, problems));
         ButtonType save = new ButtonType("Simpan perubahan", ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, save);
+        d.getDialogPane().getButtonTypes().addAll(CANCEL, save);
 
         Map<String, Object> edited = new LinkedHashMap<>();
         // Isian yang salah ditampilkan di dialog ini; dialog tetap terbuka supaya tidak ada ketikan yang hilang.

@@ -494,4 +494,16 @@ class AgentOrchestratorTest {
         assertEquals(0, script.requests.size());
         assertEquals(AgentRunResult.Status.CANCELLED, result.status());
     }
+
+    @Test
+    void unwritableOutputFolderIsExplained() throws Exception {
+        AgentRunResult result = propose("generate_quotation", "{\"client_name\":\"Kopi Senja\",\"project_name\":\"Branding\","
+                + "\"items\":[{\"description\":\"Logo\",\"amount\":1200000}]}");
+        result.pendingActions().forEach(PendingAction::approve);
+        Path notAFolder = Files.writeString(outDir.resolveSibling("terpakai"), "");
+        assertFalse(new PlanExecutor(this::conn, notAFolder, PinnacleTools.registry())
+                .execute(result.runId(), result.pendingActions(), 1, true));
+        String reason = result.pendingActions().get(0).result();
+        assertTrue(reason.startsWith("Dokumen tidak bisa disimpan di " + notAFolder), reason);
+    }
 }

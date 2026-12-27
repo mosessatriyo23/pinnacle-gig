@@ -180,7 +180,7 @@ public class AgentController {
         long write = count(r, RiskLevel.WRITE);
         long external = count(r, RiskLevel.EXTERNAL);
         if (r.status() == AgentRunResult.Status.CANCELLED) {
-            lblStats.setText("Agen dihentikan dan tidak ada data yang berubah. Permintaan yang sudah terkirim ke Claude mungkin tetap dihitung.");
+            lblStats.setText("Permintaan yang sudah terkirim ke Claude mungkin tetap dihitung.");
             return;
         }
         if (r.status() == AgentRunResult.Status.FAILED) {
