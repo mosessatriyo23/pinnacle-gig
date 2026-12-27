@@ -6,11 +6,9 @@ import java.util.List;
 
 public interface TaskDao {
     boolean addTask(Task task) throws SQLException;
-    boolean deleteTask(int taskId) throws SQLException;
     boolean deleteTask(int taskId, int userId) throws SQLException;
     boolean updateTask(Task task) throws SQLException;
     List<Task> getTaskByUser(int idUser) throws SQLException;
-    List<Task> getAllTasks() throws SQLException;
     List<Task> getAllTasksByUserId(int userId) throws SQLException;
     /** Arsip: tugas yang sudah selesai, yang dibuat paling akhir lebih dulu. */
     List<Task> getFinishedTasksByUserId(int userId) throws SQLException;

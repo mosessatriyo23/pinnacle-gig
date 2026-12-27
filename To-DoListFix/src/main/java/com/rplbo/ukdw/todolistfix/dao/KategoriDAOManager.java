@@ -4,7 +4,6 @@ import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
-import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -64,46 +63,6 @@ public class KategoriDAOManager implements KategoriDao {
     }
 
     @Override
-    public Kategori getKategoriById(Integer id) throws SQLException {
-        String sql = "SELECT id, nama_kategori, deskripsi, user_id, client_name, fee, revisi_kuota FROM kategori WHERE id = ?";
-        Kategori kategori = null;
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, id);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    kategori = withProjectFields(new Kategori(
-                            rs.getInt("id"),
-                            rs.getString("nama_kategori"),
-                            rs.getString("deskripsi"),
-                            rs.getInt("user_id")
-                    ), rs);
-                }
-            }
-        }
-        return kategori;
-    }
-
-    @Override
-    public List<Kategori> getAllKategori() throws SQLException {
-        String sql = "SELECT id, nama_kategori, deskripsi, user_id, client_name, fee, revisi_kuota FROM kategori";
-        List<Kategori> daftarKategori = new ArrayList<>();
-        try (Connection conn = DatabaseUtil.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            while (rs.next()) {
-                daftarKategori.add(withProjectFields(new Kategori(
-                        rs.getInt("id"),
-                        rs.getString("nama_kategori"),
-                        rs.getString("deskripsi"),
-                        rs.getInt("user_id")
-                ), rs));
-            }
-        }
-        return daftarKategori;
-    }
-
-    @Override
     public boolean updateKategori(Kategori kategori) throws SQLException {
         String sql = "UPDATE kategori SET nama_kategori = ?, deskripsi = ?, client_name = ?, fee = ?, revisi_kuota = ? WHERE id = ? AND user_id = ?";
         try (Connection conn = DatabaseUtil.getConnection();
@@ -115,22 +74,6 @@ public class KategoriDAOManager implements KategoriDao {
             setNullableInt(pstmt, 5, kategori.getRevisiKuota());
             pstmt.setInt(6, kategori.getId());
             pstmt.setInt(7, kategori.getUserId());
-            return pstmt.executeUpdate() > 0;
-        }
-    }
-
-    @Override
-    public boolean deleteKategori(Integer id) throws SQLException {
-        int userId = SessionHelper.getUserId();
-        if (userId == -1) {
-            AppLog.warn("Hapus proyek ditolak: tidak ada pengguna yang login");
-            return false;
-        }
-        String sql = "DELETE FROM kategori WHERE id = ? AND user_id = ?";
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, id);
-            pstmt.setInt(2, userId);
             return pstmt.executeUpdate() > 0;
         }
     }
@@ -186,25 +129,4 @@ public class KategoriDAOManager implements KategoriDao {
         return daftarKategoriHasil;
     }
 
-    @Override
-    public Kategori getKategoriByIdAndUserIdWithTasks(int kategoriId, int userId) throws SQLException {
-        String sql = "SELECT id, nama_kategori, deskripsi, user_id, client_name, fee, revisi_kuota FROM kategori WHERE id = ? AND user_id = ?";
-        Kategori kategori = null;
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, kategoriId);
-            stmt.setInt(2, userId);
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                String nama = rs.getString("nama_kategori");
-                String desc = rs.getString("deskripsi");
-                kategori = withProjectFields(new Kategori(kategoriId, nama, desc, userId), rs);
-                List<Task> tugasUntukKategoriIni = this.taskDao.getTasksByKategoriIdAndUserId(kategoriId, userId);
-                if (tugasUntukKategoriIni != null) {
-                    kategori.setDaftarTugas(tugasUntukKategoriIni);
-                }
-            }
-        }
-        return kategori;
-    }
 }
