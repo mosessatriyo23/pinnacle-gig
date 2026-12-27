@@ -67,6 +67,13 @@ public class ToDoListController implements Initializable {
     @FXML private TextField searchbox;
     @FXML private ImageView btnSearch;
 
+    // Tata letak: kartu Proyek dan Prioritas pindah ke bawah bila jendela sempit
+    @FXML private Region pageScroll;
+    @FXML private VBox kolomSamping, ctrKategori, ctrPrioritas;
+    @FXML private HBox barisBawah;
+    /** Lebar isi halaman yang cukup untuk tiga kolom tanpa memotong judul tugas. */
+    private static final double THREE_COLUMN_WIDTH = 1040;
+
     // KPI freelancer
     @FXML private Label lblKpiJam, lblKpiJamSub, lblKpiFee, lblKpiFeeSub;
     @FXML private Label lblKpiDeadline, lblKpiDeadlineSub, lblKpiTelat, lblKpiTelatSub;
@@ -93,6 +100,8 @@ public class ToDoListController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
         startClock();
+        pageScroll.widthProperty().addListener((o, was, width) -> aturKolom(width.doubleValue() >= THREE_COLUMN_WIDTH));
+        aturKolom(false);
         this.currentUserId = SessionHelper.getUserId();
 
         if (this.currentUserId != -1) {
@@ -112,6 +121,18 @@ public class ToDoListController implements Initializable {
             updateCalendar();
         } else {
             AppLog.warn("Komponen kalender tidak ditemukan di todolist.fxml");
+        }
+    }
+
+    /** Tiga kolom di layar lebar; di layar sempit kartu Proyek dan Prioritas pindah ke baris di bawahnya. */
+    private void aturKolom(boolean tigaKolom) {
+        if (kolomSamping.isManaged() == tigaKolom) return;
+        Pane asal = tigaKolom ? barisBawah : kolomSamping, tujuan = tigaKolom ? kolomSamping : barisBawah;
+        asal.getChildren().clear();
+        tujuan.getChildren().setAll(ctrKategori, ctrPrioritas);
+        for (Pane pane : List.of(asal, tujuan)) {
+            pane.setVisible(pane == tujuan);
+            pane.setManaged(pane == tujuan);
         }
     }
 

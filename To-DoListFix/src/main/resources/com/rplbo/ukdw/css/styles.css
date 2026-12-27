@@ -52,13 +52,13 @@
 
 .sidebar {
     -fx-background-color: linear-gradient(to bottom, -c-sidebar-top, -c-sidebar-bottom);
-    -fx-padding: 22 14 18 14;
-    -fx-spacing: 4;
+    -fx-padding: 20 14 14 14;
+    -fx-spacing: 3;
     -fx-pref-width: 224;
     -fx-min-width: 224;
 }
 
-.brand { -fx-spacing: 10; -fx-padding: 0 6 22 6; -fx-alignment: center-left; }
+.brand { -fx-spacing: 10; -fx-padding: 0 6 14 6; -fx-alignment: center-left; }
 .brand-logo {
     -fx-background-color: linear-gradient(to bottom right, #F472B6, #F59E0B);
     -fx-background-radius: 11;
@@ -72,7 +72,7 @@
     -fx-text-fill: #A9A4E8;
     -fx-font-size: 10.5px;
     -fx-font-weight: bold;
-    -fx-padding: 12 10 6 10;
+    -fx-padding: 8 10 6 10;
 }
 
 .nav-item {
@@ -81,7 +81,7 @@
     -fx-background-radius: 10;
     -fx-alignment: center-left;
     -fx-cursor: hand;
-    -fx-min-height: 42;
+    -fx-min-height: 40;
 }
 .nav-item:hover { -fx-background-color: rgba(255,255,255,0.10); }
 .nav-item:pressed { -fx-background-color: rgba(255,255,255,0.16); }
@@ -143,6 +143,9 @@
 .clock-icon { -fx-fill: transparent; -fx-stroke: -c-primary; -fx-stroke-width: 2; -fx-stroke-line-cap: round; }
 
 .page-content { -fx-padding: 4 28 24 28; -fx-spacing: 18; }
+/* Halaman yang boleh digulir; topbar dan sidebar tetap di tempat */
+.page-scroll, .page-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.page-scroll { -fx-padding: 0; -fx-background-insets: 0; }
 
 /* =====================================================================
    Search

@@ -8,6 +8,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -57,7 +58,10 @@ final class ShellChrome {
         if (node instanceof ButtonBase b && (b.getText() == null || b.getText().isBlank()) && b.getAccessibleText() == null) {
             b.setAccessibleText(nameOf(b));
         }
-        if (node instanceof Parent p) {
+        if (node instanceof ScrollPane scroll) {
+            // Isi ScrollPane baru menjadi anaknya setelah tampilan dibuat, jadi telusuri langsung.
+            if (scroll.getContent() != null) makeKeyboardReachable(scroll.getContent());
+        } else if (node instanceof Parent p) {
             for (Node child : p.getChildrenUnmodifiable()) makeKeyboardReachable(child);
         }
     }
