@@ -174,7 +174,7 @@ class AgentLanguageTest {
 
     @Test
     void oldLogEntriesStayReadableAndTheirFilesCanStillBeOpened() throws Exception {
-        Path file = Files.writeString(tmp.resolve("2027-01-04T0900-penawaran-kopi-senja.html"), "<html></html>");
+        Path file = Files.writeString(Files.createDirectories(tmp.resolve("out")).resolve("2027-01-04T0900-penawaran-kopi-senja.html"), "<html></html>");
         String[][] rows = {
                 {"create_project", "WRITE", "Proyek baru \"Branding\" untuk Kopi Senja, fee Rp2.000.000", "Proyek dibuat (id 5)"},
                 {"create_task", "WRITE", "Task \"Sketsa logo\" di Branding, deadline 2027-01-12, 6 jam", "Task dibuat (id 7)"},

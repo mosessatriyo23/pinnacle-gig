@@ -90,17 +90,6 @@ public class TaskDAOManager implements TaskDao {
     }
 
     @Override
-    public boolean deleteTask(int taskId) throws SQLException {
-        String sql = "DELETE FROM task WHERE id = ?";
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, taskId);
-            int affectedRows = pstmt.executeUpdate();
-            return affectedRows > 0;
-        }
-    }
-
-    @Override
     public boolean deleteTask(int taskId, int userId) throws SQLException {
         String sql = "DELETE FROM task WHERE id = ? AND idUser = ?";
         try (Connection conn = DatabaseUtil.getConnection();
@@ -137,22 +126,6 @@ public class TaskDAOManager implements TaskDao {
     @Override
     public List<Task> getTaskByUser(int idUser) throws SQLException {
         return getAllTasksByUserId(idUser);
-    }
-
-    @Override
-    public List<Task> getAllTasks() throws SQLException {
-        List<Task> tasks = new ArrayList<>();
-        String sql = "SELECT t.id, t.judul, t.deskripsi, t.kategori_id, k.nama_kategori AS namaKategoriDisplay, " +
-                "t.prioritas, t.idUser, t.deadline, t.progress, t.estimasi_jam " +
-                "FROM task t LEFT JOIN kategori k ON t.kategori_id = k.id";
-        try (Connection conn = DatabaseUtil.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            while (rs.next()) {
-                tasks.add(mapResultSetToTask(rs));
-            }
-        }
-        return tasks;
     }
 
     @Override

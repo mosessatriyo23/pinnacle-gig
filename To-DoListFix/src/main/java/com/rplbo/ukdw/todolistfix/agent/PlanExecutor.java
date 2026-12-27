@@ -40,6 +40,9 @@ public final class PlanExecutor {
         this.toolLookup = name -> registry.get(name).orElse(null);
     }
 
+    /** Folder tempat dokumen untuk klien disimpan. */
+    public Path outputDir() { return outputDir; }
+
     /**
      * Validasi ulang aksi yang disetujui, berurutan, dan perbarui ringkasannya.
      * Bisa dipanggil UI setiap kali pengguna mengedit atau mencentang aksi.

@@ -35,6 +35,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -256,7 +257,7 @@ public class ActivityLogController {
         Path file = outputFile(e);
         if (file != null) {
             Button open = iconButton(AgentUi.ICON_FILE, "Buka file", false);
-            open.setOnAction(ev -> openFile(file));
+            open.setOnAction(ev -> openFile(e));
             row.getChildren().add(open);
         }
         if (e.undoable()) {
@@ -283,20 +284,33 @@ public class ActivityLogController {
         return b;
     }
 
-    /** File penawaran / draf email yang dibuat aksi EXTERNAL, bila masih ada. */
+    /**
+     * File penawaran atau draf email yang dibuat aksi EXTERNAL, bila masih ada. Alamatnya berasal dari teks di
+     * database, jadi hanya dokumen yang benar-benar berada di folder output aplikasi yang diterima.
+     */
     static Path outputFile(Entry e) {
         if (e.risk() != RiskLevel.EXTERNAL || !"EXECUTED".equals(e.status()) || e.result() == null) return null;
         int idx = e.result().indexOf(": ");
         if (idx < 0) return null;
         try {
-            Path p = Path.of(e.result().substring(idx + 2).trim());
-            return Files.isRegularFile(p) ? p : null;
+            // toRealPath menguraikan ".." dan symlink sebelum foldernya dibandingkan.
+            Path file = Path.of(e.result().substring(idx + 2).trim()).toRealPath();
+            String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+            boolean document = name.endsWith(".html") || name.endsWith(".txt");
+            boolean ours = file.startsWith(AgentSession.executor().outputDir().toRealPath());
+            return document && ours && Files.isRegularFile(file) ? file : null;
         } catch (Exception ex) {
             return null;
         }
     }
 
-    private static void openFile(Path file) {
+    private void openFile(Entry e) {
+        Path file = outputFile(e); // diperiksa lagi: file bisa berubah sejak layar dibuka
+        if (file == null) {
+            DialogUtil.showWarning("File tidak ditemukan", "File ini sudah dipindahkan, diganti, atau dihapus.");
+            reload();
+            return;
+        }
         if (!Desktop.isDesktopSupported()) {
             DialogUtil.showWarning("File tidak bisa dibuka dari sini", "Buka lewat File Explorer: " + file);
             return;

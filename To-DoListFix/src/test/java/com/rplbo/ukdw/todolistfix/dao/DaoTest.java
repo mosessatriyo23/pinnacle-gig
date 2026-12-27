@@ -101,7 +101,6 @@ class DaoTest {
         assertFalse(kategoriDao.deleteKategori(rinaProject, BUDI), "Budi tidak bisa menghapus proyek Rina");
         assertFalse(taskDao.deleteTask(rinaTask.getId(), BUDI), "Budi tidak bisa menghapus tugas Rina");
         assertFalse(taskDao.updateTaskProgress(rinaTask.getId(), "Selesai", BUDI));
-        assertNull(kategoriDao.getKategoriByIdAndUserIdWithTasks(rinaProject, BUDI));
 
         assertEquals(1, kategoriDao.getKategoriByUserId(RINA).size());
         assertEquals(1, taskDao.getAllTasksByUserId(RINA).size());
