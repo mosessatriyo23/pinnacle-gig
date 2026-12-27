@@ -19,12 +19,14 @@ import java.util.function.Function;
  * - Sebelum apa pun dijalankan, semua aksi yang disetujui divalidasi ulang (input bisa sudah diedit di
  *   Review Plan, dan aksi yang dirujuk bisa saja ditolak). Ada masalah => tidak ada yang dijalankan.
  * - Semua aksi WRITE dijalankan dalam SATU transaksi SQLite: satu gagal, semuanya dibatalkan.
+ * - Log aksi WRITE (termasuk data undo) ditulis di transaksi yang sama. Log gagal => perubahan ikut dibatalkan,
+ *   jadi tidak pernah ada perubahan tanpa jejak dan tanpa Undo.
  * - Aksi EXTERNAL dijalankan setelah transaksi berhasil, dan hanya bila PIN sudah diverifikasi.
- * - Setiap aksi dicatat di agent_log, termasuk data untuk undo.
  */
 public final class PlanExecutor {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String NOT_LOGGED = "\n(Aksi ini tidak tercatat di log aktivitas.)";
 
     private final AgentOrchestrator.ConnectionProvider db;
     private final Path outputDir;
@@ -93,14 +95,16 @@ public final class PlanExecutor {
                         ToolContext ctx = new ToolContext(userId, conn, outputDir);
                         a.setResult(a.tool().execute(ctx, a.input()));
                         a.setUndoData(ctx.undoData());
+                        a.setStatus(PendingAction.Status.EXECUTED);
                     }
+                    current = null;
+                    logWrites(conn, runId, userId, writes);
                     conn.commit();
-                    writes.forEach(a -> a.setStatus(PendingAction.Status.EXECUTED));
                 } catch (Exception e) {
                     conn.rollback();
                     allOk = false;
-                    String reason = "Dibatalkan karena aksi #" + (current != null ? current.seq() : "?")
-                            + " gagal: " + e.getMessage();
+                    String reason = current == null ? e.getMessage()
+                            : "Dibatalkan karena aksi #" + current.seq() + " gagal: " + e.getMessage();
                     for (PendingAction a : writes) {
                         a.setStatus(PendingAction.Status.FAILED);
                         a.setResult(a == current ? e.getMessage() : reason);
@@ -129,13 +133,29 @@ public final class PlanExecutor {
                 }
             }
 
-            // 3. Audit log untuk semua aksi, termasuk yang ditolak
+            // 3. Log untuk sisanya: aksi EXTERNAL, yang ditolak, dan yang gagal. Perubahan data sudah tersimpan
+            //    bersama log-nya, jadi kegagalan di sini tidak boleh membuat rencana terlihat gagal.
             for (PendingAction a : actions) {
                 if (a.status() == PendingAction.Status.PROPOSED) a.reject();
-                log(conn, runId, userId, a);
+                if (a.risk() == RiskLevel.WRITE && a.status() == PendingAction.Status.EXECUTED) continue;
+                try {
+                    log(conn, runId, userId, a);
+                } catch (SQLException e) {
+                    if (a.status() == PendingAction.Status.EXECUTED) {
+                        a.setResult(a.result() + NOT_LOGGED);
+                    }
+                }
             }
         }
         return allOk;
+    }
+
+    private static void logWrites(Connection conn, String runId, int userId, List<PendingAction> writes) {
+        try {
+            for (PendingAction a : writes) log(conn, runId, userId, a);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Log aktivitas tidak bisa ditulis, jadi tidak ada perubahan yang disimpan.", e);
+        }
     }
 
     /**
