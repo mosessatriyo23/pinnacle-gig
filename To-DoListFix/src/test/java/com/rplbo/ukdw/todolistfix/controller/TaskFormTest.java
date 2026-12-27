@@ -66,6 +66,15 @@ class TaskFormTest {
     }
 
     @Test
+    void deadlinesLastUntilTheEndOfTheChosenDay() throws Exception {
+        Task fresh = new Task(), moved = saved(DATE.minusDays(3).atStartOfDay(), 7);
+        for (Task task : new Task[]{fresh, moved}) {
+            new TaskForm("Logo", "", DATE, PROJECT, true, "", false).applyTo(task);
+            assertEquals(DATE.atTime(23, 59), task.getDeadline());
+        }
+    }
+
+    @Test
     void savedTimeSurvivesWhenTheDateIsUnchanged() throws Exception {
         LocalDateTime afternoon = DATE.atTime(15, 30);
         Task task = saved(afternoon, 7);

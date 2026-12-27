@@ -27,7 +27,7 @@ import javafx.stage.Stage;
  *   <li>tombol minimize di topbar layar aplikasi (jendelanya tanpa bingkai Windows).</li>
  * </ul>
  */
-final class ShellChrome {
+public final class ShellChrome {
 
     private static final String DONE = "pinnacle.chrome";
     private static final String MINIMIZE_ICON = "M5 12h14";
@@ -41,12 +41,20 @@ final class ShellChrome {
         if (root.getStyleClass().contains("app-shell")) addMinimizeButton(root, stage);
     }
 
+    /** Untuk baris atau sel yang dibuat lewat kode: bisa diklik, dijangkau dengan Tab, dan punya nama untuk pembaca layar. */
+    public static void makeClickable(Node node, String name, Runnable action) {
+        node.setOnMouseClicked(e -> action.run());
+        node.setAccessibleText(name);
+        makeKeyboardReachable(node);
+    }
+
     private static void makeKeyboardReachable(Node node) {
-        if (!(node instanceof Control) && node.getOnMouseClicked() != null) {
+        // Yang sudah ditandai dilewati supaya Enter tidak menjalankannya dua kali.
+        if (!(node instanceof Control) && node.getOnMouseClicked() != null && !node.getStyleClass().contains("kbd-target")) {
             node.setFocusTraversable(true);
             node.setAccessibleRole(AccessibleRole.BUTTON);
             if (node.getAccessibleText() == null) node.setAccessibleText(nameOf(node));
-            if (!node.getStyleClass().contains("kbd-target")) node.getStyleClass().add("kbd-target");
+            node.getStyleClass().add("kbd-target");
             node.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
                 if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.SPACE) {
                     e.consume();

@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.ShellChrome;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
@@ -9,6 +10,7 @@ import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 
@@ -22,15 +24,18 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
 import javafx.event.ActionEvent;
 import javafx.application.Platform;
@@ -48,11 +53,9 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
-import java.util.stream.Collectors;
 
 public class ToDoListController implements Initializable {
 
@@ -64,6 +67,8 @@ public class ToDoListController implements Initializable {
     @FXML private VBox vboxDaftarSemuaTugas;
     @FXML private VBox vboxRingkasanPrioritas;
     @FXML private Label lblSemuaTugas;
+    @FXML private Label lblKeteranganTugas;
+    @FXML private HBox kepalaDaftar;
     @FXML private Label lblname;
     @FXML private TextField searchbox;
     @FXML private ImageView btnSearch;
@@ -84,6 +89,13 @@ public class ToDoListController implements Initializable {
     static final double WEEKLY_LIMIT_HOURS = 40;
     private static final String NOT_DONE = "(progress IS NULL OR progress != 'Selesai')";
 
+    /** Tugas yang belum selesai, deadline terdekat dulu. */
+    private List<Task> tugasAktif = List.of();
+    private boolean gagalMemuat;
+    private boolean adaProyek;
+    /** Tanggal yang diklik di kalender; null berarti daftar menampilkan deadline terdekat. */
+    private LocalDate tanggalDipilih;
+
     private static final String LOAD_FAILED = "Gagal dimuat. Buka ulang halaman ini untuk mencoba lagi.";
 
     private int currentUserId;
@@ -102,6 +114,7 @@ public class ToDoListController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
+        currentYearMonth = YearMonth.now();
         startClock();
         pageScroll.widthProperty().addListener((o, was, width) -> aturKolom(width.doubleValue() >= THREE_COLUMN_WIDTH));
         aturKolom(false);
@@ -119,12 +132,6 @@ public class ToDoListController implements Initializable {
             if (lblSemuaTugas != null) lblSemuaTugas.setText("Semua tugas (0)");
         }
 
-        currentYearMonth = YearMonth.now();
-        if (calenderGrid != null && lblMnthYrCal != null) {
-            updateCalendar();
-        } else {
-            AppLog.warn("Komponen kalender tidak ditemukan di todolist.fxml");
-        }
     }
 
     /** Tiga kolom di layar lebar; di layar sempit kartu Proyek dan Prioritas pindah ke baris di bawahnya. */
@@ -140,97 +147,93 @@ public class ToDoListController implements Initializable {
     }
 
     public void refreshAllSummariesAndCalendar() {
-        if (this.currentUserId != -1) {
-            tampilkanDaftarTugas();
-            loadFreelancerStats();
-            loadRingkasanPrioritas();
-            loadRingkasanKategori();
-            if (calenderGrid != null && lblMnthYrCal != null) {
-                if(currentYearMonth == null) currentYearMonth = YearMonth.now();
-                updateCalendar();
-            }
-        }
-    }
-
-    private void tampilkanDaftarTugas() {
-        if (vboxDaftarSemuaTugas == null || lblSemuaTugas == null) return;
-        vboxDaftarSemuaTugas.getChildren().clear();
-
-        if (this.currentUserId == -1) {
-            lblSemuaTugas.setText("Semua tugas (0)");
-            tampilkanPesanLogin(vboxDaftarSemuaTugas, "Login untuk melihat tugas.");
-            return;
-        }
+        if (this.currentUserId == -1) return;
         try {
-            List<Task> semuaTugasAktifPengguna = taskDao.getTaskByUser(this.currentUserId);
-            if (semuaTugasAktifPengguna == null) semuaTugasAktifPengguna = Collections.emptyList();
-
-            lblSemuaTugas.setText("Semua tugas (" + semuaTugasAktifPengguna.size() + ")");
-
-            List<Task> tugasUntukDitampilkanDiHome = semuaTugasAktifPengguna.stream()
-                    .limit(7)
-                    .collect(Collectors.toList());
-
-            if (tugasUntukDitampilkanDiHome.isEmpty()) {
-                vboxDaftarSemuaTugas.getChildren().add(emptyLabel("Tidak ada tugas aktif."));
-                vboxDaftarSemuaTugas.setOpacity(0.5);
-                vboxDaftarSemuaTugas.setAlignment(Pos.CENTER);
-            } else {
-                int nomor = 1;
-                for (Task tugas : tugasUntukDitampilkanDiHome) {
-                    vboxDaftarSemuaTugas.getChildren().add(buatBarisTugas(tugas, nomor++));
-                }
-            }
+            tugasAktif = taskDao.getTaskByUser(this.currentUserId);
+            gagalMemuat = false;
         } catch (SQLException e) {
             AppLog.error("Gagal memuat daftar tugas", e);
-            lblSemuaTugas.setText("Semua tugas");
-            vboxDaftarSemuaTugas.getChildren().setAll(emptyLabel(LOAD_FAILED));
+            tugasAktif = List.of();
+            gagalMemuat = true;
         }
+        loadRingkasanKategori();
+        tampilkanDaftarTugas();
+        loadFreelancerStats();
+        loadRingkasanPrioritas();
+        updateCalendar();
+    }
 
+    /** Deadline terdekat, atau semua tugas pada tanggal yang dipilih di kalender. */
+    private void tampilkanDaftarTugas() {
+        List<Task> tampil = tanggalDipilih == null ? tugasAktif.stream().limit(7).toList()
+                : tugasAktif.stream().filter(t -> t.getDeadline() != null && t.getDeadline().toLocalDate().equals(tanggalDipilih)).toList();
+        lblSemuaTugas.setText(tanggalDipilih == null ? "Semua tugas (" + tugasAktif.size() + ")"
+                : DateText.date(tanggalDipilih) + " (" + tampil.size() + ")");
+        lblKeteranganTugas.setText(tanggalDipilih == null ? "Deadline terdekat" : "Deadline pada tanggal ini");
+        isiDaftar(vboxDaftarSemuaTugas, tampil, true, tanggalDipilih != null ? "Tidak ada deadline pada tanggal ini."
+                : "Tidak ada tugas aktif. Klik tombol + di atas untuk menambah tugas.");
+        kepalaDaftar.setVisible(!tampil.isEmpty());
+        kepalaDaftar.setManaged(!tampil.isEmpty());
+
+        if (tanggalDipilih != null) {
+            Hyperlink kembali = new Hyperlink("Kembali ke deadline terdekat");
+            kembali.getStyleClass().add("link");
+            kembali.setOnAction(e -> pilihTanggal(null));
+            vboxDaftarSemuaTugas.getChildren().add(kembali);
+        } else if (tugasAktif.isEmpty() && !adaProyek && !gagalMemuat) {
+            vboxDaftarSemuaTugas.setAlignment(Pos.TOP_CENTER);
+            vboxDaftarSemuaTugas.getChildren().setAll(langkahPertama());
+        }
     }
 
     private void loadRingkasanPrioritas() {
-        if (vboxRingkasanPrioritas == null) {
-            AppLog.warn("Ringkasan prioritas tidak ditemukan di todolist.fxml");
-            return;
-        }
-        vboxRingkasanPrioritas.getChildren().clear();
+        isiDaftar(vboxRingkasanPrioritas, tugasAktif.stream().filter(Task::isPrioritas).limit(3).toList(), false,
+                "Tidak ada tugas prioritas aktif.");
+    }
 
-        if (this.currentUserId == -1) {
-            tampilkanPesanLogin(vboxRingkasanPrioritas, "Login untuk lihat prioritas.");
-            return;
-        }
-        try {
-            List<Task> semuaTugasUser = taskDao.getTaskByUser(this.currentUserId);
-            if (semuaTugasUser == null) {
-                semuaTugasUser = Collections.emptyList();
-            }
+    private void isiDaftar(VBox daftar, List<Task> tugas, boolean bernomor, String pesanKosong) {
+        daftar.getChildren().clear();
+        daftar.setAlignment(tugas.isEmpty() ? Pos.CENTER : Pos.TOP_LEFT);
+        if (tugas.isEmpty()) daftar.getChildren().add(emptyLabel(gagalMemuat ? LOAD_FAILED : pesanKosong));
+        int nomor = 1;
+        for (Task t : tugas) daftar.getChildren().add(buatBarisTugas(t, bernomor ? nomor++ : 0));
+    }
 
-            List<Task> summaryTasks = semuaTugasUser.stream()
-                    .filter(task -> task != null && task.isPrioritas())
-                    .limit(3)
-                    .collect(Collectors.toList());
+    /** Akun yang masih kosong: dua cara memulai, bukan daftar kosong. */
+    private VBox langkahPertama() {
+        Label judul = new Label("Mulai dari sini");
+        judul.getStyleClass().add("card-title");
+        VBox isi = new VBox(8, judul,
+                langkah("Tempel brief klien", "btn-primary", "Agen AI menyusun proyek, tugas, dan penawaran dari chat klien.", ShellSupport::agent),
+                langkah("Tambah proyek", "btn-ghost", "Atau buat proyeknya sendiri, lalu isi tugas-tugasnya.", this::tambahProyek));
+        isi.setAlignment(Pos.CENTER);
+        return isi;
+    }
 
+    private static VBox langkah(String teks, String gaya, String keterangan, Runnable aksi) {
+        Button tombol = new Button(teks);
+        tombol.setMnemonicParsing(false);
+        tombol.getStyleClass().add(gaya);
+        tombol.setOnAction(e -> aksi.run());
+        Label ket = new Label(keterangan);
+        ket.setWrapText(true);
+        ket.setMinHeight(Region.USE_PREF_SIZE);
+        ket.setTextAlignment(TextAlignment.CENTER);
+        ket.getStyleClass().add("card-caption");
+        VBox langkah = new VBox(4, tombol, ket);
+        langkah.setAlignment(Pos.CENTER);
+        return langkah;
+    }
 
-            if (summaryTasks.isEmpty()) {
-                Label placeholder = emptyLabel("Tidak ada tugas prioritas aktif.");
-                placeholder.setPadding(new Insets(5));
-                placeholder.setOpacity(0.5);
-                vboxRingkasanPrioritas.setAlignment(Pos.CENTER);
-                vboxRingkasanPrioritas.getChildren().add(placeholder);
-            } else {
-                int nomor = 1;
-                for (Task task : summaryTasks) {
-                    HBox barisTugasNode = buatBarisTugas(task, nomor++);
-                    if (barisTugasNode != null) {
-                        vboxRingkasanPrioritas.getChildren().add(barisTugasNode);
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            AppLog.error("Gagal memuat tugas prioritas", e);
-            vboxRingkasanPrioritas.getChildren().setAll(emptyLabel(LOAD_FAILED));
-        }
+    /** @param tanggal null untuk kembali ke deadline terdekat. */
+    private void pilihTanggal(LocalDate tanggal) {
+        tanggalDipilih = tanggal;
+        Node fokus = calenderGrid.getScene() == null ? null : calenderGrid.getScene().getFocusOwner();
+        boolean dariKalender = fokus != null && fokus.getParent() == calenderGrid;
+        tampilkanDaftarTugas();
+        updateCalendar(); // sel dibuat ulang, jadi fokus keyboard dikembalikan ke tanggal yang sama
+        Node sel = calenderGrid.lookup(".selected");
+        if (dariKalender && sel != null) sel.requestFocus();
     }
 
     private void updateCalendar() {
@@ -241,19 +244,6 @@ public class ToDoListController implements Initializable {
 
         String monthName = currentYearMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.getDefault());
         lblMnthYrCal.setText(monthName + " " + currentYearMonth.getYear());
-
-        List<Task> allUserTasks;
-        if (this.currentUserId != -1) {
-            try {
-                allUserTasks = taskDao.getTaskByUser(this.currentUserId);
-                if (allUserTasks == null) allUserTasks = Collections.emptyList();
-            } catch (SQLException e) {
-                AppLog.error("Gagal memuat tugas untuk kalender", e);
-                allUserTasks = Collections.emptyList();
-            }
-        } else {
-            allUserTasks = Collections.emptyList();
-        }
 
         LocalDate firstDayOfMonth = currentYearMonth.atDay(1);
         int daysInMonth = currentYearMonth.lengthOfMonth();
@@ -276,19 +266,19 @@ public class ToDoListController implements Initializable {
             eventBox.setMinHeight(6);
 
             LocalDate currentDateOfCell = currentYearMonth.atDay(day);
-            boolean adaTugasHariIni = false;
+            int jumlahTugas = 0;
             boolean adaTugasPrioritasHariIni = false;
 
-            for (Task task : allUserTasks) {
+            for (Task task : tugasAktif) {
                 if (task.getDeadline() != null && task.getDeadline().toLocalDate().equals(currentDateOfCell)) {
-                    adaTugasHariIni = true;
+                    jumlahTugas++;
                     if (task.isPrioritas()) {
                         adaTugasPrioritasHariIni = true;
                     }
                 }
             }
 
-            if (adaTugasHariIni) {
+            if (jumlahTugas > 0) {
                 Circle circleBiru = new Circle(2.5, Color.DODGERBLUE);
                 eventBox.getChildren().add(circleBiru);
                 dayCell.getStyleClass().add("has-task");
@@ -301,7 +291,18 @@ public class ToDoListController implements Initializable {
                 dayCell.getStyleClass().add("today");
             }
 
+            if (currentDateOfCell.equals(tanggalDipilih)) {
+                dayCell.getStyleClass().add("selected");
+            }
+
             dayCell.getChildren().addAll(lblTgl, eventBox);
+            Runnable pilih = () -> pilihTanggal(currentDateOfCell);
+            if (jumlahTugas > 0) {
+                ShellChrome.makeClickable(dayCell, DateText.date(currentDateOfCell) + ", " + jumlahTugas + " tugas", pilih);
+            } else {
+                // Tanggal kosong tidak ikut urutan Tab, supaya tidak perlu melewati 30 sel.
+                dayCell.addEventHandler(MouseEvent.MOUSE_CLICKED, e -> pilih.run());
+            }
             calenderGrid.add(dayCell, column, row);
             column++;
             if (column == 7) {
@@ -311,16 +312,45 @@ public class ToDoListController implements Initializable {
         }
     }
   
+    /** @param nomor 0 untuk baris tanpa nomor dan bintang, misalnya di kartu Prioritas yang semuanya prioritas. */
     private HBox buatBarisTugas(Task tugas, int nomor) {
         HBox hboxBaris = new HBox(8);
         hboxBaris.setAlignment(Pos.CENTER_LEFT);
         hboxBaris.getStyleClass().add("list-row");
         if (tugas.isPrioritas()) hboxBaris.getStyleClass().add("priority");
+        if (nomor > 0) {
+            Label lblNo = new Label(nomor + ".");
+            lblNo.setMinWidth(20);
+            lblNo.getStyleClass().add("list-row-no");
+            hboxBaris.getChildren().addAll(lblNo, tandaPrioritas(tugas));
+        }
 
-        Label lblNo = new Label(nomor + ".");
-        lblNo.setMinWidth(20);
-        lblNo.getStyleClass().add("list-row-no");
+        Label lblJudul = new Label(tugas.getJudul());
+        lblJudul.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(lblJudul, Priority.ALWAYS);
+        lblJudul.getStyleClass().add("list-row-title");
+        hboxBaris.getChildren().add(lblJudul);
 
+        String keterangan = tugas.getJudul();
+        if (tugas.getDeadline() != null) {
+            LocalDate tanggal = tugas.getDeadline().toLocalDate(), hariIni = LocalDate.now();
+            Label lblDeadline = new Label(DateText.near(tanggal, hariIni));
+            lblDeadline.setMinWidth(Region.USE_PREF_SIZE);
+            lblDeadline.getStyleClass().add("list-row-due");
+            if (tanggal.isBefore(hariIni)) lblDeadline.getStyleClass().add("late");
+            else if (tanggal.equals(hariIni)) lblDeadline.getStyleClass().add("today");
+            hboxBaris.getChildren().add(lblDeadline);
+            keterangan += ", deadline " + DateText.deadline(tugas.getDeadline());
+        }
+        Tooltip.install(hboxBaris, new Tooltip(keterangan));
+        ShellChrome.makeClickable(hboxBaris, "Edit tugas " + keterangan, () -> {
+            EditTugasController.open(tugas, currentUserId, hboxBaris.getScene().getWindow());
+            refreshAllSummariesAndCalendar();
+        });
+        return hboxBaris;
+    }
+
+    private Node tandaPrioritas(Task tugas) {
         Node priorityNode;
         if (tugas.isPrioritas()) {
             ImageView prioritasIcon = new ImageView();
@@ -343,15 +373,7 @@ public class ToDoListController implements Initializable {
             priorityNode = placeholder;
         }
 
-        Label lblJudul = new Label(tugas.getJudul());
-        lblJudul.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(lblJudul, Priority.ALWAYS);
-        lblJudul.setEllipsisString("...");
-        lblJudul.setWrapText(false);
-        lblJudul.getStyleClass().add("list-row-title");
-
-        hboxBaris.getChildren().addAll(lblNo, priorityNode, lblJudul);
-        return hboxBaris;
+        return priorityNode;
     }
 
     @FXML public void onSearchBox(ActionEvent actionEvent) { performSearchAndNavigate(); }
@@ -384,26 +406,19 @@ public class ToDoListController implements Initializable {
     }
 
     private void loadRingkasanKategori() {
-        if (vboxRingkasanKategori == null) return;
         vboxRingkasanKategori.getChildren().clear();
-        if (this.currentUserId == -1) {
-            tampilkanPesanLogin(vboxRingkasanKategori, "Login untuk lihat proyek.");
-            return;
-        }
         try {
             List<Kategori> daftarKategori = kategoriDao.getKategoriByUserId(this.currentUserId);
-            if (daftarKategori != null && !daftarKategori.isEmpty()) {
-                int nomor = 1;
-                for (Kategori kategori : daftarKategori) {
-                    vboxRingkasanKategori.getChildren().add(buatBarisKategori(kategori, nomor++));
-                }
-            } else {
-                vboxRingkasanKategori.getChildren().add(emptyLabel("Tidak ada proyek."));
-                vboxRingkasanKategori.setOpacity(0.5);
-                vboxRingkasanKategori.setAlignment(Pos.CENTER);
+            adaProyek = !daftarKategori.isEmpty();
+            vboxRingkasanKategori.setAlignment(adaProyek ? Pos.TOP_LEFT : Pos.CENTER);
+            if (!adaProyek) vboxRingkasanKategori.getChildren().add(emptyLabel("Belum ada proyek."));
+            int nomor = 1;
+            for (Kategori kategori : daftarKategori) {
+                vboxRingkasanKategori.getChildren().add(buatBarisKategori(kategori, nomor++));
             }
         } catch (SQLException e) {
             AppLog.error("Gagal memuat ringkasan proyek", e);
+            adaProyek = true; // belum tentu akun kosong
             vboxRingkasanKategori.getChildren().setAll(emptyLabel(LOAD_FAILED));
         }
     }
@@ -585,6 +600,7 @@ public class ToDoListController implements Initializable {
             ToDoListApplication.navigateToViewAndPassQuery("semuatugas.fxml", "Semua Tugas", true, "", SemuaTugasController.class);
         } catch (IOException e) { AppLog.error("Gagal membuka Semua Tugas", e); DialogUtil.showFailure("Halaman tidak bisa dibuka"); }
     }
+    @FXML private void handleLihatSemua(ActionEvent event) { handleSemuaTugasClick(null); }
     @FXML private void handleKategoriClick(MouseEvent event) { loadScene("kategori.fxml"); }
     @FXML private void handlePrioritasClick(MouseEvent event) { loadScene("prioritas.fxml"); }
     @FXML private void handleLogoutClick(MouseEvent event) {
@@ -597,7 +613,9 @@ public class ToDoListController implements Initializable {
         }
     }
     @FXML private void handleTambahTugasClick(ActionEvent event) { loadScene("tambahtugas.fxml"); }
-    @FXML private void handleTambahKategoriClick(ActionEvent event) {
+    @FXML private void handleTambahKategoriClick(ActionEvent event) { tambahProyek(); }
+
+    private void tambahProyek() {
         // Buka form proyek sebagai dialog (bukan ganti scene), lalu segarkan dashboard.
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(FXML_PATH_PREFIX + "formkategori.fxml"));
