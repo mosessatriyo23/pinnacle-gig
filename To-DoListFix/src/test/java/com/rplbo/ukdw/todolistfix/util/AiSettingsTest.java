@@ -144,4 +144,18 @@ class AiSettingsTest {
         String message = assertThrows(AiException.class, () -> AiService.suggestTask("Logo", "")).getMessage();
         assertEquals("AI belum aktif. Buka Agen AI, lalu klik Pengaturan AI untuk menghubungkannya.", message);
     }
+
+    @Test
+    void longLimitsSayWhenToTryAgain() throws Exception {
+        for (Map.Entry<String, String> c : Map.of("600", "10 menit", "18000", "5 jam", "20", "Tunggu sebentar", "besok", "Tunggu sebentar").entrySet()) {
+            try (FakeProxy proxy = new FakeProxy(429, "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"rincian teknis\"}}",
+                    "Retry-After: " + c.getKey() + "\r\nX-Should-Retry: false\r\n")) {
+                ClaudeClientFactory.saveProxy(proxy.url(), "kode");
+                AiService.reconnect();
+                String message = assertThrows(AiException.class, () -> AiService.suggestTask("Logo", "")).getMessage();
+                assertTrue(message.contains(c.getValue()), message);
+                assertEquals(1, proxy.requests.size(), "batas dari proxy tidak dicoba ulang otomatis");
+            }
+        }
+    }
 }

@@ -19,7 +19,7 @@ Pinnacle Gig adalah aplikasi **desktop JavaFX** (Java 17, satu pengguna per sesi
 | Data | SQLite lewat `org.xerial:sqlite-jdbc` 3.42.0.0, file `~/PinnacleGig/pinnacle.sqlite` | `util/DatabaseUtil.java:14-19` |
 | Auth lokal | jBCrypt 0.4 (password + PIN 6 digit), sesi disimpan di Java Preferences (`todoApp/userId`) | `LoginController.java:84`, `util/PinService.java`, `util/SessionHelper.java` |
 | AI | `com.anthropic:anthropic-java` 3.19.0, model default `claude-opus-5-5`, Messages API beta (effort, server-side fallback) | `agent/ClaudeClientFactory.java:24`, `agent/AgentOrchestrator.java:126-135` |
-| Proxy juri | Cloudflare Worker (`proxy/worker.js`) dengan kode akses, allowlist model, batas `max_tokens` | `proxy/worker.js`, `proxy/wrangler.toml` |
+| Proxy juri | Cloudflare Worker (`proxy/worker.js`) dengan kode akses, allowlist model, batas `max_tokens`, batas per menit dan per hari, serta penguncian kode salah per IP (Durable Object `Usage`) | `proxy/worker.js`, `proxy/wrangler.toml` |
 | Build / rilis | Maven, `jpackage` (portable zip + installer WiX), GitHub Actions | `packaging/build-windows.ps1`, `.github/workflows/release.yml` |
 
 ## Komponen
