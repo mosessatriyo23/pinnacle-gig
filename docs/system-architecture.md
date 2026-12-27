@@ -17,7 +17,7 @@ Pinnacle Gig adalah aplikasi **desktop JavaFX** (Java 17, satu pengguna per sesi
 | Bahasa / runtime | Java 17 (JPMS, `module-info.java`) | `To-DoListFix/pom.xml:65-66`, `src/main/java/module-info.java` |
 | UI | JavaFX 17.0.21 (controls, fxml), 16 layar FXML, stage *undecorated* | `pom.xml:17-26`, `ToDoListApplication.java:30` |
 | Data | SQLite lewat `org.xerial:sqlite-jdbc` 3.55.0.0, file `~/PinnacleGig/pinnacle.sqlite` | `util/DatabaseUtil.java:14-19` |
-| Auth lokal | jBCrypt 0.4 (password + PIN 6 digit), sesi disimpan di Java Preferences (`todoApp/userId`) | `LoginController.java:84`, `util/PinService.java`, `util/SessionHelper.java` |
+| Auth lokal | jBCrypt 0.4 (password + PIN 6 digit) dengan jeda setelah berulang kali salah; token "Ingat saya" di Java Preferences | `LoginController.java:84`, `util/PinService.java`, `util/SessionHelper.java` |
 | AI | `com.anthropic:anthropic-java` 3.19.0, model default `claude-opus-5-5`, Messages API beta (effort, server-side fallback) | `agent/ClaudeClientFactory.java:24`, `agent/AgentOrchestrator.java:126-135` |
 | Proxy juri | Cloudflare Worker (`proxy/worker.js`) dengan kode akses, allowlist model, batas `max_tokens`, batas per menit dan per hari, serta penguncian kode salah per IP (Durable Object `Usage`) | `proxy/worker.js`, `proxy/wrangler.toml` |
 | Build / rilis | Maven, `jpackage` (portable zip + installer WiX), GitHub Actions | `packaging/build-windows.ps1`, `.github/workflows/release.yml` |
@@ -47,11 +47,12 @@ Pengguna ──► JavaFX controllers (controller/*)
 
 | Tabel | Isi | Catatan |
 |---|---|---|
-| `users` | username, hash bcrypt | Tanpa kebijakan password |
+| `users` | username, hash bcrypt | Password baru 8 karakter sampai 72 byte (`util/Accounts`) |
 | `kategori` (= "Proyek" di UI) | nama, deskripsi, user_id, client_name, fee, revisi_kuota, scope_json | Kolom proyek ditambah lewat `addColumnIfMissing` |
 | `task` | judul, deskripsi, kategori_id, prioritas, idUser, deadline (ISO `LocalDateTime` string), progress, estimasi_jam | FK `ON DELETE SET NULL` / `CASCADE` dideklarasikan |
 | `agent_log` | audit setiap aksi agen + `undo_json` | Ditulis setelah transaksi WRITE |
 | `user_pin` | hash bcrypt PIN | |
+| `auth_attempt` | jumlah password dan PIN yang salah berturut-turut, waktu kuncinya berakhir | `CASCADE` dari `users` |
 
 Migrasi skema bersifat *additive* (`CREATE TABLE IF NOT EXISTS` + `ALTER TABLE ADD COLUMN`). Tidak ada versi skema.
 
