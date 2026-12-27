@@ -130,7 +130,9 @@
                </HBox>
             </children>
          </HBox>
-         <VBox styleClass="page-content" VBox.vgrow="ALWAYS">
+         <ScrollPane fx:id="pageScroll" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="page-scroll" VBox.vgrow="ALWAYS">
+         <content>
+         <VBox styleClass="page-content">
             <children>
                <HBox styleClass="hero">
                   <children>
@@ -238,11 +240,7 @@
                         <Label fx:id="lblNamaSemuaTugas" text="JUDUL TUGAS"/>
                      </children>
                   </HBox>
-                  <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="list-scroll" VBox.vgrow="ALWAYS">
-                     <content>
-                        <VBox fx:id="vboxDaftarSemuaTugas" styleClass="list-box"/>
-                     </content>
-                  </ScrollPane>
+                  <VBox fx:id="vboxDaftarSemuaTugas" styleClass="list-box" VBox.vgrow="ALWAYS"/>
                         </children>
                      </VBox>
                      <VBox styleClass="card, tone-sky" minWidth="332.0" maxWidth="332.0">
@@ -301,9 +299,9 @@
                   </HBox>
                         </children>
                      </VBox>
-                     <VBox spacing="18" minWidth="250.0" maxWidth="250.0">
+                     <VBox fx:id="kolomSamping" spacing="18" minWidth="250.0" maxWidth="250.0">
                         <children>
-                           <VBox fx:id="ctrKategori" styleClass="card, tone-emerald" VBox.vgrow="ALWAYS">
+                           <VBox fx:id="ctrKategori" prefWidth="250.0" styleClass="card, tone-emerald" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
                               <children>
                   <HBox styleClass="card-header">
                      <children>
@@ -325,14 +323,14 @@
                         </Button>
                      </children>
                   </HBox>
-                  <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="list-scroll" VBox.vgrow="ALWAYS">
+                  <ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="124.0" prefHeight="124.0" styleClass="list-scroll" VBox.vgrow="ALWAYS">
                      <content>
                         <VBox fx:id="vboxRingkasanKategori" styleClass="list-box"/>
                      </content>
                   </ScrollPane>
                               </children>
                            </VBox>
-                           <VBox fx:id="ctrPrioritas" styleClass="card, tone-amber" VBox.vgrow="ALWAYS">
+                           <VBox fx:id="ctrPrioritas" prefWidth="250.0" styleClass="card, tone-amber" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
                               <children>
                   <HBox styleClass="card-header">
                      <children>
@@ -350,19 +348,18 @@
                         <Region HBox.hgrow="ALWAYS"/>
                      </children>
                   </HBox>
-                  <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="list-scroll" VBox.vgrow="ALWAYS">
-                     <content>
-                        <VBox fx:id="vboxRingkasanPrioritas" styleClass="list-box"/>
-                     </content>
-                  </ScrollPane>
+                  <VBox fx:id="vboxRingkasanPrioritas" styleClass="list-box" VBox.vgrow="ALWAYS"/>
                               </children>
                            </VBox>
                         </children>
                      </VBox>
                   </children>
                </HBox>
+               <HBox fx:id="barisBawah" spacing="18" visible="false" managed="false"/>
             </children>
          </VBox>
+         </content>
+         </ScrollPane>
          </children>
       </VBox>
    </center>

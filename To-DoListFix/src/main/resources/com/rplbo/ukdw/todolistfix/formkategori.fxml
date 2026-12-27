@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.*?>
 
-<VBox prefHeight="600" prefWidth="540" styleClass="modal" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.FormKategoriController">
+<VBox prefHeight="560" prefWidth="540" styleClass="modal" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.FormKategoriController">
    <children>
       <HBox styleClass="modal-header, tone-emerald">
          <children>

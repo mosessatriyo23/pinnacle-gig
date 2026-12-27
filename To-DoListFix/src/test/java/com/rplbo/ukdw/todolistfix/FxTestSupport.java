@@ -6,6 +6,7 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.Assumptions;
 
 import java.nio.file.Path;
@@ -84,10 +85,16 @@ public final class FxTestSupport {
 
     /** Panggil di FX thread. */
     public static Screen load(String fxml) throws Exception {
+        return load(fxml, 1093, 576);
+    }
+
+    /** Memuat layar pada ukuran tertentu, lengkap dengan perlengkapan jendela utama (tombol minimize, akses keyboard). */
+    public static Screen load(String fxml, double width, double height) throws Exception {
         FXMLLoader loader = new FXMLLoader(ToDoListApplication.class.getResource(
                 ToDoListApplication.FXML_PATH_PREFIX + fxml + ".fxml"));
         Parent root = loader.load();
-        new Scene(root, 1093, 576);
+        ShellChrome.decorate(root, new Stage());
+        new Scene(root, width, height);
         root.applyCss();
         root.layout();
         return new Screen(loader, root);
