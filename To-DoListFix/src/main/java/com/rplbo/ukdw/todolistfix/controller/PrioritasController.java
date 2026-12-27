@@ -10,7 +10,6 @@ import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -49,7 +48,7 @@ public class PrioritasController implements Initializable {
     @FXML private TableColumn<Task, Void>   colNo;
     @FXML private TableColumn<Task, String> colNama;
     @FXML private TableColumn<Task, String> colDeskripsi;
-    @FXML private TableColumn<Task, String> colDeadline;
+    @FXML private TableColumn<Task, LocalDateTime> colDeadline;
     @FXML private TableColumn<Task, String> colKategori;
 
     // AI fields
@@ -159,31 +158,10 @@ public class PrioritasController implements Initializable {
             }
         });
 
-        colNama.setCellValueFactory(cd ->
-                new SimpleStringProperty(cd.getValue() != null && cd.getValue().getJudul() != null
-                        ? cd.getValue().getJudul() : ""));
-
-        colDeskripsi.setCellValueFactory(cd ->
-                new SimpleStringProperty(cd.getValue() != null && cd.getValue().getDeskripsi() != null
-                        ? cd.getValue().getDeskripsi() : ""));
-
-        if (colDeadline != null) {
-            colDeadline.setCellValueFactory(cd -> {
-                Task t = cd.getValue();
-                if (t != null && t.getDeadline() != null)
-                    return new SimpleStringProperty(t.getDeadline().format(DateTimeFormatter.ofPattern("dd MMM yyyy")));
-                return new SimpleStringProperty("-");
-            });
-        }
-
-        if (colKategori != null) {
-            colKategori.setCellValueFactory(cd -> {
-                Task t = cd.getValue();
-                if (t != null && t.getNamaKategori() != null)
-                    return new SimpleStringProperty(t.getNamaKategori());
-                return new SimpleStringProperty(t != null && t.getKategoriId() == null ? "Tanpa Proyek" : "-");
-            });
-        }
+        TaskCells.text(colNama, TaskCells::title, TaskCells::titleAndDescription);
+        TaskCells.text(colDeskripsi, TaskCells::description, TaskCells::description);
+        TaskCells.text(colKategori, TaskCells::project, TaskCells::project);
+        TaskCells.deadline(colDeadline);
     }
 
     // ===== DATA =====
