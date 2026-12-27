@@ -59,7 +59,7 @@
     <dependency>
       <groupId>com.anthropic</groupId>
       <artifactId>anthropic-java</artifactId>
-      <version>3.19.0</version>
+      <version>3.27.0</version>
     </dependency>
     <!-- Dipakai langsung untuk input tool dan data undo -->
     <dependency>
