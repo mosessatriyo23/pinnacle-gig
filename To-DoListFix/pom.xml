@@ -11,7 +11,10 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-<junit.version>5.10.2</junit.version>
+    <junit.version>5.14.5</junit.version>
+    <javafx.version>17.0.21</javafx.version>
+    <!-- Sama dengan versi yang dibawa anthropic-java (mvn dependency:tree), supaya SDK tidak memakai Jackson lain. -->
+    <jackson.version>2.19.4</jackson.version>
     <!-- SDK Claude 3.19.0 memakai opentelemetry-context dan okio tanpa mencantumkannya di module-info.
          Tanpa opsi ini setiap panggilan Claude gagal (IllegalAccessError) saat dijalankan sebagai modul.
          Paket jpackage memakai classpath, jadi tidak membutuhkannya. -->
@@ -22,12 +25,12 @@
     <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-controls</artifactId>
-      <version>17.0.6</version>
+      <version>${javafx.version}</version>
     </dependency>
     <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-fxml</artifactId>
-      <version>17.0.6</version>
+      <version>${javafx.version}</version>
     </dependency>
 
     <dependency>
@@ -50,13 +53,24 @@
     <dependency>
       <groupId>org.xerial</groupId>
       <artifactId>sqlite-jdbc</artifactId>
-      <version>3.42.0.0</version> <!-- or latest version -->
+      <version>3.55.0.0</version>
     </dependency>
     <!-- Anthropic Java SDK: dipakai oleh AgentOrchestrator (loop tool_use) -->
     <dependency>
       <groupId>com.anthropic</groupId>
       <artifactId>anthropic-java</artifactId>
       <version>3.19.0</version>
+    </dependency>
+    <!-- Dipakai langsung untuk input tool dan data undo -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-core</artifactId>
+      <version>${jackson.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
     </dependency>
   </dependencies>
 
