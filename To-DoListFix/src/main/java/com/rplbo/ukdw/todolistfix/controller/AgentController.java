@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.agent.AgentEvent;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
@@ -15,6 +16,7 @@ import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -23,13 +25,13 @@ import javafx.scene.control.TextArea;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /** Layar Agent Workspace: tempel brief klien, jalankan agen, lihat jejaknya secara live. */
@@ -58,6 +60,8 @@ public class AgentController {
     @FXML private Button btnAiSettings;
     @FXML private HBox aiNotice;
 
+    /** Langkah yang detail teknisnya sedang dibuka; disimpan di sini karena sel daftar dipakai ulang. */
+    private final Set<AgentEvent> openDetails = new HashSet<>();
     private Timeline elapsed;
     private boolean aiActive;
 
@@ -72,7 +76,7 @@ public class AgentController {
         });
 
         traceList.setItems(AgentSession.trace());
-        traceList.setCellFactory(list -> new TraceCell());
+        traceList.setCellFactory(list -> new TraceCell(openDetails));
         traceList.setPlaceholder(placeholder());
         ListChangeListener<AgentEvent> autoScroll = c ->
                 traceList.scrollTo(Math.max(0, traceList.getItems().size() - 1));
@@ -166,11 +170,11 @@ public class AgentController {
     private void showRunning() {
         long startedAt = AgentSession.runStartedAt();
         spinner.setVisible(true);
-        setStatus("Agen sedang bekerja…", "status-running");
-        lblStats.setText("Membaca brief dan menyusun rencana. Belum ada data yang diubah.");
+        setStatus("Bekerja…", "status-running");
+        lblStats.setText("Agen sedang membaca brief dan menyusun rencana. Belum ada data yang diubah.");
         if (elapsed != null) elapsed.stop();
         elapsed = new Timeline(new KeyFrame(Duration.seconds(1), e -> setStatus(
-                "Agen sedang bekerja… " + (System.currentTimeMillis() - startedAt) / 1000 + " dtk", "status-running")));
+                "Bekerja… " + (System.currentTimeMillis() - startedAt) / 1000 + " dtk", "status-running")));
         elapsed.setCycleCount(Animation.INDEFINITE);
         elapsed.play();
     }
@@ -182,11 +186,10 @@ public class AgentController {
             lblStats.setText("Tempel brief klien di kiri, lalu jalankan agen.");
             return;
         }
-        String stats = r.toolCalls() + " tool call · " + r.iterations() + " iterasi · "
-                + String.format(Locale.US, "%.1f", r.durationMs() / 1000.0) + " dtk";
+        String stats = r.toolCalls() + " langkah · " + String.format(DateText.LOCALE, "%.1f", r.durationMs() / 1000.0) + " dtk";
         switch (r.status()) {
             case COMPLETED -> setStatus(AgentSession.isExecuted() ? "Rencana sudah dijalankan" : "Rencana siap ditinjau", "status-done");
-            case PARTIAL -> setStatus("Rencana parsial", "status-warn");
+            case PARTIAL -> setStatus("Rencana belum lengkap", "status-warn");
             case FAILED -> setStatus("Gagal", "status-error");
             case CANCELLED -> setStatus("Dihentikan", "status-warn");
         }
@@ -232,7 +235,7 @@ public class AgentController {
         boolean hasPlan = !running && r != null && r.hasPendingActions();
         btnReview.setDisable(!hasPlan);
         btnReview.setText(hasPlan
-                ? (AgentSession.isExecuted() ? "Lihat hasil eksekusi" : "Tinjau rencana (" + r.pendingActions().size() + " aksi)")
+                ? (AgentSession.isExecuted() ? "Lihat hasilnya" : "Tinjau rencana (" + r.pendingActions().size() + " aksi)")
                 : "Tinjau rencana");
         lblRunHint.setText(loggedIn ? "Teks brief dikirim ke Claude (Anthropic) untuk dianalisis."
                 : "Masuk dulu untuk menjalankan agen.");
@@ -255,7 +258,10 @@ public class AgentController {
     // ------------------------------------------------------------------ trace cell
 
     private static final class TraceCell extends ListCell<AgentEvent> {
-        TraceCell() {
+        private final Set<AgentEvent> openDetails;
+
+        TraceCell(Set<AgentEvent> openDetails) {
+            this.openDetails = openDetails;
             setPrefWidth(0); // supaya teks panjang dibungkus, bukan memaksa scroll horizontal
             getStyleClass().add("trace-cell");
         }
@@ -280,7 +286,7 @@ public class AgentController {
                     icon = AgentUi.ICON_PAUSE;
                     title = "Diusulkan · " + AgentUi.toolLabel(e.toolName());
                 }
-                case TOOL_ERROR -> { tone = "rose"; icon = AgentUi.ICON_ALERT; title = "Input ditolak · " + AgentUi.toolLabel(e.toolName()); }
+                case TOOL_ERROR -> { tone = "rose"; icon = AgentUi.ICON_ALERT; title = "Diperbaiki agen · " + AgentUi.toolLabel(e.toolName()); }
                 case MODEL_TEXT -> { tone = "indigo"; icon = AgentUi.ICON_CHAT; title = "Ringkasan agen"; }
                 case CANCELLED -> { tone = "amber"; icon = AgentUi.ICON_STOP; title = "Dihentikan"; }
                 case DONE -> { tone = "emerald"; icon = AgentUi.ICON_CHECK; title = "Selesai"; }
@@ -289,11 +295,13 @@ public class AgentController {
 
             Label lblTitle = new Label(title);
             lblTitle.getStyleClass().add("trace-title");
-            Region spacer = new Region();
-            HBox.setHgrow(spacer, Priority.ALWAYS);
+            lblTitle.setWrapText(true);
+            lblTitle.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(lblTitle, Priority.ALWAYS);
             Label time = new Label(CLOCK.format(e.at()));
             time.getStyleClass().add("trace-time");
-            HBox head = new HBox(8, lblTitle, spacer);
+            time.setMinWidth(USE_PREF_SIZE);
+            HBox head = new HBox(8, lblTitle);
             head.setAlignment(Pos.CENTER_LEFT);
             Label badge = e.type() == AgentEvent.Type.TOOL_RESULT || e.type() == AgentEvent.Type.HELD
                     ? AgentUi.riskBadge(e.risk()) : null;
@@ -303,11 +311,12 @@ public class AgentController {
             VBox body = new VBox(3, head);
             String msg = e.message() == null ? "" : e.message().trim();
             if (!msg.isEmpty() && e.type() != AgentEvent.Type.STARTED) {
-                Label detail = new Label(e.type() == AgentEvent.Type.TOOL_RESULT ? clip(msg, 180) : msg);
-                detail.setWrapText(true);
-                detail.getStyleClass().add(e.type() == AgentEvent.Type.TOOL_RESULT ? "trace-data" : "trace-text");
-                body.getChildren().add(detail);
+                Label text = new Label(msg);
+                text.setWrapText(true);
+                text.getStyleClass().add("trace-text");
+                body.getChildren().add(text);
             }
+            if (e.detail() != null) addDetail(body, e);
             HBox.setHgrow(body, Priority.ALWAYS);
             body.setMinWidth(0);
 
@@ -317,9 +326,25 @@ public class AgentController {
             setGraphic(row);
         }
 
-        private static String clip(String s, int max) {
-            String flat = s.replaceAll("\\s+", " ");
-            return flat.length() > max ? flat.substring(0, max) + "…" : flat;
+        private void addDetail(VBox body, AgentEvent e) {
+            Label detail = new Label(e.detail());
+            detail.setWrapText(true);
+            detail.getStyleClass().add("trace-data");
+            Hyperlink toggle = new Hyperlink();
+            toggle.getStyleClass().add("trace-toggle");
+            Runnable refresh = () -> {
+                boolean open = openDetails.contains(e);
+                detail.setVisible(open);
+                detail.setManaged(open);
+                toggle.setText(open ? "Sembunyikan detail teknis" : "Lihat detail teknis");
+                toggle.setVisited(false);
+            };
+            toggle.setOnAction(a -> {
+                if (!openDetails.remove(e)) openDetails.add(e);
+                refresh.run();
+            });
+            refresh.run();
+            body.getChildren().addAll(toggle, detail);
         }
     }
 

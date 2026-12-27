@@ -71,7 +71,7 @@
                   </StackPane>
                   <VBox spacing="1">
                      <children>
-                        <Label fx:id="lblname" text="User" styleClass="user-name"/>
+                        <Label fx:id="lblname" text="Pengguna" styleClass="user-name"/>
                         <Label text="Freelancer" styleClass="user-role"/>
                      </children>
                   </VBox>

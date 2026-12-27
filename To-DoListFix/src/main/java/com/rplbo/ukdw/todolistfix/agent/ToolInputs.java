@@ -11,19 +11,20 @@ public final class ToolInputs {
 
     private ToolInputs() {}
 
-    /** @return null bila valid, atau pesan kesalahan. */
+    /** @return null bila valid, atau masalahnya. */
     @SuppressWarnings("unchecked")
-    public static String validate(AgentTool tool, Map<String, Object> input) {
+    public static InputProblem validate(AgentTool tool, Map<String, Object> input) {
         for (String key : tool.required()) {
             Object v = input.get(key);
             if (v == null || (v instanceof String s && s.isBlank())) {
-                return "Argumen wajib '" + key + "' tidak diisi.";
+                return missing("Argumen wajib '" + key + "' tidak diisi.", key);
             }
         }
         for (Map.Entry<String, Object> e : input.entrySet()) {
             Object schema = tool.properties().get(e.getKey());
             if (schema == null) {
-                return "Argumen '" + e.getKey() + "' tidak dikenal untuk tool " + tool.name() + ".";
+                return new InputProblem("Argumen '" + e.getKey() + "' tidak dikenal untuk tool " + tool.name() + ".",
+                        "Usulan ini berisi data yang tidak dikenal. Hapus centangnya.");
             }
             if (e.getValue() == null) continue;
             String type = String.valueOf(((Map<String, Object>) schema).get("type"));
@@ -37,14 +38,15 @@ public final class ToolInputs {
                 case "object" -> v instanceof Map;
                 default -> true;
             };
-            if (!ok) return "Argumen '" + e.getKey() + "' harus bertipe " + type + ".";
+            if (!ok) return new InputProblem("Argumen '" + e.getKey() + "' harus bertipe " + type + ".",
+                    AgentText.field(e.getKey()) + (type.equals("number") || type.equals("integer") ? " harus berupa angka." : " tidak bisa dibaca."));
         }
         return null;
     }
 
     public static String str(Map<String, Object> in, String key) {
         Object v = in.get(key);
-        if (v == null || v.toString().isBlank()) throw new IllegalArgumentException("'" + key + "' wajib diisi.");
+        if (v == null || v.toString().isBlank()) throw missing("'" + key + "' wajib diisi.", key);
         return v.toString().trim();
     }
 
@@ -60,7 +62,7 @@ public final class ToolInputs {
 
     public static double num(Map<String, Object> in, String key) {
         Double d = optNum(in, key);
-        if (d == null) throw new IllegalArgumentException("'" + key + "' harus berupa angka.");
+        if (d == null) throw new InputProblem("'" + key + "' harus berupa angka.", AgentText.field(key) + " harus berupa angka.");
         return d;
     }
 
@@ -84,7 +86,7 @@ public final class ToolInputs {
         try {
             return LocalDate.parse(s.length() > 10 ? s.substring(0, 10) : s);
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("'" + key + "' harus berformat YYYY-MM-DD, bukan '" + s + "'.");
+            throw notADate(key, "YYYY-MM-DD", s);
         }
     }
 
@@ -95,7 +97,16 @@ public final class ToolInputs {
             if (s.length() <= 10) return LocalDate.parse(s).atTime(23, 59);
             return LocalDateTime.parse(s);
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("'" + key + "' harus berformat YYYY-MM-DD atau YYYY-MM-DDTHH:MM, bukan '" + s + "'.");
+            throw notADate(key, "YYYY-MM-DD atau YYYY-MM-DDTHH:MM", s);
         }
+    }
+
+    private static InputProblem missing(String agentText, String key) {
+        return new InputProblem(agentText, AgentText.field(key) + " wajib diisi.");
+    }
+
+    private static InputProblem notADate(String key, String format, String value) {
+        return new InputProblem("'" + key + "' harus berformat " + format + ", bukan '" + value + "'.",
+                AgentText.field(key) + " harus berupa tanggal, misalnya 3 Jan 2027.");
     }
 }

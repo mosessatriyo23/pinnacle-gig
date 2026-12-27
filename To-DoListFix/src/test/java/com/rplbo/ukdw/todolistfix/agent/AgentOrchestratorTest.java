@@ -1,8 +1,8 @@
 package com.rplbo.ukdw.todolistfix.agent;
 
-import com.anthropic.core.ObjectMappers;
 import com.anthropic.models.beta.messages.BetaMessage;
-import com.anthropic.models.beta.messages.MessageCreateParams;
+import com.anthropic.core.ObjectMappers;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,12 +17,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static com.rplbo.ukdw.todolistfix.agent.ScriptedSender.toolUse;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -55,54 +54,6 @@ class AgentOrchestratorTest {
         return DatabaseUtil.open(dbUrl);
     }
 
-    /** Pengirim palsu: mengembalikan respons berurutan dan menyimpan request yang dikirim. */
-    static final class ScriptedSender implements AgentOrchestrator.MessageSender {
-        final Deque<BetaMessage> replies = new ArrayDeque<>();
-        final List<MessageCreateParams> requests = new ArrayList<>();
-
-        ScriptedSender reply(String stopReason, String contentJson) {
-            String json = "{\"id\":\"msg_" + replies.size() + "\",\"type\":\"message\",\"role\":\"assistant\","
-                    + "\"model\":\"claude-opus-5-5\",\"content\":" + contentJson + ",\"stop_reason\":\"" + stopReason
-                    + "\",\"stop_sequence\":null,\"usage\":{\"input_tokens\":10,\"output_tokens\":10}}";
-            try {
-                replies.add(ObjectMappers.jsonMapper().readValue(json, BetaMessage.class));
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-            return this;
-        }
-
-        @Override
-        public BetaMessage send(MessageCreateParams params) {
-            requests.add(params);
-            return replies.removeFirst();
-        }
-    }
-
-    private static String toolUse(String id, String name, String inputJson) {
-        return "{\"type\":\"tool_use\",\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"input\":" + inputJson + "}";
-    }
-
-    private static ScriptedSender kopiSenjaScript() {
-        return new ScriptedSender()
-                .reply("tool_use", "[" + toolUse("t1", "extract_brief",
-                        "{\"client_name\":\"Kopi Senja\",\"project_name\":\"Branding Kopi Senja\",\"scope\":[\"Logo\",\"5 desain feed IG\"],"
-                                + "\"fee\":2000000,\"deadline\":\"2027-01-20\",\"revision_quota\":2}")
-                        + "," + toolUse("t2", "submit_plan", "{\"steps\":[\"Baca brief\",\"Cek kapasitas\",\"Susun task\"]}") + "]")
-                .reply("tool_use", "[" + toolUse("t3", "check_capacity",
-                        "{\"start_date\":\"2027-01-11\",\"end_date\":\"2027-01-24\",\"weekly_limit_hours\":40}")
-                        + "," + toolUse("t4", "list_tasks", "{}") + "]")
-                .reply("tool_use", "["
-                        + toolUse("t5", "create_project", "{\"name\":\"Branding Kopi Senja\",\"client_name\":\"Kopi Senja\",\"fee\":2000000,\"revision_quota\":2,\"scope\":[\"Logo\"]}") + ","
-                        + toolUse("t6", "create_task", "{\"title\":\"Sketsa logo\",\"project_name\":\"Branding Kopi Senja\",\"deadline\":\"20 Jan\",\"estimated_hours\":6}") + ","
-                        + toolUse("t7", "reschedule_task", "{\"task_id\":2,\"new_deadline\":\"2027-01-22\",\"reason\":\"minggu 11-17 Jan overload\"}") + ","
-                        + toolUse("t8", "generate_quotation", "{\"client_name\":\"Kopi Senja\",\"project_name\":\"Branding Kopi Senja\",\"items\":[{\"description\":\"Logo\",\"amount\":1200000},{\"description\":\"5 feed IG\",\"amount\":800000}]}") + ","
-                        + toolUse("t9", "delete_task", "{\"task_id\":1}") + "]")
-                .reply("tool_use", "[" + toolUse("t10", "create_task",
-                        "{\"title\":\"Sketsa logo\",\"project_name\":\"Branding Kopi Senja\",\"deadline\":\"2027-01-12\",\"estimated_hours\":6}") + "]")
-                .reply("end_turn", "[{\"type\":\"text\",\"text\":\"Rencana siap: 1 proyek, 1 task, 1 jadwal digeser, 1 penawaran.\"}]");
-    }
-
     private AgentOrchestrator orchestrator(ScriptedSender sender) {
         return new AgentOrchestrator(sender, PinnacleTools.registry(), this::conn, "claude-opus-5-5", outDir);
     }
@@ -125,7 +76,7 @@ class AgentOrchestratorTest {
 
     @Test
     void agentReadsFreelyButHoldsEveryChange() throws Exception {
-        ScriptedSender sender = kopiSenjaScript();
+        ScriptedSender sender = ScriptedSender.kopiSenja();
         List<AgentEvent> events = new ArrayList<>();
 
         AgentRunResult result = orchestrator(sender).run("Mas, mau bikin logo + 5 feed IG...", 1, LocalDate.of(2027, 1, 4), events::add);
@@ -141,13 +92,13 @@ class AgentOrchestratorTest {
         assertTrue(result.pendingActions().get(2).summary().contains("Rp2.000.000"), result.pendingActions().get(2).summary());
 
         // Deadline salah format dan tool yang tidak ada dikembalikan sebagai error ke agen
-        List<String> errors = events.stream().filter(e -> e.type() == AgentEvent.Type.TOOL_ERROR).map(AgentEvent::message).toList();
+        List<String> errors = events.stream().filter(e -> e.type() == AgentEvent.Type.TOOL_ERROR).map(AgentEvent::detail).toList();
         assertEquals(2, errors.size(), errors.toString());
         assertTrue(errors.get(0).contains("YYYY-MM-DD"));
         assertTrue(errors.get(1).contains("delete_task"));
 
         // Kapasitas: minggu 11-17 Jan berisi 42 jam > 40 => overload
-        String capacity = events.stream().filter(e -> "check_capacity".equals(e.toolName())).findFirst().orElseThrow().message();
+        String capacity = events.stream().filter(e -> "check_capacity".equals(e.toolName())).findFirst().orElseThrow().detail();
         assertTrue(capacity.contains("\"hours\":42.0") && capacity.contains("\"overload\":true"), capacity);
         assertTrue(events.stream().anyMatch(e -> e.type() == AgentEvent.Type.PLAN));
 
@@ -162,9 +113,32 @@ class AgentOrchestratorTest {
         assertEquals(9, sender.requests.get(4).messages().size());
     }
 
+    /** Pengguna membaca "22 Jan 2027", tetapi hasil tool untuk Claude tetap YYYY-MM-DD. */
+    @Test
+    void claudeStillReceivesIsoDates() throws Exception {
+        ScriptedSender sender = ScriptedSender.kopiSenja();
+        AgentRunResult result = orchestrator(sender).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        assertEquals("Geser \"Foto produk\" dari 16 Jan 2027 ke 22 Jan 2027. Alasan: minggu 11-17 Jan overload",
+                result.pendingActions().get(1).summary());
+
+        String sent = String.join("\n", toolResults(sender));
+        assertTrue(sent.contains("Geser \"Foto produk\" dari 2027-01-16 ke 2027-01-22"), sent);
+        assertTrue(sent.contains("deadline 2027-01-12, 6 jam"), sent);
+        assertTrue(sent.contains("'deadline' harus berformat YYYY-MM-DD") && sent.contains("\"deadline\":\"2027-01-15T23:59\""), sent);
+        assertFalse(sent.contains("Jan 2027"), sent);
+    }
+
+    /** Isi semua tool_result yang dikirim ke Claude. */
+    private static List<String> toolResults(ScriptedSender sender) {
+        List<String> texts = new ArrayList<>();
+        JsonNode messages = ObjectMappers.jsonMapper().valueToTree(sender.requests.get(sender.requests.size() - 1)._body()).get("messages");
+        messages.findParents("tool_use_id").forEach(block -> texts.add(block.get("content").asText()));
+        return texts;
+    }
+
     @Test
     void approvedPlanRunsInOneTransactionAndExternalNeedsPin() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         PlanExecutor executor = executor();
         result.pendingActions().forEach(PendingAction::approve);
 
@@ -203,7 +177,7 @@ class AgentOrchestratorTest {
         // Yang diterima: proyek "Baru" (sekali), task di proyek "Baru", satu reschedule task 2
         assertEquals(List.of("create_project", "create_task", "reschedule_task"),
                 result.pendingActions().stream().map(a -> a.tool().name()).toList());
-        List<String> errors = events.stream().filter(e -> e.type() == AgentEvent.Type.TOOL_ERROR).map(AgentEvent::message).toList();
+        List<String> errors = events.stream().filter(e -> e.type() == AgentEvent.Type.TOOL_ERROR).map(AgentEvent::detail).toList();
         assertEquals(5, errors.size(), errors.toString());
         assertTrue(errors.get(0).contains("'Tidak Ada' tidak ada"));
         assertTrue(errors.get(1).contains("sudah ada"));
@@ -214,7 +188,7 @@ class AgentOrchestratorTest {
 
     @Test
     void rejectingAProjectBlocksTasksThatNeedItBeforeAnythingRuns() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         List<PendingAction> actions = result.pendingActions();
         actions.get(0).reject();                  // tolak create_project...
         actions.get(1).approve();                 // ...setujui reschedule
@@ -223,7 +197,7 @@ class AgentOrchestratorTest {
         PlanValidationException e = assertThrows(PlanValidationException.class,
                 () -> executor().execute(result.runId(), actions, 1, false));
         assertEquals(1, e.problems().size());
-        assertTrue(e.problems().get(0).startsWith("#4 create_task"), e.problems().toString());
+        assertTrue(e.problems().get(0).startsWith("#4 Buat tugas: Proyek \"Branding Kopi Senja\" belum ada"), e.problems().toString());
         // Tidak ada yang dijalankan, reschedule juga tidak
         assertEquals(1, count("SELECT COUNT(*) FROM task WHERE id = 2 AND deadline = '2027-01-16T23:59'"));
         assertEquals(0, count("SELECT COUNT(*) FROM agent_log"));
@@ -231,7 +205,7 @@ class AgentOrchestratorTest {
 
     @Test
     void editedInputIsRevalidatedAndSummaryUpdated() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         List<PendingAction> actions = result.pendingActions();
         actions.forEach(PendingAction::approve);
         PendingAction task = actions.get(3);
@@ -239,17 +213,17 @@ class AgentOrchestratorTest {
         task.input().put("deadline", "besok");
         List<String> problems = executor().validate(actions, 1);
         assertEquals(1, problems.size());
-        assertTrue(problems.get(0).contains("YYYY-MM-DD"));
+        assertEquals("#4 Buat tugas: Deadline harus berupa tanggal, misalnya 3 Jan 2027.", problems.get(0));
 
         task.input().put("deadline", "2027-01-13");
         task.input().put("estimated_hours", 8);
         assertTrue(executor().validate(actions, 1).isEmpty());
-        assertTrue(task.summary().contains("2027-01-13") && task.summary().contains("8 jam"), task.summary());
+        assertTrue(task.summary().contains("13 Jan 2027") && task.summary().contains("8 jam"), task.summary());
     }
 
     @Test
     void oneFailedWriteRollsBackTheWholePlan() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         List<PendingAction> actions = result.pendingActions();
         actions.forEach(PendingAction::approve);
         // Simulasi kegagalan di tengah transaksi: insert task ditolak database
@@ -270,7 +244,7 @@ class AgentOrchestratorTest {
 
     @Test
     void undoRunRestoresDatabaseInReverseOrder() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         result.pendingActions().forEach(PendingAction::approve);
         PlanExecutor executor = executor();
         assertTrue(executor.execute(result.runId(), result.pendingActions(), 1, true));
@@ -287,7 +261,7 @@ class AgentOrchestratorTest {
 
     @Test
     void undoRefusesWhenDataChangedAfterwards() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         result.pendingActions().get(1).approve();  // hanya reschedule task 2
         PlanExecutor executor = executor();
         assertTrue(executor.execute(result.runId(), result.pendingActions(), 1, false));
@@ -340,7 +314,7 @@ class AgentOrchestratorTest {
                 QUOTE.formatted("{\"description\":\" \",\"amount\":1000000}"),
                 QUOTE.formatted("{\"description\":\"Logo\",\"amount\":1000000}"));
         assertEquals(1, result.pendingActions().size(), result.pendingActions().toString());
-        List<String> messages = errors.stream().filter(e -> e.type() == AgentEvent.Type.TOOL_ERROR).map(AgentEvent::message).toList();
+        List<String> messages = errors.stream().filter(e -> e.type() == AgentEvent.Type.TOOL_ERROR).map(AgentEvent::detail).toList();
         assertEquals(3, messages.size());
         assertTrue(messages.get(0).contains("Logo") && messages.get(0).contains("lebih dari 0"), messages.get(0));
         assertTrue(messages.get(1).contains("Diskon"), messages.get(1));
@@ -371,7 +345,7 @@ class AgentOrchestratorTest {
 
     @Test
     void changesAreRolledBackWhenTheAuditLogCannotBeWritten() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         result.pendingActions().forEach(PendingAction::approve);
         breakAuditLog("");
 
@@ -388,7 +362,7 @@ class AgentOrchestratorTest {
 
     @Test
     void failedExternalLogKeepsTheLogAndUndoOfSavedChanges() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         result.pendingActions().forEach(PendingAction::approve);
         breakAuditLog("WHEN NEW.risk = 'EXTERNAL'");
 
@@ -403,7 +377,7 @@ class AgentOrchestratorTest {
 
     @Test
     void failedPlanIsRecordedAsFailed() throws Exception {
-        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        AgentRunResult result = orchestrator(ScriptedSender.kopiSenja()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
         result.pendingActions().forEach(PendingAction::approve);
         sql("CREATE TRIGGER gagal BEFORE INSERT ON task BEGIN SELECT RAISE(ABORT, 'disk penuh'); END");
         assertFalse(executor().execute(result.runId(), result.pendingActions(), 1, true));
@@ -469,7 +443,7 @@ class AgentOrchestratorTest {
 
     @Test
     void cancelledRunMakesNoFurtherRequests() {
-        ScriptedSender script = kopiSenjaScript();
+        ScriptedSender script = ScriptedSender.kopiSenja();
         AtomicBoolean cancelled = new AtomicBoolean();
         List<AgentEvent> events = new ArrayList<>();
         AgentOrchestrator agent = new AgentOrchestrator(params -> {
@@ -489,7 +463,7 @@ class AgentOrchestratorTest {
 
     @Test
     void runCancelledBeforeItStartsMakesNoRequest() {
-        ScriptedSender script = kopiSenjaScript();
+        ScriptedSender script = ScriptedSender.kopiSenja();
         AgentRunResult result = orchestrator(script).run("brief", 1, LocalDate.of(2027, 1, 4), null, () -> true);
         assertEquals(0, script.requests.size());
         assertEquals(AgentRunResult.Status.CANCELLED, result.status());

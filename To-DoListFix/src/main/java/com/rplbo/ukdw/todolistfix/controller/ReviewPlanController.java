@@ -2,6 +2,7 @@ package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
+import com.rplbo.ukdw.todolistfix.agent.AgentText;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.PlanExecutor;
 import com.rplbo.ukdw.todolistfix.agent.PlanValidationException;
@@ -161,13 +162,6 @@ public class ReviewPlanController {
         summary.getStyleClass().add("action-summary");
         summary.setMinHeight(Control.USE_PREF_SIZE);
         VBox body = new VBox(4, head, summary);
-        Object reason = a.input().get("reason");
-        if (reason != null && !reason.toString().isBlank()) {
-            Label why = new Label("Alasan: " + reason);
-            why.setWrapText(true);
-            why.getStyleClass().add("action-meta");
-            body.getChildren().add(why);
-        }
         if (a.risk() == RiskLevel.EXTERNAL) body.getChildren().add(documentPreview(a.input()));
         if (a.status() == PendingAction.Status.EXECUTED || a.status() == PendingAction.Status.FAILED
                 || (locked && a.status() == PendingAction.Status.REJECTED)) {
@@ -212,7 +206,7 @@ public class ReviewPlanController {
             }
             box.getChildren().add(priceLine("Total", total, "doc-total"));
         }
-        if (input.get("valid_until") != null) box.getChildren().add(docText("Berlaku sampai: " + input.get("valid_until")));
+        if (input.get("valid_until") != null) box.getChildren().add(docText("Berlaku sampai: " + AgentText.readable(String.valueOf(input.get("valid_until")))));
         if (input.get("notes") != null) box.getChildren().add(docText("Catatan: " + input.get("notes")));
         if (input.get("body") != null) box.getChildren().add(docText(String.valueOf(input.get("body"))));
         return box;
@@ -270,7 +264,7 @@ public class ReviewPlanController {
         return actions.stream().filter(a -> a.status() == PendingAction.Status.APPROVED).count();
     }
 
-    /** Validasi ulang usulan yang dicentang (urutan penting: task bisa bergantung pada proyek di atasnya). */
+    /** Validasi ulang usulan yang dicentang (urutan penting: tugas bisa bergantung pada proyek di atasnya). */
     private void revalidate() {
         List<String> problems = List.of();
         if (!AgentSession.isExecuted()) {
@@ -320,7 +314,7 @@ public class ReviewPlanController {
             pinVerified = askPin(userId);
             if (!pinVerified) return;
         } else if (!DialogUtil.showConfirm("Jalankan " + approved + " aksi?",
-                "Perubahan akan disimpan ke database dalam satu transaksi. Kamu masih bisa membatalkannya setelah itu.", "Jalankan")) {
+                "Perubahan disimpan sekaligus: bila satu gagal, semuanya dibatalkan. Kamu masih bisa membatalkannya setelah itu.", "Jalankan")) {
             return;
         }
 
@@ -394,7 +388,7 @@ public class ReviewPlanController {
     @FXML
     private void handleUndo() {
         if (!DialogUtil.showConfirm("Batalkan perubahan?",
-                "Semua perubahan database dari rencana ini dikembalikan. File penawaran atau draf email yang sudah dibuat tidak ikut terhapus.", "Batalkan perubahan")) {
+                "Semua perubahan data dari rencana ini dikembalikan. File penawaran atau draf email yang sudah dibuat tidak ikut terhapus.", "Batalkan perubahan")) {
             return;
         }
         try {
@@ -403,7 +397,7 @@ public class ReviewPlanController {
             showExecutedState();
             DialogUtil.showSuccess("Perubahan dibatalkan", count + " aksi berhasil dibatalkan.");
         } catch (Exception e) {
-            AppLog.error("Undo gagal", e);
+            AppLog.error("Pembatalan gagal", e);
             DialogUtil.showError("Tidak bisa dibatalkan", AgentUi.problemText(e));
         }
     }

@@ -32,6 +32,6 @@ public interface AgentTool {
 
     /** Membatalkan aksi yang sudah dieksekusi, memakai data dari ctx.recordUndo(). */
     default String undo(ToolContext ctx, Map<String, Object> undoData) throws Exception {
-        throw new UnsupportedOperationException("Aksi " + name() + " tidak bisa dibatalkan.");
+        throw new UnsupportedOperationException("Aksi \"" + AgentText.tool(name()) + "\" tidak bisa dibatalkan.");
     }
 }

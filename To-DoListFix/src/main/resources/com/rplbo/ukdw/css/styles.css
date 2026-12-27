@@ -771,6 +771,7 @@
 .trace-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .trace-time  { -fx-font-size: 11px; -fx-text-fill: #94A3B8; }
 .trace-text  { -fx-font-size: 12.5px; -fx-text-fill: -c-text-2; -fx-line-spacing: 2; }
+.trace-toggle { -fx-font-size: 12px; -fx-padding: 2 0 2 0; }
 .trace-data  { -fx-font-family: "Consolas", "Cascadia Mono", monospace; -fx-font-size: 11px; -fx-text-fill: -c-text-3; }
 
 .legend-swatch { -fx-min-width: 12; -fx-min-height: 12; -fx-max-width: 12; -fx-max-height: 12; -fx-background-radius: 3; }

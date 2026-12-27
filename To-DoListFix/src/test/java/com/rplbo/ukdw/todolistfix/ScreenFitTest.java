@@ -46,13 +46,7 @@ class ScreenFitTest {
 
     @Test
     void everythingIsReachableForAFullAccount() throws Exception {
-        for (int i = 1; i <= 8; i++) {
-            sql("INSERT INTO kategori (id, nama_kategori, user_id, fee) VALUES (" + i + ", 'Proyek dengan nama yang cukup panjang " + i + "', 1, 1500000)");
-        }
-        for (int i = 1; i <= 12; i++) {
-            sql("INSERT INTO task (judul, deskripsi, prioritas, deadline, idUser, kategori_id) VALUES ('Judul tugas yang cukup panjang nomor " + i
-                    + "', 'Keterangan', " + (i % 2) + ", '" + LocalDate.now().plusDays(i) + "T17:00', 1, " + (1 + i % 8) + ")");
-        }
+        fillAccount();
         assertEverythingFits();
     }
 
@@ -60,6 +54,38 @@ class ScreenFitTest {
     @Test
     void contentInsideTheScrollAreaKeepsKeyboardAccess() throws Exception {
         assertTrue(fx(() -> FxTestSupport.load("todolist").<Node>node("lblPrevMnth").isFocusTraversable()));
+    }
+
+    /** Teks tetap di layar tidak boleh terpotong menjadi "…". Isi tabel dan daftar punya tooltip, jadi tidak dihitung. */
+    @Test
+    void fixedTextIsNeverCutOff() throws Exception {
+        List<String> cut = new ArrayList<>(cutOffTexts());
+        fillAccount();
+        cut.addAll(cutOffTexts());
+        assertEquals(List.of(), cut);
+    }
+
+    private static List<String> cutOffTexts() throws Exception {
+        List<String> cut = new ArrayList<>();
+        for (double[] size : SIZES) {
+            for (String name : SHELL_SCREENS) {
+                // Nama proyek dan judul buatan pengguna boleh dipotong; yang diperiksa hanya teks aplikasi.
+                fx(() -> cut.addAll(FxTestSupport.cutOffTexts(FxTestSupport.load(name, size[0], size[1]).root()).stream()
+                        .filter(t -> !t.contains("yang cukup panjang")).toList()));
+            }
+        }
+        return cut;
+    }
+
+    private static void fillAccount() throws Exception {
+        for (int i = 1; i <= 8; i++) {
+            sql("INSERT INTO kategori (id, nama_kategori, user_id, fee) VALUES (" + i + ", 'Proyek dengan nama yang cukup panjang " + i + "', 1, 1500000)");
+        }
+        for (int i = 1; i <= 12; i++) {
+            sql("INSERT INTO task (judul, deskripsi, prioritas, deadline, idUser, kategori_id) VALUES ('Judul tugas yang cukup panjang nomor " + i
+                    + "', 'Keterangan', " + (i % 2) + ", '" + LocalDate.now().plusDays(i) + "T17:00', 1, " + (1 + i % 8) + ")");
+        }
+        sql("INSERT INTO task (judul, prioritas, deadline, idUser) VALUES ('Tugas terlambat', 0, '" + LocalDate.now().minusDays(2) + "T17:00', 1)");
     }
 
     private void assertEverythingFits() throws Exception {

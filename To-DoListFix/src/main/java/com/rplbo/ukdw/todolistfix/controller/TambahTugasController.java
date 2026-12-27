@@ -72,13 +72,14 @@ public class TambahTugasController {
     public void initialize() {
         this.taskDao = new TaskDAOManager();
         this.loggedInUserId = SessionHelper.getUserId();
+        DateInput.prepare(pickDL);
 
         if (this.loggedInUserId == -1) {
-            lblname.setText("Guest");
+            lblname.setText("Tamu");
             btnSmp1.setDisable(true);
         } else {
             String username = getUsernameFromDatabase(this.loggedInUserId);
-            lblname.setText(username != null ? username : "User");
+            lblname.setText(username != null ? username : "Pengguna");
             btnSmp1.setDisable(false);
         }
 

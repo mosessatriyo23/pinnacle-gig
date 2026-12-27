@@ -1,10 +1,12 @@
 package com.rplbo.ukdw.todolistfix.agent.tools;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rplbo.ukdw.todolistfix.agent.InputProblem;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.SimpleTool;
 import com.rplbo.ukdw.todolistfix.agent.ToolContext;
 import com.rplbo.ukdw.todolistfix.agent.ToolRegistry;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
@@ -76,7 +78,7 @@ public final class PinnacleTools {
 
     static SimpleTool submitPlan() {
         return SimpleTool.read("submit_plan",
-                        "Catat rencana langkah demi langkah sebelum mulai bekerja. Ditampilkan ke pengguna di Agent Trace.")
+                        "Catat rencana langkah demi langkah sebelum mulai bekerja. Ditampilkan ke pengguna di Jejak agen.")
                 .stringArray("steps", "Langkah-langkah rencana, singkat dan berurutan.", true)
                 .handler((ctx, in) -> {
                     List<Object> steps = list(in, "steps");
@@ -241,10 +243,12 @@ public final class PinnacleTools {
                 .summary((ctx, in) -> {
                     String name = str(in, "name");
                     if (findProjectId(ctx, name) != null) {
-                        throw new IllegalArgumentException("Proyek '" + name + "' sudah ada. Pakai nama itu di create_task.");
+                        throw new InputProblem("Proyek '" + name + "' sudah ada. Pakai nama itu di create_task.",
+                                "Proyek \"" + name + "\" sudah ada. Ganti namanya, atau hapus centang usulan ini.");
                     }
                     if (isProjectPlanned(ctx, name)) {
-                        throw new IllegalArgumentException("Proyek '" + name + "' sudah diusulkan di rencana ini. Jangan diusulkan dua kali.");
+                        throw new InputProblem("Proyek '" + name + "' sudah diusulkan di rencana ini. Jangan diusulkan dua kali.",
+                                "Proyek \"" + name + "\" sudah diusulkan di atas. Hapus centang salah satunya.");
                     }
                     Double fee = optNum(in, "fee");
                     return "Proyek baru \"" + name + "\" untuk " + str(in, "client_name")
@@ -270,7 +274,7 @@ public final class PinnacleTools {
                             int id = keys.getInt(1);
                             ctx.recordUndo("kategori_id", id);
                             ctx.recordUndo("created", rowState(ctx, PROJECT_STATE, id));
-                            return "Proyek dibuat (id " + id + ")";
+                            return "Proyek dibuat";
                         }
                     }
                 })
@@ -282,36 +286,37 @@ public final class PinnacleTools {
                         ps.setInt(2, ctx.userId());
                         try (ResultSet rs = ps.executeQuery()) {
                             if (rs.next() && rs.getInt(1) > 0) {
-                                throw new IllegalStateException("Proyek masih berisi task. Batalkan task-nya dulu.");
+                                throw new IllegalStateException("Proyek masih berisi tugas. Batalkan tugasnya dulu.");
                             }
                         }
                     }
                     requireUnchanged(undo, rowState(ctx, PROJECT_STATE, id), "Proyek", "nama_kategori", "Proyek");
                     deleteOwned(ctx, "DELETE FROM kategori WHERE id = ? AND user_id = ?", id, "Proyek");
-                    return "Proyek id " + id + " dibatalkan";
+                    return "Pembuatan proyek dibatalkan";
                 })
                 .build();
     }
 
     static SimpleTool createTask() {
         return SimpleTool.write("create_task", "Buat satu task/sub-task dengan deadline dan estimasi jam.")
-                .prop("title", "string", "Judul task yang konkret.", true)
+                .prop("title", "string", "Judul tugas yang konkret.", true)
                 .prop("deadline", "string", "YYYY-MM-DD atau YYYY-MM-DDTHH:MM.", true)
                 .prop("estimated_hours", "number", "Estimasi jam kerja.", true)
                 .prop("project_name", "string", "Nama proyek (yang sudah ada atau yang diusulkan di rencana ini).", false)
-                .prop("description", "string", "Detail task.", false)
+                .prop("description", "string", "Detail tugas.", false)
                 .prop("priority", "boolean", "Tandai prioritas.", false)
                 .summary((ctx, in) -> {
                     LocalDateTime dl = deadline(in, "deadline");
                     double h = num(in, "estimated_hours");
-                    if (h <= 0 || h > 200) throw new IllegalArgumentException("estimated_hours harus antara 0 dan 200.");
+                    if (h <= 0 || h > 200) throw new InputProblem("estimated_hours harus antara 0 dan 200.", "Estimasi jam harus lebih dari 0 dan paling banyak 200.");
                     String project = optStr(in, "project_name");
                     if (project != null && findProjectId(ctx, project) == null && !isProjectPlanned(ctx, project)) {
-                        throw new IllegalArgumentException("Proyek '" + project + "' tidak ada. Pakai nama dari list_projects "
-                                + "atau usulkan dulu dengan create_project.");
+                        throw new InputProblem("Proyek '" + project + "' tidak ada. Pakai nama dari list_projects "
+                                + "atau usulkan dulu dengan create_project.", "Proyek \"" + project + "\" belum ada. Centang usulan "
+                                + "yang membuat proyek itu, ganti nama proyeknya, atau hapus centang tugas ini.");
                     }
-                    return "Task \"" + str(in, "title") + "\"" + (project != null ? " di " + project : "")
-                            + ", deadline " + dl.toLocalDate() + ", " + fmtHours(h);
+                    return "Tugas \"" + str(in, "title") + "\"" + (project != null ? " di " + project : "")
+                            + ", deadline " + ctx.date(dl) + ", " + fmtHours(h);
                 })
                 .handler((ctx, in) -> {
                     Integer projectId = null;
@@ -336,15 +341,15 @@ public final class PinnacleTools {
                             int id = keys.getInt(1);
                             ctx.recordUndo("task_id", id);
                             ctx.recordUndo("created", rowState(ctx, TASK_STATE, id));
-                            return "Task dibuat (id " + id + ")";
+                            return "Tugas dibuat";
                         }
                     }
                 })
                 .undo((ctx, undo) -> {
                     int id = ((Number) undo.get("task_id")).intValue();
                     requireUnchanged(undo, rowState(ctx, TASK_STATE, id), "Tugas", "judul", "Semua Tugas");
-                    deleteOwned(ctx, "DELETE FROM task WHERE id = ? AND idUser = ?", id, "Task");
-                    return "Task id " + id + " dibatalkan";
+                    deleteOwned(ctx, "DELETE FROM task WHERE id = ? AND idUser = ?", id, "Tugas");
+                    return "Pembuatan tugas dibatalkan";
                 })
                 .build();
     }
@@ -360,12 +365,13 @@ public final class PinnacleTools {
                     for (PendingAction p : ctx.planned()) {
                         if (p.tool().name().equals("reschedule_task") && p.status() != PendingAction.Status.REJECTED
                                 && Integer.valueOf(taskId).equals(optInt(p.input(), "task_id"))) {
-                            throw new IllegalArgumentException("Task " + taskId + " sudah diusulkan untuk digeser (usulan #" + p.seq() + ").");
+                            throw new InputProblem("Task " + taskId + " sudah diusulkan untuk digeser (usulan #" + p.seq() + ").",
+                                    "Tugas \"" + task[0] + "\" sudah digeser di usulan #" + p.seq() + ". Hapus centang salah satunya.");
                         }
                     }
-                    String from = task[1] != null ? task[1].substring(0, 10) : "tanpa deadline";
-                    return "Geser \"" + task[0] + "\" dari " + from + " ke "
-                            + deadline(in, "new_deadline").toLocalDate() + " (" + str(in, "reason") + ")";
+                    String from = task[1] == null ? "tanpa deadline" : ctx.date(storedDeadline(task[1]));
+                    return "Geser \"" + task[0] + "\" dari " + from + " ke " + ctx.date(deadline(in, "new_deadline"))
+                            + ". Alasan: " + str(in, "reason").replaceAll("\\.+$", "");
                 })
                 .handler((ctx, in) -> {
                     int id = integer(in, "task_id");
@@ -375,16 +381,16 @@ public final class PinnacleTools {
                     ctx.recordUndo("task_id", id);
                     ctx.recordUndo("old_deadline", oldDeadline);
                     ctx.recordUndo("new_deadline", newDeadline);
-                    return "Deadline task " + id + " digeser";
+                    return "Deadline digeser";
                 })
                 .undo((ctx, undo) -> {
                     int id = ((Number) undo.get("task_id")).intValue();
-                    String current = findTask(ctx, id)[1];
-                    if (!String.valueOf(undo.get("new_deadline")).equals(current)) {
-                        throw new IllegalStateException("Deadline task " + id + " sudah diubah lagi setelahnya, jadi tidak dibatalkan.");
+                    String[] task = findTask(ctx, id);
+                    if (!String.valueOf(undo.get("new_deadline")).equals(task[1])) {
+                        throw new IllegalStateException("Deadline \"" + task[0] + "\" sudah diubah lagi setelahnya, jadi tidak dibatalkan.");
                     }
                     updateDeadline(ctx, id, (String) undo.get("old_deadline"));
-                    return "Deadline task " + id + " dikembalikan";
+                    return "Deadline dikembalikan";
                 })
                 .build();
     }
@@ -418,8 +424,8 @@ public final class PinnacleTools {
                     String html = "<!DOCTYPE html><html lang=id><meta charset=utf-8><title>Penawaran</title>"
                             + "<style>body{font-family:sans-serif;max-width:720px;margin:40px auto}td{padding:6px;border-bottom:1px solid #ddd}.r{text-align:right}</style>"
                             + "<h1>Penawaran Harga</h1><p>Kepada: <b>" + esc(str(in, "client_name")) + "</b><br>Proyek: "
-                            + esc(str(in, "project_name")) + "<br>Tanggal: " + LocalDate.now()
-                            + (optStr(in, "valid_until") != null ? "<br>Berlaku sampai: " + date(in, "valid_until") : "")
+                            + esc(str(in, "project_name")) + "<br>Tanggal: " + DateText.date(LocalDate.now())
+                            + (optStr(in, "valid_until") != null ? "<br>Berlaku sampai: " + DateText.date(date(in, "valid_until")) : "")
                             + "</p><table width=100%>" + rows + "<tr><td><b>Total</b></td><td class=r><b>" + rupiah(total(in))
                             + "</b></td></tr></table>"
                             + (optStr(in, "notes") != null ? "<p>" + esc(str(in, "notes")) + "</p>" : "") + "</html>";
@@ -468,13 +474,18 @@ public final class PinnacleTools {
         return false;
     }
 
+    /** Data lama bisa berupa tanggal saja, atau memakai spasi di antara tanggal dan jam. */
+    private static LocalDateTime storedDeadline(String text) {
+        return text.length() > 10 ? LocalDateTime.parse(text.replace(' ', 'T')) : DateText.endOf(LocalDate.parse(text));
+    }
+
     private static void updateDeadline(ToolContext ctx, int id, String deadline) throws SQLException {
         try (PreparedStatement ps = ctx.connection().prepareStatement(
                 "UPDATE task SET deadline = ? WHERE id = ? AND idUser = ?")) {
             ps.setString(1, deadline);
             ps.setInt(2, id);
             ps.setInt(3, ctx.userId());
-            if (ps.executeUpdate() != 1) throw new IllegalStateException("Task " + id + " tidak bisa diubah.");
+            if (ps.executeUpdate() != 1) throw new IllegalStateException("Tugas ini tidak bisa diubah.");
         }
     }
 
@@ -482,7 +493,7 @@ public final class PinnacleTools {
         try (PreparedStatement ps = ctx.connection().prepareStatement(sql)) {
             ps.setInt(1, id);
             ps.setInt(2, ctx.userId());
-            if (ps.executeUpdate() != 1) throw new IllegalStateException(label + " id " + id + " sudah tidak ada.");
+            if (ps.executeUpdate() != 1) throw new IllegalStateException(label + " ini sudah tidak ada.");
         }
     }
 
@@ -524,7 +535,7 @@ public final class PinnacleTools {
             ps.setInt(1, id);
             ps.setInt(2, ctx.userId());
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) throw new IllegalArgumentException("Task id " + id + " tidak ditemukan.");
+                if (!rs.next()) throw new InputProblem("Task id " + id + " tidak ditemukan.", "Tugas ini sudah tidak ada.");
                 return new String[]{rs.getString(1), rs.getString(2)};
             }
         }
@@ -535,17 +546,17 @@ public final class PinnacleTools {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Object o : list(in, "items")) {
             if (!(o instanceof Map<?, ?> m) || !(m.get("amount") instanceof Number) || m.get("description") == null) {
-                throw new IllegalArgumentException("Setiap item butuh 'description' dan 'amount' (angka).");
+                throw new InputProblem("Setiap item butuh 'description' dan 'amount' (angka).", "Setiap item butuh keterangan dan harga.");
             }
             String description = m.get("description").toString();
-            if (description.isBlank()) throw new IllegalArgumentException("Setiap item butuh 'description'.");
+            if (description.isBlank()) throw new InputProblem("Setiap item butuh 'description'.", "Setiap item butuh keterangan.");
             double amount = ((Number) m.get("amount")).doubleValue();
             if (!(amount > 0) || Double.isInfinite(amount)) {
-                throw new IllegalArgumentException("Nominal item '" + description + "' harus lebih dari 0.");
+                throw new InputProblem("Nominal item '" + description + "' harus lebih dari 0.", "Harga \"" + description + "\" harus lebih dari 0.");
             }
             out.add((Map<String, Object>) m);
         }
-        if (out.isEmpty()) throw new IllegalArgumentException("'items' tidak boleh kosong.");
+        if (out.isEmpty()) throw new InputProblem("'items' tidak boleh kosong.", "Rincian harga tidak boleh kosong.");
         return out;
     }
 

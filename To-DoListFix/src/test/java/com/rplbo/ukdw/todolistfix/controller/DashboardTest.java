@@ -22,7 +22,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static com.rplbo.ukdw.todolistfix.FxTestSupport.*;
@@ -151,6 +154,18 @@ class DashboardTest {
         for (String list : List.of("vboxDaftarSemuaTugas", "vboxRingkasanPrioritas", "vboxRingkasanKategori")) {
             assertEquals(1, fx(() -> rows(s, list)).size(), list);
             assertEquals(1.0, fx(() -> s.<VBox>node(list).getOpacity()), list);
+        }
+    }
+
+    @Test
+    void theCalendarNamesTheMonthInIndonesian() throws Exception {
+        Locale original = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+        try {
+            String title = fx(() -> load("todolist").<Labeled>node("lblMnthYrCal").getText());
+            assertEquals(YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", new Locale("id", "ID"))), title);
+        } finally {
+            Locale.setDefault(original);
         }
     }
 }

@@ -71,7 +71,7 @@
                   </StackPane>
                   <VBox spacing="1">
                      <children>
-                        <Label fx:id="lblname" text="User" styleClass="user-name"/>
+                        <Label fx:id="lblname" text="Pengguna" styleClass="user-name"/>
                         <Label text="Freelancer" styleClass="user-role"/>
                      </children>
                   </VBox>
@@ -131,7 +131,7 @@
                            <SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="chip-glyph"/>
                         </children>
                      </StackPane>
-                     <Label fx:id="lblCountRuns" text="0 run agen" styleClass="stat-label"/>
+                     <Label fx:id="lblCountRuns" text="0 rencana agen" styleClass="stat-label"/>
                   </children>
                </HBox>
                <HBox styleClass="stat, tone-emerald">

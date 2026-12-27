@@ -3,8 +3,14 @@ package com.rplbo.ukdw.todolistfix.util;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * Tanggal untuk dibaca pengguna, selalu dalam bahasa Indonesia apa pun bahasa Windows-nya. Tanggal di input
@@ -16,6 +22,12 @@ public final class DateText {
     private static final DateTimeFormatter DAY_MONTH = DateTimeFormatter.ofPattern("d MMM", LOCALE);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", LOCALE);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", LOCALE);
+    private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", LOCALE);
+    private static final DateTimeFormatter FULL = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", LOCALE);
+    /** Bentuk tanggal yang boleh diketik; bulan boleh disingkat, huruf besar kecil bebas. */
+    private static final List<DateTimeFormatter> TYPED = Stream.of("d MMM uuuu", "d MMMM uuuu", "d/M/uuuu", "d-M-uuuu", "uuuu-M-d")
+            .map(p -> new DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern(p).toFormatter(LOCALE)
+                    .withResolverStyle(ResolverStyle.STRICT)).toList(); // 31 Feb ditolak, bukan diam-diam menjadi 28 Feb
     private static final LocalTime END_OF_DAY = LocalTime.of(23, 59);
 
     private DateText() {}
@@ -25,6 +37,24 @@ public final class DateText {
 
     /** "3 Jan 2027". */
     public static String date(LocalDate date) { return DATE.format(date); }
+
+    /** "Senin, 4 Jan 2027". */
+    public static String fullDate(LocalDate date) { return FULL.format(date); }
+
+    /** "Januari 2027". */
+    public static String month(YearMonth month) { return MONTH.format(month); }
+
+    /** Tanggal yang diketik pengguna: "3 Jan 2027", "3 Januari 2027", "3/1/2027", "3-1-2027", atau "2027-01-03". */
+    public static LocalDate parse(String text) {
+        for (DateTimeFormatter format : TYPED) {
+            try {
+                return LocalDate.parse(text.trim(), format);
+            } catch (DateTimeParseException e) {
+                // coba bentuk berikutnya
+            }
+        }
+        throw new DateTimeParseException("Tanggal tidak dikenal", text, 0);
+    }
 
     /** "3 Jan 2027, 17:00"; jamnya dihilangkan bila pengguna hanya memilih tanggal (23:59, atau 00:00 di data lama). */
     public static String deadline(LocalDateTime deadline) {

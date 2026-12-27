@@ -1,7 +1,10 @@
 package com.rplbo.ukdw.todolistfix.agent;
 
+import com.rplbo.ukdw.todolistfix.util.DateText;
+
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +15,7 @@ public final class ToolContext {
     private final Connection connection;
     private final Path outputDir;
     private final List<PendingAction> planned;
+    private final boolean forAgent;
     private final Map<String, Object> undoData = new LinkedHashMap<>();
 
     public ToolContext(int userId, Connection connection, Path outputDir) {
@@ -24,16 +28,29 @@ public final class ToolContext {
      *                create_task yang merujuk proyek dari create_project di rencana yang sama.
      */
     public ToolContext(int userId, Connection connection, Path outputDir, List<PendingAction> planned) {
+        this(userId, connection, outputDir, planned, false);
+    }
+
+    private ToolContext(int userId, Connection connection, Path outputDir, List<PendingAction> planned, boolean forAgent) {
         this.userId = userId;
         this.connection = connection;
         this.outputDir = outputDir;
         this.planned = planned;
+        this.forAgent = forAgent;
     }
 
     public int userId() { return userId; }
     public Connection connection() { return connection; }
     public Path outputDir() { return outputDir; }
     public List<PendingAction> planned() { return planned; }
+
+    /** Konteks yang sama, tetapi ringkasannya untuk Claude. */
+    ToolContext forAgent() { return new ToolContext(userId, connection, outputDir, planned, true); }
+
+    /** Deadline di ringkasan aksi: "3 Jan 2027" untuk pengguna, YYYY-MM-DD untuk Claude. */
+    public String date(LocalDateTime deadline) {
+        return forAgent ? deadline.toLocalDate().toString() : DateText.deadline(deadline);
+    }
 
     /** Dipanggil handler WRITE untuk menyimpan data yang dibutuhkan undo (misalnya deadline lama). */
     public void recordUndo(String key, Object value) { undoData.put(key, value); }

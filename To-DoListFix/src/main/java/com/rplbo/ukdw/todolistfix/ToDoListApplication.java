@@ -3,6 +3,7 @@ package com.rplbo.ukdw.todolistfix;
 import com.rplbo.ukdw.todolistfix.controller.AgentSession;
 import com.rplbo.ukdw.todolistfix.controller.SearchableController;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
@@ -28,6 +29,7 @@ import java.nio.file.StandardOpenOption;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.List;
+import java.util.Locale;
 
 public class ToDoListApplication extends Application {
     private static Stage primaryStage;
@@ -37,6 +39,7 @@ public class ToDoListApplication extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+        useIndonesianFormats();
         Platform.setImplicitExit(false);
         stage.initStyle(StageStyle.UNDECORATED);
 
@@ -71,7 +74,7 @@ public class ToDoListApplication extends Application {
         try {
             DatabaseUtil.initializeDatabase();
             boolean loggedIn = SessionHelper.restoreRememberedUser() != -1;
-            primaryStage.setTitle(loggedIn ? "Pinnacle" : "Pinnacle - Login");
+            primaryStage.setTitle(loggedIn ? "Pinnacle" : "Pinnacle - Masuk");
             root = loadFXML(loggedIn ? "todolist" : "login");
         } catch (Exception e) {
             AppLog.error("Aplikasi gagal dibuka", e);
@@ -91,6 +94,11 @@ public class ToDoListApplication extends Application {
             event.consume();
             requestExit();
         });
+    }
+
+    /** Kalender dan angka memakai format Indonesia walau bahasa Windows-nya lain. */
+    public static void useIndonesianFormats() {
+        Locale.setDefault(Locale.Category.FORMAT, DateText.LOCALE);
     }
 
     /** Satu-satunya jalan keluar dari aplikasi. Minta konfirmasi bila agen masih bekerja. */

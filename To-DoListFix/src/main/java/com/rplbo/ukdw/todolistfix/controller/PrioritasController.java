@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
@@ -31,7 +32,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -69,12 +69,12 @@ public class PrioritasController implements Initializable {
         this.currentUserId = SessionHelper.getUserId();
 
         if (currentUserId == -1) {
-            if (lblname != null) lblname.setText("Guest");
+            if (lblname != null) lblname.setText("Tamu");
             tableViewPrioritas.setPlaceholder(new Label("Masuk dulu untuk melihat tugas prioritas."));
             if (lblSumPrioritas != null) lblSumPrioritas.setText("Semua Prioritas");
         } else {
             String username = getUsernameFromDatabase(currentUserId);
-            if (lblname != null) lblname.setText(username != null ? username : "User");
+            if (lblname != null) lblname.setText(username != null ? username : "Pengguna");
             configureTableColumns();
             loadTugasPrioritas();
         }
@@ -101,7 +101,7 @@ public class PrioritasController implements Initializable {
             sb.append((i + 1)).append(". ").append(t.getJudul());
             if (t.getDeadline() != null) {
                 sb.append(" (deadline: ")
-                  .append(t.getDeadline().format(DateTimeFormatter.ofPattern("dd MMM yyyy")))
+                  .append(DateText.deadline(t.getDeadline()))
                   .append(")");
             }
             if (i < prioritasTaskList.size() - 1) sb.append("; ");
@@ -139,10 +139,10 @@ public class PrioritasController implements Initializable {
     @FXML private void handleLogoutClick(MouseEvent event) {
         SessionHelper.clearUserId(); AgentSession.clear();
         try {
-            ToDoListApplication.setRoot("login", "Login", false);
+            ToDoListApplication.setRoot("login", "Masuk", false);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke halaman login", e);
-            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
+            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
         }
     }
 
@@ -169,7 +169,7 @@ public class PrioritasController implements Initializable {
     private void loadTugasPrioritas() {
         if (currentUserId == -1) {
             prioritasTaskList.clear();
-            tableViewPrioritas.setPlaceholder(new Label("Login untuk melihat tugas prioritas."));
+            tableViewPrioritas.setPlaceholder(new Label("Masuk untuk melihat tugas prioritas."));
             if (lblSumPrioritas != null) lblSumPrioritas.setText("Semua Prioritas (0)");
             return;
         }
@@ -233,7 +233,7 @@ public class PrioritasController implements Initializable {
                 if (rs.next()) return rs.getString("username");
             }
         } catch (SQLException e) { AppLog.error("Gagal membaca nama pengguna", e); }
-        return "User";
+        return "Pengguna";
     }
 
     @FXML private void handleAgentClick(javafx.scene.input.MouseEvent event) { ShellSupport.agent(); }
