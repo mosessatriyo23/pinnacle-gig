@@ -3,6 +3,7 @@ module com.rplbo.ukdw.todolistfix {
     requires javafx.fxml;
     requires java.desktop;
     requires java.sql;
+    requires java.logging;
     requires jbcrypt;
     requires java.prefs;
     requires com.anthropic.core;

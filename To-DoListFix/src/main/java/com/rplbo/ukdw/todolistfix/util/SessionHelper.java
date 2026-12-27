@@ -80,7 +80,7 @@ public final class SessionHelper {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("Token login tidak bisa diperiksa: " + e.getMessage());
+            AppLog.error("Gagal memeriksa login yang diingat", e);
         }
         prefs.remove(TOKEN_KEY);
         return -1;
@@ -99,7 +99,7 @@ public final class SessionHelper {
             ps.executeUpdate();
             prefs().put(TOKEN_KEY, token);
         } catch (SQLException e) {
-            System.err.println("Login tidak bisa diingat: " + e.getMessage());
+            AppLog.error("Gagal menyimpan login yang diingat", e);
         }
     }
 
@@ -115,7 +115,7 @@ public final class SessionHelper {
             ps.setString(2, LocalDateTime.now().toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            System.err.println("Token login tidak bisa dihapus: " + e.getMessage());
+            AppLog.error("Gagal menghapus login yang diingat", e);
         }
     }
 

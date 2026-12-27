@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
@@ -105,6 +106,7 @@ public class ActivityLogController {
                     }
                 }
             } catch (Exception e) {
+                AppLog.error("Gagal membaca log aktivitas", e);
                 DialogUtil.showError("Log aktivitas", "Gagal membaca log: " + e.getMessage());
             }
         }
@@ -304,6 +306,7 @@ public class ActivityLogController {
             try {
                 Desktop.getDesktop().open(file.toFile());
             } catch (Exception ex) {
+                AppLog.error("Gagal membuka file hasil", ex);
                 javafx.application.Platform.runLater(() ->
                         DialogUtil.showError("Buka file", "Gagal membuka " + file + ": " + ex.getMessage()));
             }
@@ -321,6 +324,7 @@ public class ActivityLogController {
             AgentSession.executor().undoAction(e.id(), SessionHelper.getUserId());
             reload();
         } catch (Exception ex) {
+            AppLog.error("Undo gagal", ex);
             DialogUtil.showError("Tidak bisa dibatalkan", ex.getMessage());
         }
     }
@@ -334,6 +338,7 @@ public class ActivityLogController {
             AgentSession.executor().undoRun(runId, SessionHelper.getUserId());
             reload();
         } catch (Exception ex) {
+            AppLog.error("Undo gagal", ex);
             DialogUtil.showError("Tidak bisa dibatalkan", ex.getMessage());
         }
     }

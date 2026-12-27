@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
@@ -287,7 +288,7 @@ public class TambahTugasController {
 
         } catch (SQLException e) {
 
-            e.printStackTrace();
+            AppLog.error("Gagal menyimpan tugas", e);
 
             DialogUtil.showError(
                     "Database Error",
@@ -315,7 +316,7 @@ public class TambahTugasController {
                 kategoriComboBox.setPromptText("Pilih Proyek");
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal memuat daftar proyek", e);
             DialogUtil.showError(
                     "Error Database",
                     "Gagal memuat daftar proyek: " + e.getMessage()
@@ -332,7 +333,7 @@ public class TambahTugasController {
                 if (rs.next()) return rs.getString("username");
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal membaca proyek", e);
         }
         return null;
     }
@@ -353,7 +354,7 @@ public class TambahTugasController {
         try {
             loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/semuatugas.fxml", event);
         } catch (IOException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal kembali ke Semua Tugas", e);
             DialogUtil.showError(
                     "Gagal Kembali",
                     "Tidak dapat memuat halaman Semua Tugas."

@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.PlanExecutor;
@@ -274,6 +275,7 @@ public class ReviewPlanController {
             try {
                 problems = AgentSession.executor().validate(actions, SessionHelper.getUserId());
             } catch (Exception e) {
+                AppLog.error("Gagal memeriksa rencana", e);
                 problems = List.of("Tidak bisa memeriksa rencana: " + e.getMessage());
             }
         }
@@ -340,6 +342,7 @@ public class ReviewPlanController {
             // Tidak ada yang dijalankan; masalah validasi tampil lagi di layar lewat refresh().
             AgentSession.finishExecution(execution, false);
             if (!(task.getException() instanceof PlanValidationException)) {
+                AppLog.error("Gagal menjalankan rencana", task.getException());
                 DialogUtil.showError("Gagal menjalankan rencana", task.getException().getMessage());
             }
         });
@@ -398,6 +401,7 @@ public class ReviewPlanController {
             showExecutedState();
             DialogUtil.showSuccess("Perubahan dibatalkan", count + " aksi berhasil dibatalkan.");
         } catch (Exception e) {
+            AppLog.error("Undo gagal", e);
             DialogUtil.showError("Undo gagal", e.getMessage());
         }
     }
@@ -453,6 +457,7 @@ public class ReviewPlanController {
         try {
             if (!PinService.hasPin(userId)) return createPin(userId);
         } catch (Exception e) {
+            AppLog.error("Gagal membaca PIN", e);
             DialogUtil.showError("PIN", "Tidak bisa membaca PIN: " + e.getMessage());
             return false;
         }
@@ -478,6 +483,7 @@ public class ReviewPlanController {
                 return true;
             }
         } catch (Exception e) {
+            AppLog.error("Gagal memeriksa PIN", e);
             DialogUtil.showError("PIN", e.getMessage());
             return false;
         }
@@ -512,6 +518,7 @@ public class ReviewPlanController {
             PinService.setPin(userId, pin.getText());
             return true;
         } catch (Exception e) {
+            AppLog.error("Gagal menyimpan PIN", e);
             DialogUtil.showError("PIN", "Gagal menyimpan PIN: " + e.getMessage());
             return false;
         }

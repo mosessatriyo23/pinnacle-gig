@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
@@ -133,7 +134,6 @@ public class PrioritasController implements Initializable {
     }
 
     @FXML private void handleExitClick(MouseEvent event) {
-        System.out.println("handleExitClick dipanggil!");
         ToDoListApplication.requestExit();
     }
 
@@ -142,7 +142,7 @@ public class PrioritasController implements Initializable {
         try {
             ToDoListApplication.setRoot("login", "Login", false);
         } catch (IOException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal kembali ke halaman login", e);
             showAlert(Alert.AlertType.ERROR, "Logout Error", "Gagal kembali ke halaman login.");
         }
     }
@@ -219,7 +219,7 @@ public class PrioritasController implements Initializable {
                 lblSumPrioritas.setText("Semua Prioritas (" + filtered.size() + ")");
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal memuat tugas prioritas", e);
             showAlert(Alert.AlertType.ERROR, "Error Database", "Kesalahan SQL: " + e.getMessage());
             prioritasTaskList.clear();
         }
@@ -254,7 +254,7 @@ public class PrioritasController implements Initializable {
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) return rs.getString("username");
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) { AppLog.error("Gagal membaca nama pengguna", e); }
         return "User";
     }
 

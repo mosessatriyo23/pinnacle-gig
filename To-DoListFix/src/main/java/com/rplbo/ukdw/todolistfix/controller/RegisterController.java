@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.UserDAO;
 import com.rplbo.ukdw.todolistfix.dao.UserDAOManager;
@@ -82,6 +83,7 @@ public class RegisterController {
             currentStage.getScene().setRoot(root);
             currentStage.show();
         } catch (Exception e) {
+            AppLog.error("Gagal membuka halaman login", e);
             showAlert(AlertType.ERROR, "Error", "Could not navigate to login page: " + e.getMessage());
         }
     }

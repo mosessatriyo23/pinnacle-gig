@@ -41,7 +41,7 @@ public class DialogUtil {
             CustomDialogController controller = loader.getController();
             controller.setSuccess(title, message);
             createStage(root).showAndWait();
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) { AppLog.error("Gagal menampilkan dialog", e); }
     }
 
     public static void showError(String title, String message) {
@@ -53,7 +53,7 @@ public class DialogUtil {
             CustomDialogController controller = loader.getController();
             controller.setError(title, message);
             createStage(root).showAndWait();
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) { AppLog.error("Gagal menampilkan dialog", e); }
     }
 
     public static void showWarning(String title, String message) {
@@ -65,7 +65,7 @@ public class DialogUtil {
             CustomDialogController controller = loader.getController();
             controller.setWarning(title, message);
             createStage(root).showAndWait();
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) { AppLog.error("Gagal menampilkan dialog", e); }
     }
 
     public static boolean showConfirm(String title, String message) {
@@ -79,6 +79,6 @@ public class DialogUtil {
             Stage stage = createStage(root);
             stage.showAndWait();
             return controller.isConfirmed();
-        } catch (Exception e) { e.printStackTrace(); return false; }
+        } catch (Exception e) { AppLog.error("Gagal menampilkan dialog", e); return false; }
     }
 }

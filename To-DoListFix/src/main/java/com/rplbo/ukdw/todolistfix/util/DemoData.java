@@ -51,7 +51,7 @@ public final class DemoData {
             task(conn, userId, admin, "Kirim invoice termin 1 Batik Lestari", t.plusDays(1), 1, true, false);
             task(conn, userId, admin, "Update portofolio Behance", t.plusDays(15), 5, false, false);
             conn.commit();
-            System.out.println("Data demo dibuat (akun: " + USERNAME + ")");
+            AppLog.info("Akun dan data contoh dibuat");
         } catch (SQLException e) {
             conn.rollback();
             throw e;

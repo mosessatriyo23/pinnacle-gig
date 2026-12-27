@@ -116,12 +116,13 @@ public class AiService {
             answer = transport.send(prompt);
         } catch (AiException e) {
             throw e;
-        } catch (IllegalStateException e) {
-            throw new AiException("AI belum aktif. Ikuti langkah 3 di README untuk menghubungkannya.", e);
-        } catch (AnthropicServiceException e) {
-            throw new AiException("Layanan AI sedang bermasalah (kode " + e.statusCode() + "). Coba lagi sebentar lagi.", e);
         } catch (Exception e) {
-            throw new AiException("Tidak bisa terhubung ke AI. Cek koneksi internet, lalu coba lagi.", e);
+            AppLog.error("Permintaan AI gagal", new AiException(null, e));
+            throw new AiException(e instanceof IllegalStateException
+                    ? "AI belum aktif. Ikuti langkah 3 di README untuk menghubungkannya."
+                    : e instanceof AnthropicServiceException api
+                    ? "Layanan AI sedang bermasalah (kode " + api.statusCode() + "). Coba lagi sebentar lagi."
+                    : "Tidak bisa terhubung ke AI. Cek koneksi internet, lalu coba lagi.", e);
         }
         if (answer == null || answer.isBlank()) throw new AiException("AI tidak memberikan jawaban. Coba lagi.", null);
         return answer.trim();

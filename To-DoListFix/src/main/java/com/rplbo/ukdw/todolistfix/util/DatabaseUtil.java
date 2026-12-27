@@ -25,10 +25,10 @@ public class DatabaseUtil {
             // Versi lama menyimpan database di folder kerja; bawa datanya sekali saat pertama pindah.
             if (!Files.exists(DB_FILE) && Files.isRegularFile(LEGACY_DB)) {
                 Files.copy(LEGACY_DB, DB_FILE);
-                System.out.println("Database lama disalin ke " + DB_FILE);
+                AppLog.info("Database lama disalin ke " + DB_FILE);
             }
         } catch (IOException e) {
-            System.err.println("Tidak bisa menyiapkan folder data: " + e.getMessage());
+            AppLog.error("Gagal menyiapkan folder data", e);
         }
         return "jdbc:sqlite:" + DB_FILE.toAbsolutePath().toString().replace('\\', '/');
     }
@@ -36,20 +36,52 @@ public class DatabaseUtil {
     static {
         try {
             Class.forName("org.sqlite.JDBC");
-            System.out.println("SQLite JDBC driver successfully loaded");
         } catch (ClassNotFoundException e) {
-            System.err.println("FATAL ERROR: SQLite JDBC driver not found");
-            System.exit(1);
+            // Koneksi pertama akan gagal, lalu kegagalannya dijelaskan saat aplikasi dibuka.
+            AppLog.error("Driver SQLite tidak ditemukan", e);
         }
+    }
+
+    /** File database yang dipakai, atau null bila bukan file (misalnya database di memori). */
+    private static Path databaseFile() {
+        String prefix = "jdbc:sqlite:";
+        return DB_URL.startsWith(prefix) && !DB_URL.contains(":memory:") ? Path.of(DB_URL.substring(prefix.length())) : null;
     }
 
     /** File kunci satu instance, di samping file database yang dipakai. */
     public static Path lockFile() {
-        String prefix = "jdbc:sqlite:";
-        if (DB_URL.startsWith(prefix) && !DB_URL.contains(":memory:")) {
-            return Path.of(DB_URL.substring(prefix.length()) + ".lock");
+        Path db = databaseFile();
+        return db != null ? Path.of(db + ".lock") : DATA_DIR.resolve(".lock");
+    }
+
+    /** Folder catatan kesalahan, di samping file database yang dipakai. */
+    public static Path logDir() {
+        return lockFile().toAbsolutePath().resolveSibling("logs");
+    }
+
+    /** Penjelasan untuk pengguna saat aplikasi gagal dibuka: penyebab, lokasi database, dan langkah berikutnya. */
+    public static String startupProblem(Throwable error) {
+        Throwable cause = error;
+        while (cause != null && !(cause instanceof SQLException)) cause = cause.getCause();
+        if (cause == null) {
+            return "Halaman awal tidak bisa dimuat. Coba buka lagi. Kalau masih gagal, pasang ulang aplikasinya."
+                    + AppLog.locationHint();
         }
-        return DATA_DIR.resolve(".lock");
+        Path db = databaseFile();
+        // Kode hasil utama SQLite (https://www.sqlite.org/rescode.html). Folder yang tidak ada tidak diberi kode oleh driver.
+        boolean noFolder = db != null && !Files.isDirectory(db.toAbsolutePath().getParent());
+        String[] text = switch (noFolder ? 14 : ((SQLException) cause).getErrorCode() & 0xFF) {
+            case 11, 26 -> new String[]{"File database rusak atau bukan milik Pinnacle Gig.",
+                    "Ganti nama file itu (jangan dihapus, isinya mungkin masih bisa diselamatkan), lalu buka lagi aplikasinya untuk mulai dengan database baru."};
+            case 5, 6 -> new String[]{"Database sedang dipakai program lain.",
+                    "Tutup program yang membuka file itu, lalu buka lagi aplikasinya."};
+            case 3, 8, 14, 23 -> new String[]{"Database tidak bisa dibuka atau ditulis.",
+                    "Pastikan foldernya ada dan akun Windows kamu boleh menulis di sana, lalu buka lagi aplikasinya."};
+            case 13 -> new String[]{"Penyimpanan komputer penuh.", "Kosongkan ruang di disk itu, lalu buka lagi aplikasinya."};
+            default -> new String[]{"Database tidak bisa disiapkan.", "Coba buka lagi. Kalau masih gagal, simpan salinan file itu dan laporkan masalahnya."};
+        };
+        return text[0] + "\n\nLokasi database: " + (db != null ? db.toAbsolutePath() : DB_URL) + "\n\n" + text[1]
+                + AppLog.locationHint();
     }
 
     public static Connection getConnection() throws SQLException {
@@ -80,7 +112,6 @@ public class DatabaseUtil {
                 DemoData.seedIfEmpty(conn);
             }
         } catch (SQLException e) {
-            System.err.println("Database initialization failed: " + e.getMessage());
             throw new RuntimeException("Database initialization failed", e);
         }
     }
@@ -177,7 +208,6 @@ public class DatabaseUtil {
             stmt.execute("CREATE INDEX IF NOT EXISTS idx_kategori_user ON kategori(user_id)");
             stmt.execute("CREATE INDEX IF NOT EXISTS idx_agent_log_user_run ON agent_log(user_id, run_id)");
 
-            System.out.println("SQLite database initialized successfully");
         }
     }
 
