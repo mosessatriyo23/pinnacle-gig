@@ -7,6 +7,7 @@ import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -67,11 +68,6 @@ public class KategoriController implements Initializable {
     public void initialize(URL url, ResourceBundle resourceBundle) {
         this.kategoriDao = new KategoriDAOManager();
 
-        if (tabell == null) {
-            AppLog.warn("Tabel proyek tidak ditemukan di kategori.fxml");
-            showAlert(Alert.AlertType.ERROR, "FXML Injection Error", "Komponen tabel utama (tabell) gagal dimuat.");
-            return;
-        }
         tabell.setItems(observableDaftarKategori);
         if (lblJumlahKategori != null) {
             lblJumlahKategori.textProperty().bind(javafx.beans.binding.Bindings.size(observableDaftarKategori)
@@ -170,7 +166,7 @@ public class KategoriController implements Initializable {
             ToDoListApplication.setRoot("login", "Login", false);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke halaman login", e);
-            showAlert(Alert.AlertType.ERROR, "Logout Error", "Gagal kembali ke halaman login.");
+            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
         }
     }
 
@@ -178,7 +174,7 @@ public class KategoriController implements Initializable {
         observableDaftarKategori.clear();
 
         if (this.currentUserId == -1) {
-            tabell.setPlaceholder(new Label("Silakan login untuk melihat dan mengelola proyek Anda."));
+            tabell.setPlaceholder(new Label("Masuk dulu untuk melihat proyek."));
             return;
         }
 
@@ -193,21 +189,12 @@ public class KategoriController implements Initializable {
             if (tabell != null) {
                 tabell.refresh();
                 if (kategoriPengguna.isEmpty()) {
-                    tabell.setPlaceholder(new Label("Belum ada proyek untuk pengguna ini. Klik 'Tambah Proyek'."));
+                    tabell.setPlaceholder(new Label("Belum ada proyek. Klik \"Tambah proyek\" untuk memulai."));
                 }
             }
         } catch (SQLException e) {
             AppLog.error("Gagal memuat daftar proyek", e);
-            showAlert(Alert.AlertType.ERROR, "Gagal Memuat Data", "Terjadi kesalahan SQL saat memuat daftar proyek: " + e.getMessage());
-            if (tabell != null) {
-                tabell.setPlaceholder(new Label("Gagal memuat proyek. Kesalahan database."));
-            }
-        } catch (Exception e) {
-            AppLog.error("Gagal memuat daftar proyek", e);
-            showAlert(Alert.AlertType.ERROR, "Error Tidak Diketahui", "Terjadi kesalahan tidak diketahui saat memuat proyek: " + e.getMessage());
-            if (tabell != null) {
-                tabell.setPlaceholder(new Label("Gagal memuat proyek. Kesalahan tidak diketahui."));
-            }
+            tabell.setPlaceholder(new Label("Proyek gagal dimuat. Buka ulang halaman ini untuk mencoba lagi."));
         }
     }
 
@@ -234,11 +221,7 @@ public class KategoriController implements Initializable {
     private void loadSceneFromEvent(String fxmlFile, MouseEvent event) throws IOException {
         String fxmlPath = FXML_PATH_PREFIX + fxmlFile;
         URL fxmlUrl = getClass().getResource(fxmlPath);
-        if (fxmlUrl == null) {
-            AppLog.warn("Tampilan tidak ditemukan: " + fxmlPath);
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Navigasi", "File FXML tidak ditemukan: " + fxmlFile);
-            return;
-        }
+        if (fxmlUrl == null) throw new IOException("Tampilan tidak ditemukan: " + fxmlPath);
         Parent root = FXMLLoader.load(fxmlUrl);
         Stage stage = (Stage) ((javafx.scene.Node) event.getSource()).getScene().getWindow();
         if (stage != null) {
@@ -257,7 +240,7 @@ public class KategoriController implements Initializable {
     @FXML
     private void handleTambahKategori() {
         if (this.currentUserId == -1) {
-            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk menambah proyek.");
+            DialogUtil.showWarning("Masuk dulu", "Kamu harus masuk untuk menambah proyek.");
             return;
         }
         bukaFormKategori(null, "Tambah Proyek Baru");
@@ -266,19 +249,19 @@ public class KategoriController implements Initializable {
     @FXML
     private void handleEditKategori() {
         if (this.currentUserId == -1) {
-            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk mengedit proyek.");
+            DialogUtil.showWarning("Masuk dulu", "Kamu harus masuk untuk mengedit proyek.");
             return;
         }
         if (tabell == null) return;
         Kategori selectedKategori = tabell.getSelectionModel().getSelectedItem();
         if (selectedKategori != null) {
             if (selectedKategori.getUserId() != this.currentUserId) {
-                showAlert(Alert.AlertType.ERROR, "Akses Ditolak", "Anda tidak memiliki izin untuk mengedit proyek ini.");
+                DialogUtil.showError("Tidak bisa mengedit proyek", "Proyek ini milik akun lain.");
                 return;
             }
             bukaFormKategori(selectedKategori, "Edit Proyek");
         } else {
-            showAlert(Alert.AlertType.WARNING, "Peringatan", "Silakan pilih proyek yang ingin diedit.");
+            DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin diedit di tabel, lalu tekan Edit.");
         }
     }
 
@@ -301,26 +284,23 @@ public class KategoriController implements Initializable {
             }
             stage.setScene(new Scene(root));
             stage.showAndWait();
-        } catch (IOException e) {
-            AppLog.error("Gagal membuka form proyek", e);
-            showAlert(Alert.AlertType.ERROR, "Gagal Membuka Form", "Tidak dapat membuka form proyek: " + e.getMessage());
         } catch (Exception e) {
             AppLog.error("Gagal membuka form proyek", e);
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Form", "Terjadi kesalahan tidak terduga saat membuka form: " + e.getMessage());
+            DialogUtil.showFailure("Form proyek tidak bisa dibuka");
         }
     }
 
     @FXML
     private void handleHapusKategori() {
         if (this.currentUserId == -1) {
-            showAlert(Alert.AlertType.WARNING, "Login Diperlukan", "Anda harus login untuk menghapus proyek.");
+            DialogUtil.showWarning("Masuk dulu", "Kamu harus masuk untuk menghapus proyek.");
             return;
         }
         if (tabell == null) return;
         Kategori selectedKategori = tabell.getSelectionModel().getSelectedItem();
         if (selectedKategori != null) {
             if (selectedKategori.getUserId() != this.currentUserId) {
-                showAlert(Alert.AlertType.ERROR, "Akses Ditolak", "Anda tidak memiliki izin untuk menghapus proyek ini.");
+                DialogUtil.showError("Tidak bisa menghapus proyek", "Proyek ini milik akun lain.");
                 return;
             }
 
@@ -331,56 +311,27 @@ public class KategoriController implements Initializable {
             } catch (SQLException e) {
                 AppLog.error("Gagal menghitung tugas proyek", e);
             }
-            String pesan = "Hapus proyek '" + selectedKategori.getNamaKategori() + "'?";
+            String pesan = "\"" + selectedKategori.getNamaKategori() + "\" dihapus permanen dan tidak bisa dikembalikan.";
             if (jumlahTugas > 0) {
                 pesan += "\n\n" + jumlahTugas + " tugas di proyek ini tidak ikut terhapus. Tugasnya akan tampil sebagai \"tanpa proyek\".";
             }
-            Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION, pesan, ButtonType.YES, ButtonType.NO);
-            confirmAlert.setTitle("Konfirmasi Hapus");
-            confirmAlert.setHeaderText(null);
-            if (tabell.getScene() != null) confirmAlert.initOwner(tabell.getScene().getWindow());
-
-            confirmAlert.showAndWait().ifPresent(response -> {
-                if (response == ButtonType.YES) {
-                    try {
-                        boolean berhasilDihapus = kategoriDao.deleteKategori(selectedKategori.getId(), this.currentUserId);
-                        if (berhasilDihapus) {
-                            showAlert(Alert.AlertType.INFORMATION, "Sukses", "Proyek berhasil dihapus.");
-                            loadKategoriData();
-                        } else {
-                            showAlert(Alert.AlertType.ERROR, "Gagal", "Proyek tidak ditemukan atau gagal dihapus.");
-                        }
-                    } catch (SQLException e) {
-                        AppLog.error("Gagal menghapus proyek", e);
-                        showAlert(Alert.AlertType.ERROR, "Gagal Hapus", "Terjadi kesalahan database: " + e.getMessage());
-                    }
+            if (!DialogUtil.showDanger("Hapus proyek?", pesan, "Hapus proyek")) return;
+            try {
+                if (!kategoriDao.deleteKategori(selectedKategori.getId(), this.currentUserId)) {
+                    DialogUtil.showError("Proyek tidak terhapus", "Proyek ini mungkin sudah dihapus.");
                 }
-            });
+                loadKategoriData();
+            } catch (SQLException e) {
+                AppLog.error("Gagal menghapus proyek", e);
+                DialogUtil.showFailure("Proyek tidak terhapus");
+            }
         } else {
-            showAlert(Alert.AlertType.WARNING, "Peringatan", "Silakan pilih proyek yang ingin dihapus.");
+            DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin dihapus di tabel, lalu tekan Hapus.");
         }
     }
 
     public void refreshTampilanKategori() {
         loadKategoriData();
-    }
-
-    private void showAlert(Alert.AlertType alertType, String title, String message) {
-        if (Platform.isFxApplicationThread()) {
-            Alert alert = new Alert(alertType);
-            alert.setTitle(title);
-            alert.setHeaderText(null);
-            alert.setContentText(message);
-            alert.showAndWait();
-        } else {
-            Platform.runLater(() -> {
-                Alert alert = new Alert(alertType);
-                alert.setTitle(title);
-                alert.setHeaderText(null);
-                alert.setContentText(message);
-                alert.showAndWait();
-            });
-        }
     }
 
     @FXML private void handleAgentClick(javafx.scene.input.MouseEvent event) { ShellSupport.agent(); }

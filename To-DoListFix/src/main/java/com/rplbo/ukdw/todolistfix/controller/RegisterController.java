@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.UserDAO;
 import com.rplbo.ukdw.todolistfix.dao.UserDAOManager;
@@ -14,8 +15,6 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
 import javafx.stage.Stage;
 import org.mindrot.jbcrypt.BCrypt;
 
@@ -81,15 +80,8 @@ public class RegisterController {
             currentStage.show();
         } catch (Exception e) {
             AppLog.error("Gagal membuka halaman login", e);
-            showAlert(AlertType.ERROR, "Error", "Could not navigate to login page: " + e.getMessage());
+            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
         }
     }
 
-    private void showAlert(AlertType type, String title, String content) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-        alert.showAndWait();
-    }
 }

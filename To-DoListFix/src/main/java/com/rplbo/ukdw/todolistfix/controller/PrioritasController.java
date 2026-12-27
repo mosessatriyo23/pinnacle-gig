@@ -7,6 +7,7 @@ import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.AiService;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -70,8 +71,7 @@ public class PrioritasController implements Initializable {
 
         if (currentUserId == -1) {
             if (lblname != null) lblname.setText("Guest");
-            showAlert(Alert.AlertType.ERROR, "Akses Ditolak", "Anda harus login untuk melihat tugas prioritas.");
-            tableViewPrioritas.setPlaceholder(new Label("Silakan login untuk melihat tugas prioritas."));
+            tableViewPrioritas.setPlaceholder(new Label("Masuk dulu untuk melihat tugas prioritas."));
             if (lblSumPrioritas != null) lblSumPrioritas.setText("Semua Prioritas");
         } else {
             String username = getUsernameFromDatabase(currentUserId);
@@ -143,7 +143,7 @@ public class PrioritasController implements Initializable {
             ToDoListApplication.setRoot("login", "Login", false);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke halaman login", e);
-            showAlert(Alert.AlertType.ERROR, "Logout Error", "Gagal kembali ke halaman login.");
+            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
         }
     }
 
@@ -220,8 +220,8 @@ public class PrioritasController implements Initializable {
 
         } catch (SQLException e) {
             AppLog.error("Gagal memuat tugas prioritas", e);
-            showAlert(Alert.AlertType.ERROR, "Error Database", "Kesalahan SQL: " + e.getMessage());
             prioritasTaskList.clear();
+            tableViewPrioritas.setPlaceholder(new Label("Tugas gagal dimuat. Buka ulang halaman ini untuk mencoba lagi."));
         }
     }
 
@@ -235,7 +235,7 @@ public class PrioritasController implements Initializable {
 
     private void loadScene(String fxmlPath, MouseEvent event) throws IOException {
         URL url = getClass().getResource(fxmlPath);
-        if (url == null) { showAlert(Alert.AlertType.ERROR, "Error", "FXML tidak ditemukan: " + fxmlPath); return; }
+        if (url == null) throw new IOException("Tampilan tidak ditemukan: " + fxmlPath);
         Parent root = FXMLLoader.load(url);
         Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         stage.getScene().setRoot(root);
@@ -256,14 +256,6 @@ public class PrioritasController implements Initializable {
             }
         } catch (SQLException e) { AppLog.error("Gagal membaca nama pengguna", e); }
         return "User";
-    }
-
-    private void showAlert(Alert.AlertType type, String title, String msg) {
-        if (Platform.isFxApplicationThread()) {
-            new Alert(type, msg) {{ setTitle(title); setHeaderText(null); }}.showAndWait();
-        } else {
-            Platform.runLater(() -> new Alert(type, msg) {{ setTitle(title); setHeaderText(null); }}.showAndWait());
-        }
     }
 
     @FXML private void handleAgentClick(javafx.scene.input.MouseEvent event) { ShellSupport.agent(); }

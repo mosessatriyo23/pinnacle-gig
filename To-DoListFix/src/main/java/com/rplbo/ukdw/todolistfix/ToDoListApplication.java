@@ -95,12 +95,12 @@ public class ToDoListApplication extends Application {
 
     /** Satu-satunya jalan keluar dari aplikasi. Minta konfirmasi bila agen masih bekerja. */
     public static void requestExit() {
-        if (AgentSession.isRunning() && !DialogUtil.showConfirm("Agen masih berjalan",
-                "Menutup aplikasi akan menghentikan agen yang sedang menyusun rencana. Tetap keluar?")) {
+        if (AgentSession.isRunning() && !DialogUtil.showDanger("Agen masih berjalan",
+                "Menutup aplikasi akan menghentikan agen yang sedang menyusun rencana.", "Hentikan dan keluar")) {
             return;
         }
-        if (AgentSession.isExecuting() && !DialogUtil.showConfirm("Rencana sedang dijalankan",
-                "Menutup aplikasi sekarang bisa membuat rencana tidak selesai dijalankan. Tetap keluar?")) {
+        if (AgentSession.isExecuting() && !DialogUtil.showDanger("Rencana sedang dijalankan",
+                "Menutup aplikasi sekarang bisa membuat rencana tidak selesai dijalankan.", "Tetap keluar")) {
             return;
         }
         AgentSession.clear();

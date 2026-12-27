@@ -95,13 +95,7 @@ public class SemuaTugasController implements Initializable, SearchableController
         this.taskList = FXCollections.observableArrayList();
         this.filteredTasksList = new FilteredList<>(this.taskList, task -> true);
 
-        if (tabell != null) {
-            tabell.setItems(this.filteredTasksList);
-        } else {
-            AppLog.warn("Tabel tugas tidak ditemukan di semuatugas.fxml");
-            showAlert(Alert.AlertType.ERROR, "FXML Error", "Komponen tabel utama (tabell) gagal dimuat.");
-            return;
-        }
+        tabell.setItems(this.filteredTasksList);
 
         ToggleGroup view = new ToggleGroup();
         view.getToggles().addAll(btnAktif, btnArsip);
@@ -150,7 +144,7 @@ public class SemuaTugasController implements Initializable, SearchableController
             ToDoListApplication.setRoot("login", "Login", false);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke halaman login", e);
-            showAlert(Alert.AlertType.ERROR, "Logout Error", "Gagal kembali ke halaman login.");
+            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
         }
     }
 
@@ -192,7 +186,7 @@ public class SemuaTugasController implements Initializable, SearchableController
 
     private void konfirmasiSelesai(Task task) {
         if (!DialogUtil.showConfirm("Tandai selesai?", "\"" + task.getJudul()
-                + "\" akan pindah ke Arsip selesai. Kamu bisa mengembalikannya kapan saja.")) return;
+                + "\" akan pindah ke Arsip selesai. Kamu bisa mengembalikannya kapan saja.", "Tandai selesai")) return;
         if (ubahProgress(task, "Selesai", "menandai tugas selesai")) showUndo(task);
     }
 
@@ -212,10 +206,10 @@ public class SemuaTugasController implements Initializable, SearchableController
                 loadTugas();
                 return true;
             }
-            showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal " + action + ". Tugas ini mungkin sudah dihapus.");
+            DialogUtil.showError("Gagal " + action, "Tugas ini mungkin sudah dihapus.");
         } catch (SQLException e) {
             AppLog.error("Gagal " + action, e);
-            showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal " + action + ". Coba lagi.");
+            DialogUtil.showFailure("Gagal " + action);
         }
         return false;
     }
@@ -381,46 +375,29 @@ public class SemuaTugasController implements Initializable, SearchableController
 
     private void hapusTugasDariDb(Task task) {
         if (task == null || this.currentidUser == -1) return;
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Yakin ingin menghapus tugas '" + task.getJudul() + "' secara permanen?", ButtonType.YES, ButtonType.NO);
-        confirm.setTitle("Konfirmasi Hapus Tugas");
-        confirm.setHeaderText(null);
-        confirm.showAndWait().ifPresent(response -> {
-            if (response == ButtonType.YES) {
-                try {
-                    boolean success = taskDao.deleteTask(task.getId(), this.currentidUser);
-                    if (success) {
-                        if (task == lastFinished) showUndo(null);
-                        loadTugas();
-                        showAlert(Alert.AlertType.INFORMATION, "Sukses", "Tugas '" + task.getJudul() + "' berhasil dihapus.");
-                    } else {
-                        showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal menghapus tugas dari database.");
-                    }
-                } catch (SQLException e) {
-                    AppLog.error("Gagal menghapus tugas", e);
-                    showAlert(Alert.AlertType.ERROR, "Database Error", "Gagal menghapus tugas: " + e.getMessage());
-                }
+        if (!DialogUtil.showDanger("Hapus tugas?", "\"" + task.getJudul() + "\" dihapus permanen dan tidak bisa dikembalikan.",
+                "Hapus tugas")) return;
+        try {
+            if (!taskDao.deleteTask(task.getId(), this.currentidUser)) {
+                DialogUtil.showError("Tugas tidak terhapus", "Tugas ini mungkin sudah dihapus.");
             }
-        });
+            if (task == lastFinished) showUndo(null);
+            loadTugas();
+        } catch (SQLException e) {
+            AppLog.error("Gagal menghapus tugas", e);
+            DialogUtil.showFailure("Tugas tidak terhapus");
+        }
     }
 
     private void editTask(Task task) {
-        if (task == null) {
-            showAlert(Alert.AlertType.WARNING, "Peringatan", "Tidak ada tugas yang dipilih untuk diedit.");
-            return;
-        }
+        if (task == null) return;
         try {
             String fxmlPath = "/com/rplbo/ukdw/todolistfix/edittugas.fxml";
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
             Parent root = loader.load();
 
             EditTugasController editController = loader.getController();
-            if (editController != null) {
-                editController.setTaskToEdit(task, this.currentidUser);
-            } else {
-                AppLog.warn("Controller edittugas.fxml tidak ditemukan");
-                showAlert(Alert.AlertType.ERROR, "Kesalahan Pemuatan Form", "Gagal memuat komponen form edit.");
-                return;
-            }
+            editController.setTaskToEdit(task, this.currentidUser);
 
             Stage editStage = new Stage();
             editStage.initStyle(StageStyle.UNDECORATED);
@@ -434,12 +411,9 @@ public class SemuaTugasController implements Initializable, SearchableController
 
             loadTugas();
 
-        } catch (IOException e) {
-            AppLog.error("Gagal membuka form edit tugas", e);
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Pemuatan FXML", "Gagal membuka form edit tugas: " + e.getMessage());
         } catch (Exception e) {
             AppLog.error("Gagal membuka form edit tugas", e);
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Umum", "Terjadi kesalahan tidak terduga saat membuka form edit: " + e.getMessage());
+            DialogUtil.showFailure("Form edit tugas tidak bisa dibuka");
         }
     }
 
@@ -462,37 +436,21 @@ public class SemuaTugasController implements Initializable, SearchableController
     }
 
     private void loadScene(String fxmlPath) {
-        if (btnHome == null || btnHome.getScene() == null) {
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Navigasi", "Tidak dapat melakukan navigasi.");
-            return;
-        }
         try {
             URL fxmlUrl = getClass().getResource(fxmlPath);
-            if (fxmlUrl == null) {
-                AppLog.warn("Tampilan tidak ditemukan: " + fxmlPath);
-                showAlert(Alert.AlertType.ERROR, "Kesalahan Navigasi", "File tampilan tidak ditemukan: " + fxmlPath);
-                return;
-            }
+            if (fxmlUrl == null) throw new IOException("Tampilan tidak ditemukan");
             Parent root = FXMLLoader.load(fxmlUrl);
             Stage stage = (Stage) btnHome.getScene().getWindow();
             stage.getScene().setRoot(root);
         } catch (IOException e) {
             AppLog.error("Gagal memuat tampilan " + fxmlPath, e);
-            showAlert(Alert.AlertType.ERROR, "Kesalahan Pemuatan", "Gagal memuat tampilan: " + fxmlPath);
+            DialogUtil.showFailure("Halaman tidak bisa dibuka");
         }
     }
     private void startClockThread() {
         ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
-    private void showAlert(Alert.AlertType alertType, String title, String message) {
-        Alert alert = new Alert(alertType);
-        if (ToDoListApplication.getPrimaryStage() != null && ToDoListApplication.getPrimaryStage().isShowing())
-            alert.initOwner(ToDoListApplication.getPrimaryStage());
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
+
     @FXML private void handleSemuaTugasClick(MouseEvent event) {
         try {
             ToDoListApplication.navigateToViewAndPassQuery(
@@ -504,7 +462,7 @@ public class SemuaTugasController implements Initializable, SearchableController
             );
         } catch (IOException e) {
             AppLog.error("Gagal memuat ulang halaman Semua Tugas", e);
-            showAlert(Alert.AlertType.ERROR, "Navigasi Error", "Gagal memuat ulang halaman Semua Tugas.");
+            DialogUtil.showFailure("Halaman tidak bisa dibuka");
         }
     }
     @FXML private void handleHomeClick(MouseEvent event) { loadScene("/com/rplbo/ukdw/todolistfix/todolist.fxml"); }
@@ -527,11 +485,7 @@ public class SemuaTugasController implements Initializable, SearchableController
 
         } catch (IOException e) {
             AppLog.error("Gagal membuka form tambah tugas", e);
-            showAlert(
-                    Alert.AlertType.ERROR,
-                    "Kesalahan Pemuatan FXML",
-                    "Gagal memuat halaman tambah tugas: " + e.getMessage()
-            );
+            DialogUtil.showFailure("Form tambah tugas tidak bisa dibuka");
         }
     }
 

@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.UserDAO;
 import com.rplbo.ukdw.todolistfix.dao.UserDAOManager;
@@ -17,8 +18,6 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import org.mindrot.jbcrypt.BCrypt;
@@ -53,7 +52,7 @@ public class LoginController {
 
         } catch (Exception e) {
             AppLog.error("Gagal membuka halaman daftar", e);
-            showAlert(AlertType.ERROR, "Error", "Could not navigate to register page: " + e.getMessage());
+            DialogUtil.showFailure("Halaman daftar tidak bisa dibuka");
         }
     }
 
@@ -78,14 +77,6 @@ public class LoginController {
         } else {
             errorLabel.setText("Invalid username or password");
         }
-    }
-
-    private void showAlert(AlertType type, String title, String content) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-        alert.showAndWait();
     }
 
     public void onCloseLogin(MouseEvent mouseEvent) {

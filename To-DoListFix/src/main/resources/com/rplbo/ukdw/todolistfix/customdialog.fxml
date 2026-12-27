@@ -18,8 +18,8 @@
             <HBox alignment="CENTER" spacing="10">
                <padding><Insets top="10"/></padding>
                <children>
-                  <Button fx:id="btnCancel" text="Batal" visible="false" managed="false" onAction="#handleCancel" styleClass="btn-dialog-cancel" cancelButton="true" prefWidth="130" mnemonicParsing="false"/>
-                  <Button fx:id="btnOk" text="OK" onAction="#handleOk" styleClass="btn-dialog-ok" defaultButton="true" prefWidth="130" mnemonicParsing="false"/>
+                  <Button fx:id="btnCancel" text="Batal" visible="false" managed="false" onAction="#handleCancel" styleClass="btn-dialog-cancel" cancelButton="true" minWidth="120" mnemonicParsing="false"/>
+                  <Button fx:id="btnOk" text="OK" onAction="#handleOk" styleClass="btn-dialog-ok" defaultButton="true" minWidth="130" mnemonicParsing="false"/>
                </children>
             </HBox>
          </children>
