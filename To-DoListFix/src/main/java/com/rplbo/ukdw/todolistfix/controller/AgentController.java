@@ -242,7 +242,7 @@ public class AgentController {
         btnReview.setText(hasPlan
                 ? (AgentSession.isExecuted() ? "Lihat hasilnya" : "Tinjau rencana (" + r.pendingActions().size() + " aksi)")
                 : "Tinjau rencana");
-        lblRunHint.setText(loggedIn ? "Teks brief dikirim ke Claude (Anthropic) untuk dianalisis."
+        lblRunHint.setText(loggedIn ? "Brief, proyek, dan tugasmu dikirim ke Claude (Anthropic)."
                 : "Masuk dulu untuk menjalankan agen.");
     }
 

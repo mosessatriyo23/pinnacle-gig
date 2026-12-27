@@ -10,8 +10,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Hyperlink;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
@@ -27,6 +25,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static com.rplbo.ukdw.todolistfix.FxTestSupport.*;
+import static com.rplbo.ukdw.todolistfix.controller.FormDialogs.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** F-16: menyetujui dengan PIN, kunci yang bertahan, serta ganti dan lupa PIN lewat password akun. */
@@ -67,32 +66,6 @@ class PinDialogTest {
         });
         return answer;
     }
-
-    /** Dialog yang sedang tampil dengan judul ini. */
-    private static DialogPane dialog(String title) throws Exception {
-        waitFor("dialog " + title, () -> find(title) != null);
-        return fx(() -> find(title));
-    }
-
-    private static DialogPane find(String title) {
-        return Window.getWindows().stream().filter(w -> w.isShowing() && w instanceof Stage s && title.equals(s.getTitle()))
-                .map(w -> w.getScene().getRoot()).filter(DialogPane.class::isInstance).map(DialogPane.class::cast).findFirst().orElse(null);
-    }
-
-    /** Mengisi kolom, menekan tombol utama, lalu mengembalikan pesan di dialog. */
-    private static String submit(DialogPane dialog, String... fields) throws Exception {
-        return fx(() -> {
-            for (int i = 0; i < fields.length; i += 2) ((TextField) dialog.lookup("#" + fields[i])).setText(fields[i + 1]);
-            button(dialog, ButtonBar.ButtonData.OK_DONE).fire();
-            return message(dialog);
-        });
-    }
-
-    private static Button button(DialogPane dialog, ButtonBar.ButtonData kind) {
-        return (Button) dialog.lookupButton(dialog.getButtonTypes().stream().filter(b -> b.getButtonData() == kind).findFirst().orElseThrow());
-    }
-
-    private static String message(DialogPane dialog) { return ((Label) dialog.lookup("#formMessage")).getText(); }
 
     @Test
     void wrongPinsAreCountedAcrossPages() throws Exception {
