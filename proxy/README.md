@@ -33,15 +33,15 @@ node --test
 
 ## Yang diberikan ke juri
 
-Berikan URL dan kode akses lewat catatan pengiriman lomba. Jangan tulis di repo publik. Ada dua cara memasukkannya.
+Berikan URL dan kode akses lewat catatan pengiriman lomba. Jangan tulis di repo publik. Cara memasukkannya: buka **Agen AI**, klik **Pengaturan AI**, isi keduanya, klik **Tes koneksi**, lalu **Simpan**.
 
-**1. Isi file** `%USERPROFILE%\PinnacleGig\config.properties`:
+Tanpa membuka aplikasi, isinya juga bisa ditulis langsung di `%USERPROFILE%\PinnacleGig\config.properties`:
 
 ```properties
 api.base_url=https://pinnacle-gig-proxy.<akun>.workers.dev
 access_code=pg-juri-7f3k9q
 ```
 
-**2. Atau set environment variable** `PINNACLE_API_BASE_URL` dan `PINNACLE_ACCESS_CODE`.
+atau lewat environment variable `PINNACLE_API_BASE_URL` dan `PINNACLE_ACCESS_CODE`.
 
 Setelah lomba, cabut aksesnya dengan `npx wrangler secret put ACCESS_CODE` (isi kode baru) atau `npx wrangler delete`.

@@ -50,12 +50,8 @@ Pinnacle Gig adalah aplikasi desktop dengan **agen AI (Claude)** yang mengerjaka
 
 1. Unduh `PinnacleGig-<versi>-windows-portable.zip` dari halaman [Releases](https://github.com/mosessatriyo23/pinnacle-gig/releases), ekstrak, lalu jalankan `PinnacleGig.exe`.
 2. Masuk dengan akun demo **`demo` / `pinnacle123`**. Akun ini berisi proyek dan tugas fiktif yang tanggalnya mengikuti hari ini.
-3. Aktifkan AI dengan URL proxy dan kode akses dari catatan pengiriman lomba. Buat file `%USERPROFILE%\PinnacleGig\config.properties`:
-   ```properties
-   api.base_url=<URL proxy>
-   access_code=<kode akses>
-   ```
-4. Buka **Agen AI**, klik **Pakai contoh brief**, lalu **Jalankan agen**.
+3. Buka **Agen AI**, lalu klik **Aktifkan AI**. Isi alamat proxy dan kode akses dari catatan pengiriman lomba, klik **Tes koneksi** (memakai sedikit kuota), lalu **Simpan**.
+4. Klik **Pakai contoh brief**, lalu **Jalankan agen**.
 
 ### Untuk developer
 
@@ -72,7 +68,7 @@ mvn clean javafx:run
 | `mvn test` | Unit test agen dengan Claude tiruan (tanpa jaringan) |
 | `powershell -File packaging\build-windows.ps1` | Paket Windows portable (zip); tambah `-Installer` untuk `.exe` (butuh WiX 3) |
 
-Konfigurasi bisa lewat environment variable atau `~/PinnacleGig/config.properties`:
+Pengaturan bisa lewat tombol **Pengaturan AI** di halaman Agen AI, file `~/PinnacleGig/config.properties` (ditulis juga oleh tombol itu), atau environment variable. Bila keduanya diisi, environment variable yang dipakai.
 
 | Env | Properti | Isi |
 |---|---|---|

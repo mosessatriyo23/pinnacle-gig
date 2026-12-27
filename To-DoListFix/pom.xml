@@ -11,7 +11,12 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-<junit.version>5.10.2</junit.version>  </properties>
+<junit.version>5.10.2</junit.version>
+    <!-- SDK Claude 3.19.0 memakai opentelemetry-context dan okio tanpa mencantumkannya di module-info.
+         Tanpa opsi ini setiap panggilan Claude gagal (IllegalAccessError) saat dijalankan sebagai modul.
+         Paket jpackage memakai classpath, jadi tidak membutuhkannya. -->
+    <argLine>--add-reads com.anthropic.core=ALL-UNNAMED --add-reads com.anthropic.client.okhttp=ALL-UNNAMED</argLine>
+  </properties>
 
   <dependencies>
     <dependency>
@@ -88,6 +93,12 @@
             <id>default-cli</id>
             <configuration>
               <mainClass>com.rplbo.ukdw.todolistfix/com.rplbo.ukdw.todolistfix.ToDoListApplication</mainClass>
+              <options>
+                <option>--add-reads</option>
+                <option>com.anthropic.core=ALL-UNNAMED</option>
+                <option>--add-reads</option>
+                <option>com.anthropic.client.okhttp=ALL-UNNAMED</option>
+              </options>
               <launcher>app</launcher>
               <jlinkZipName>app</jlinkZipName>
               <jlinkImageName>app</jlinkImageName>

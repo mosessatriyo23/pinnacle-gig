@@ -1,10 +1,9 @@
 package com.rplbo.ukdw.todolistfix.agent;
 
+import com.rplbo.ukdw.todolistfix.util.AiException;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.errors.AnthropicException;
-import com.anthropic.errors.AnthropicServiceException;
-import com.anthropic.errors.RateLimitException;
 import com.anthropic.models.beta.AnthropicBeta;
 import com.anthropic.models.beta.messages.BetaContentBlock;
 import com.anthropic.models.beta.messages.BetaContentBlockParam;
@@ -195,16 +194,9 @@ public final class AgentOrchestrator {
             return result(runId, AgentRunResult.Status.PARTIAL, finalText, pending, iteration, toolCalls, start,
                     "Batas iterasi tercapai");
 
-        } catch (RateLimitException e) {
-            AppLog.error("Agen gagal", e);
-            return fail(runId, out, "Terlalu banyak permintaan ke AI. Tunggu sebentar lalu coba lagi.", iteration, toolCalls, start);
-        } catch (AnthropicServiceException e) {
-            AppLog.error("Agen gagal", e);
-            return fail(runId, out, "Layanan AI mengembalikan error " + e.statusCode() + ". Coba lagi.", iteration, toolCalls, start);
         } catch (AnthropicException e) {
             AppLog.error("Agen gagal", e);
-            // Termasuk koneksi putus / timeout / kredensial belum diatur.
-            return fail(runId, out, "Tidak bisa menghubungi layanan AI: " + e.getMessage(), iteration, toolCalls, start);
+            return fail(runId, out, AiException.from(e).getMessage(), iteration, toolCalls, start);
         }
     }
 

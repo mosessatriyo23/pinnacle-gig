@@ -3,6 +3,7 @@ package com.rplbo.ukdw.todolistfix.controller;
 import com.rplbo.ukdw.todolistfix.agent.AgentEvent;
 import com.rplbo.ukdw.todolistfix.agent.AgentOrchestrator;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
+import com.rplbo.ukdw.todolistfix.agent.ClaudeClientFactory;
 import com.rplbo.ukdw.todolistfix.agent.PlanExecutor;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
@@ -20,9 +21,11 @@ import java.util.function.Supplier;
  */
 public final class AgentSession {
 
-    private static Supplier<AgentOrchestrator> orchestratorFactory = AgentOrchestrator::createDefault;
-    private static Supplier<PlanExecutor> executorFactory = () -> new PlanExecutor(
+    private static final Supplier<AgentOrchestrator> CLAUDE = AgentOrchestrator::createDefault;
+    private static Supplier<AgentOrchestrator> orchestratorFactory = CLAUDE;
+    private static final Supplier<PlanExecutor> DATABASE = () -> new PlanExecutor(
             DatabaseUtil::getConnection, PinnacleTools.defaultOutputDir(), PinnacleTools.registry());
+    private static Supplier<PlanExecutor> executorFactory = DATABASE;
 
     private static AgentOrchestrator orchestrator;
     private static PlanExecutor executor;
@@ -36,10 +39,10 @@ public final class AgentSession {
 
     private AgentSession() {}
 
-    /** Untuk pengujian/demo: ganti sumber orchestrator dan executor. */
+    /** Untuk pengujian/demo: ganti sumber orchestrator dan executor; null mengembalikan yang asli. */
     public static void configure(Supplier<AgentOrchestrator> orchestrators, Supplier<PlanExecutor> executors) {
-        orchestratorFactory = orchestrators;
-        executorFactory = executors;
+        orchestratorFactory = orchestrators != null ? orchestrators : CLAUDE;
+        executorFactory = executors != null ? executors : DATABASE;
         orchestrator = null;
         executor = null;
     }
@@ -48,6 +51,16 @@ public final class AgentSession {
     static synchronized AgentOrchestrator orchestrator() {
         if (orchestrator == null) orchestrator = orchestratorFactory.get();
         return orchestrator;
+    }
+
+    /** Agen bisa dijalankan: kredensial Claude sudah diatur, atau agennya diganti pengujian. */
+    static boolean isAiActive() {
+        return orchestratorFactory != CLAUDE || ClaudeClientFactory.isActive();
+    }
+
+    /** Run berikutnya memakai pengaturan AI terbaru. Run yang sedang berjalan tidak terganggu. */
+    static synchronized void reconnect() {
+        orchestrator = null;
     }
 
     static synchronized PlanExecutor executor() {

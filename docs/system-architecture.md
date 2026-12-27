@@ -79,6 +79,8 @@ Migrasi skema bersifat *additive* (`CREATE TABLE IF NOT EXISTS` + `ALTER TABLE A
 | `PINNACLE_ACCESS_CODE` | `access_code` |
 | `PINNACLE_MODEL` | `model` |
 
+Dialog **Pengaturan AI** (`AiSettingsController`) menulis `api.base_url` dan `access_code` ke file yang sama tanpa mengubah kunci lain, lalu `AiService` dan `AgentSession` membuat klien baru tanpa perlu membuka ulang aplikasi. Environment variable selalu didahulukan.
+
 ### Residensi data
 
 | Data | Lokasi | Keluar perangkat? |

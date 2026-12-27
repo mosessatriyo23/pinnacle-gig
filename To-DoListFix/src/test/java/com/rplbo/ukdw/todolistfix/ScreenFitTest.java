@@ -27,7 +27,8 @@ class ScreenFitTest {
 
     private static final List<String> SHELL_SCREENS = List.of("todolist", "agent", "reviewplan", "semuatugas",
             "prioritas", "kategori", "activitylog", "tambahtugas");
-    private static final List<String> WINDOW_SCREENS = List.of("login", "register", "edittugas", "formkategori");
+    private static final List<String> WINDOW_SCREENS = List.of("login", "register", "edittugas", "formkategori",
+            "pengaturanai");
     private static final double[][] SIZES = {{1093, 576}, {1536, 816}};
 
     @TempDir Path dir;

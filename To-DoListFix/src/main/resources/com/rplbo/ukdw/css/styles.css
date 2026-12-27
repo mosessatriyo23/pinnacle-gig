@@ -550,6 +550,15 @@
     -fx-padding: 8 12 8 14;
 }
 .undo-text { -fx-text-fill: #065F46; -fx-font-size: 13px; }
+/* Pemberitahuan satu baris, misalnya "AI belum aktif" */
+.notice {
+    -fx-background-color: -c-amber-soft;
+    -fx-background-radius: 10;
+    -fx-alignment: center-left;
+    -fx-spacing: 12;
+    -fx-padding: 8 12 8 14;
+}
+.notice, .notice-text { -fx-text-fill: #92400E; -fx-font-size: 13px; }
 .table-view .placeholder .label { -fx-text-fill: -c-text-3; -fx-font-size: 13px; }
 
 .badge {
