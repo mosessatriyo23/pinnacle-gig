@@ -361,4 +361,52 @@ class AgentOrchestratorTest {
             assertTrue(all.stream().allMatch(p -> p.toString().endsWith(".html")));
         }
     }
+
+    // ---- 1.3 log agen
+
+    private void breakAuditLog(String when) throws SQLException {
+        sql("CREATE TRIGGER log_rusak BEFORE INSERT ON agent_log " + when + " BEGIN SELECT RAISE(ABORT, 'log rusak'); END");
+    }
+
+    @Test
+    void changesAreRolledBackWhenTheAuditLogCannotBeWritten() throws Exception {
+        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        result.pendingActions().forEach(PendingAction::approve);
+        breakAuditLog("");
+
+        assertFalse(executor().execute(result.runId(), result.pendingActions(), 1, true));
+
+        assertTrue(result.pendingActions().stream().allMatch(a -> a.status() == PendingAction.Status.FAILED));
+        assertEquals(2, count("SELECT COUNT(*) FROM task"));
+        assertEquals(1, count("SELECT COUNT(*) FROM kategori"));
+        assertEquals(1, count("SELECT COUNT(*) FROM task WHERE id = 2 AND deadline = '2027-01-16T23:59'"));
+        assertTrue(!Files.exists(outDir) || isEmpty(outDir), "penawaran tidak dibuat");
+        String message = result.pendingActions().get(0).result();
+        assertTrue(message.contains("Log aktivitas") && message.contains("tidak ada perubahan"), message);
+    }
+
+    @Test
+    void failedExternalLogKeepsTheLogAndUndoOfSavedChanges() throws Exception {
+        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        result.pendingActions().forEach(PendingAction::approve);
+        breakAuditLog("WHEN NEW.risk = 'EXTERNAL'");
+
+        executor().execute(result.runId(), result.pendingActions(), 1, true);
+
+        assertEquals(3, count("SELECT COUNT(*) FROM agent_log WHERE status = 'EXECUTED' AND undo_json IS NOT NULL"));
+        PendingAction quote = result.pendingActions().get(2);
+        assertEquals(PendingAction.Status.EXECUTED, quote.status(), "file tetap dibuat");
+        assertTrue(quote.result().contains("tidak tercatat"), quote.result());
+        assertEquals(3, executor().undoRun(result.runId(), 1));
+    }
+
+    @Test
+    void failedPlanIsRecordedAsFailed() throws Exception {
+        AgentRunResult result = orchestrator(kopiSenjaScript()).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        result.pendingActions().forEach(PendingAction::approve);
+        sql("CREATE TRIGGER gagal BEFORE INSERT ON task BEGIN SELECT RAISE(ABORT, 'disk penuh'); END");
+        assertFalse(executor().execute(result.runId(), result.pendingActions(), 1, true));
+        assertEquals(4, count("SELECT COUNT(*) FROM agent_log WHERE status = 'FAILED'"));
+        assertEquals(4, count("SELECT COUNT(*) FROM agent_log"));
+    }
 }

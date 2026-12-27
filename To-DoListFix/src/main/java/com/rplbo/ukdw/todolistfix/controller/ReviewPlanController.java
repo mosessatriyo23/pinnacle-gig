@@ -320,11 +320,16 @@ public class ReviewPlanController {
         resultBox.setManaged(true);
         resultBox.getStyleClass().removeAll("result-ok", "result-fail");
         resultBox.getStyleClass().add(success ? "result-ok" : "result-fail");
+        boolean dataSaved = actions.stream().anyMatch(a ->
+                a.status() == PendingAction.Status.EXECUTED && a.risk() == RiskLevel.WRITE);
         lblResultTitle.setText(undone ? "Perubahan sudah dibatalkan"
-                : success ? "Rencana berhasil dijalankan" : "Sebagian rencana gagal");
+                : success ? "Rencana berhasil dijalankan"
+                : dataSaved ? "Perubahan tersimpan, tapi dokumen gagal dibuat"
+                : executed == 0 ? "Rencana gagal dijalankan" : "Sebagian rencana gagal");
         lblResultText.setText(executed + " dijalankan · " + failed + " gagal · " + rejected + " ditolak. "
                 + (undone ? "Data dikembalikan seperti sebelum agen dijalankan."
-                : "Semua keputusan tercatat di log aktivitas agen."));
+                : success ? "Semua keputusan tercatat di log aktivitas agen."
+                : (dataSaved ? "" : "Tidak ada data yang berubah. ") + "Penyebabnya tertulis di aksi yang gagal."));
 
         problemBox.setVisible(false);
         problemBox.setManaged(false);
