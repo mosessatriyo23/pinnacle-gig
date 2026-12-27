@@ -409,4 +409,58 @@ class AgentOrchestratorTest {
         assertEquals(4, count("SELECT COUNT(*) FROM agent_log WHERE status = 'FAILED'"));
         assertEquals(4, count("SELECT COUNT(*) FROM agent_log"));
     }
+
+    // ---- 1.4 undo
+
+    private String executedTask() throws Exception {
+        AgentRunResult result = propose("create_task",
+                "{\"title\":\"Sketsa logo\",\"project_name\":\"Batik Larasati\",\"deadline\":\"2027-01-12\",\"estimated_hours\":6}");
+        result.pendingActions().forEach(PendingAction::approve);
+        assertTrue(executor().execute(result.runId(), result.pendingActions(), 1, false));
+        return result.runId();
+    }
+
+    @Test
+    void undoKeepsATaskTheUserHasChanged() throws Exception {
+        for (String change : List.of("deskripsi = 'Klien minta warna hijau'", "progress = 'Selesai'", "prioritas = 1",
+                "estimasi_jam = 9", "kategori_id = NULL", "judul = 'Sketsa logo v2'", "deadline = '2027-01-14T00:00'")) {
+            String run = executedTask();
+            int id = count("SELECT MAX(id) FROM task");
+            sql("UPDATE task SET " + change + " WHERE id = " + id);
+            IllegalStateException e = assertThrows(IllegalStateException.class, () -> executor().undoRun(run, 1), change);
+            assertTrue(e.getMessage().contains("sudah diubah"), e.getMessage());
+            assertEquals(1, count("SELECT COUNT(*) FROM task WHERE id = " + id), change);
+        }
+    }
+
+    @Test
+    void undoStillRemovesAnUntouchedTask() throws Exception {
+        String run = executedTask();
+        assertEquals(1, executor().undoRun(run, 1));
+        assertEquals(2, count("SELECT COUNT(*) FROM task"));
+    }
+
+    @Test
+    void undoDataFromOlderVersionsStillWorks() throws Exception {
+        String run = executedTask();
+        int id = count("SELECT MAX(id) FROM task");
+        sql("UPDATE agent_log SET undo_json = '{\"task_id\":" + id + "}'");
+        assertEquals(1, executor().undoRun(run, 1));
+        assertEquals(2, count("SELECT COUNT(*) FROM task"));
+    }
+
+    @Test
+    void undoKeepsAProjectTheUserHasChanged() throws Exception {
+        AgentRunResult result = propose("create_project", "{\"name\":\"Branding\",\"client_name\":\"Kopi Senja\",\"fee\":2000000}");
+        result.pendingActions().forEach(PendingAction::approve);
+        assertTrue(executor().execute(result.runId(), result.pendingActions(), 1, false));
+        sql("UPDATE kategori SET fee = 2500000 WHERE nama_kategori = 'Branding'");
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> executor().undoRun(result.runId(), 1));
+        assertTrue(e.getMessage().contains("sudah diubah"), e.getMessage());
+        assertEquals(1, count("SELECT COUNT(*) FROM kategori WHERE nama_kategori = 'Branding'"));
+
+        sql("UPDATE kategori SET fee = 2000000 WHERE nama_kategori = 'Branding'");
+        assertEquals(1, executor().undoRun(result.runId(), 1));
+        assertEquals(0, count("SELECT COUNT(*) FROM kategori WHERE nama_kategori = 'Branding'"));
+    }
 }
