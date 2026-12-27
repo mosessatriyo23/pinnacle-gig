@@ -1,6 +1,5 @@
 package com.rplbo.ukdw.todolistfix.dao;
 
-import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.model.User;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 
@@ -8,69 +7,38 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class UserDAOManager implements UserDAO {
 
     @Override
-    public boolean registerUser(User user) {
-        String sql = "INSERT INTO users(username, password) VALUES(?, ?)";
-
+    public void registerUser(User user) throws SQLException {
         try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, user.getUsername());
-            pstmt.setString(2, user.getPassword());
-            pstmt.executeUpdate();
-            return true;
-
-        } catch (SQLException e) {
-            AppLog.error("Gagal mendaftarkan pengguna", e);
-            return false;
+             PreparedStatement ps = conn.prepareStatement("INSERT INTO users(username, password) VALUES(?, ?)")) {
+            ps.setString(1, user.getUsername());
+            ps.setString(2, user.getPassword());
+            ps.executeUpdate();
         }
     }
 
     @Override
-    public User getUserByUsername(String username) {
-        String sql = "SELECT * FROM users WHERE username = ?";
-
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, username);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    User user = new User();
+    public List<User> findByName(String username) throws SQLException {
+        String sql = "SELECT id, username, password FROM users WHERE username = ? OR TRIM(username) = ? "
+                + "ORDER BY username = ? DESC, id";
+        List<User> found = new ArrayList<>();
+        try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            ps.setString(2, username.trim());
+            ps.setString(3, username);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    User user = new User(rs.getString("username"), rs.getString("password"));
                     user.setId(rs.getInt("id"));
-                    user.setUsername(rs.getString("username"));
-                    user.setPassword(rs.getString("password"));
-                    return user;
+                    found.add(user);
                 }
             }
-
-        } catch (SQLException e) {
-            AppLog.error("Gagal membaca data pengguna", e);
         }
-
-        return null;
-    }
-
-    @Override
-    public boolean userExists(String username) {
-        String sql = "SELECT 1 FROM users WHERE username = ? LIMIT 1";
-
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, username);
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                return rs.next();
-            }
-
-        } catch (SQLException e) {
-            AppLog.error("Gagal memeriksa nama pengguna", e);
-            return false;
-        }
+        return found;
     }
 }

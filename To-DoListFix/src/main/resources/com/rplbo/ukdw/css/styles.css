@@ -624,6 +624,7 @@
 .auth-title { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .auth-subtitle { -fx-font-size: 13px; -fx-text-fill: -c-text-3; }
 .auth-error { -fx-text-fill: -c-rose; -fx-font-size: 12.5px; -fx-font-weight: bold; }
+.auth-success { -fx-text-fill: -c-emerald; -fx-font-size: 12.5px; -fx-font-weight: bold; }
 .auth-switch { -fx-text-fill: -c-text-3; -fx-font-size: 12.5px; }
 .link, .link:visited { -fx-text-fill: -c-primary; -fx-font-weight: bold; -fx-cursor: hand; -fx-font-size: 12.5px; -fx-padding: 0 2 0 2; -fx-border-width: 0; }
 .link:hover { -fx-underline: true; }
