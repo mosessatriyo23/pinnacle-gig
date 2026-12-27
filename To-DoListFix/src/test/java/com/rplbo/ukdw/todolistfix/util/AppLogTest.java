@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Map;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,6 +26,7 @@ class AppLogTest {
     @AfterEach
     void tearDown() {
         AppLog.close();
+        Logger.getLogger("com.rplbo.ukdw.todolistfix").setUseParentHandlers(true);
     }
 
     private String log() throws Exception {
@@ -58,6 +60,8 @@ class AppLogTest {
     @Test
     void oldLogsAreRotatedAndLimited() throws Exception {
         AppLog.init(tmp.resolve("logs"));
+        // Hanya ke file: 7 MB di konsol membuat test di GitHub Actions berjalan lebih dari 10 menit.
+        Logger.getLogger("com.rplbo.ukdw.todolistfix").setUseParentHandlers(false);
         String line = "x".repeat(100_000);
         for (int i = 0; i < 70; i++) AppLog.info(line);
         try (Stream<Path> files = Files.list(tmp.resolve("logs"))) {
