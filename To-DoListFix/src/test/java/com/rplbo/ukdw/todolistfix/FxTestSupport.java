@@ -1,0 +1,115 @@
+package com.rplbo.ukdw.todolistfix;
+
+import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.SessionHelper;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import org.junit.jupiter.api.Assumptions;
+
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Memuat layar asli (FXML + controller) tanpa menampilkan jendela. Test yang memakainya dilewati
+ * bila JavaFX tidak bisa dijalankan, misalnya di CI Linux tanpa layar.
+ */
+public final class FxTestSupport {
+
+    private static Boolean available;
+
+    private FxTestSupport() {}
+
+    public static synchronized void requireToolkit() {
+        if (available == null) available = start();
+        Assumptions.assumeTrue(available, "JavaFX butuh layar");
+    }
+
+    private static boolean start() {
+        boolean linux = System.getProperty("os.name").toLowerCase().contains("linux");
+        if (linux && System.getenv("DISPLAY") == null) return false;
+        try {
+            CompletableFuture<Void> ready = new CompletableFuture<>();
+            Platform.startup(() -> ready.complete(null));
+            ready.get(20, TimeUnit.SECONDS);
+            Platform.setImplicitExit(false);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    public static <T> T fx(Callable<T> action) throws Exception {
+        CompletableFuture<T> result = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                result.complete(action.call());
+            } catch (Throwable e) {
+                result.completeExceptionally(e);
+            }
+        });
+        return result.get(20, TimeUnit.SECONDS);
+    }
+
+    /** Menunggu kondisi di FX thread, misalnya sampai pekerjaan latar selesai. */
+    public static void waitFor(String what, BooleanSupplier condition) throws Exception {
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (!fx(condition::getAsBoolean)) {
+            if (System.currentTimeMillis() > deadline) throw new AssertionError("Tidak tercapai: " + what);
+            Thread.sleep(20);
+        }
+    }
+
+    /** Layar yang dimuat dari FXML, sudah terpasang di Scene. */
+    public record Screen(FXMLLoader loader, Parent root) {
+        @SuppressWarnings("unchecked")
+        public <T> T node(String fxId) {
+            T node = (T) loader.getNamespace().get(fxId);
+            if (node == null) throw new AssertionError("fx:id tidak ada: " + fxId);
+            return node;
+        }
+
+        public <T> T controller() { return loader.getController(); }
+    }
+
+    /** Panggil di FX thread. */
+    public static Screen load(String fxml) throws Exception {
+        FXMLLoader loader = new FXMLLoader(ToDoListApplication.class.getResource(
+                ToDoListApplication.FXML_PATH_PREFIX + fxml + ".fxml"));
+        Parent root = loader.load();
+        new Scene(root, 1093, 576);
+        root.applyCss();
+        root.layout();
+        return new Screen(loader, root);
+    }
+
+    /** Database sementara berisi satu pengguna (id 1) yang sudah masuk. */
+    public static void useTemporaryDatabase(Path dir) throws SQLException {
+        DatabaseUtil.useDatabaseUrlForTests("jdbc:sqlite:" + dir.resolve("ui.sqlite").toString().replace('\\', '/'));
+        try (Connection c = DatabaseUtil.getConnection()) {
+            DatabaseUtil.initializeDatabase(c);
+        }
+        sql("INSERT INTO users (id, username, password) VALUES (1, 'rina', 'x')");
+        SessionHelper.setCurrentUser(1);
+    }
+
+    public static void sql(String statement) throws SQLException {
+        try (Connection c = DatabaseUtil.getConnection(); Statement st = c.createStatement()) {
+            st.execute(statement);
+        }
+    }
+
+    public static int count(String query) throws SQLException {
+        try (Connection c = DatabaseUtil.getConnection(); Statement st = c.createStatement(); ResultSet rs = st.executeQuery(query)) {
+            return rs.next() ? rs.getInt(1) : -1;
+        }
+    }
+}

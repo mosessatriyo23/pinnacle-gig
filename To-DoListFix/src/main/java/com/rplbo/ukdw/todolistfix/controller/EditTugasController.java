@@ -131,7 +131,7 @@ public class EditTugasController implements Initializable {
 
         aiTask.setOnFailed(e -> {
             if (lblAiResultEdit != null) {
-                lblAiResultEdit.setText("⚠️ Gagal mendapatkan saran AI.");
+                lblAiResultEdit.setText("⚠️ " + AiService.errorMessage(aiTask.getException()));
             }
 
             if (btnAiSuggestEdit != null) {

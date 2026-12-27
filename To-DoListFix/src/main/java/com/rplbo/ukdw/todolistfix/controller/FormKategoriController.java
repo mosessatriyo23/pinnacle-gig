@@ -95,7 +95,7 @@ public class FormKategoriController {
             if (btnAiKategori != null) btnAiKategori.setDisable(false);
         });
         aiTask.setOnFailed(e -> {
-            if (lblAiKategori != null) lblAiKategori.setText("⚠️ Gagal mendapatkan saran AI.");
+            if (lblAiKategori != null) lblAiKategori.setText("⚠️ " + AiService.errorMessage(aiTask.getException()));
             if (btnAiKategori != null) btnAiKategori.setDisable(false);
         });
         Thread thread = new Thread(aiTask);

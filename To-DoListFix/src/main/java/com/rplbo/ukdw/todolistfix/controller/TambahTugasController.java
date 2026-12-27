@@ -61,8 +61,10 @@ public class TambahTugasController {
     @FXML private Label lblAiResult;
     @FXML private Label lblAiPriority;
     @FXML private Button btnAiSuggest;
+    @FXML private Button btnAiApplyPriority;
 
-    private String aiPrioritySuggestion = "";
+    /** Saran prioritas terakhir yang sah; null bila belum ada. */
+    private Boolean suggestedPriority;
     private TaskDao taskDao;
     private int loggedInUserId = -1;
     private KategoriDao kategoriDao;
@@ -108,6 +110,8 @@ public class TambahTugasController {
 
         if (lblAiResult != null) lblAiResult.setText("⏳ AI sedang menganalisis...");
         if (btnAiSuggest != null) btnAiSuggest.setDisable(true);
+        setSuggestedPriority(null);
+        if (lblAiPriority != null) lblAiPriority.setText("Menunggu saran AI…");
 
         String deadline = pickDL.getValue() != null ? pickDL.getValue().toString() : "";
 
@@ -128,12 +132,13 @@ public class TambahTugasController {
             String[] results = aiTask.getValue();
             if (lblAiResult != null) lblAiResult.setText(results[0]);
             if (lblAiPriority != null) lblAiPriority.setText(results[1]);
-            aiPrioritySuggestion = results[1].toLowerCase();
+            setSuggestedPriority(AiService.parsePriority(results[1]).orElse(null));
             if (btnAiSuggest != null) btnAiSuggest.setDisable(false);
         });
 
         aiTask.setOnFailed(e -> {
-            if (lblAiResult != null) lblAiResult.setText("⚠️ Gagal mendapatkan saran AI. Cek koneksi internet.");
+            if (lblAiResult != null) lblAiResult.setText("⚠️ " + AiService.errorMessage(aiTask.getException()));
+            if (lblAiPriority != null) lblAiPriority.setText("Belum ada saran prioritas.");
             if (btnAiSuggest != null) btnAiSuggest.setDisable(false);
         });
 
@@ -144,11 +149,12 @@ public class TambahTugasController {
 
     @FXML
     private void handleAiApplyPriority(ActionEvent event) {
-        if (aiPrioritySuggestion.contains("prioritas") && !aiPrioritySuggestion.contains("tidak")) {
-            chkPrioritas.setSelected(true);
-        } else {
-            chkPrioritas.setSelected(false);
-        }
+        if (suggestedPriority != null) chkPrioritas.setSelected(suggestedPriority);
+    }
+
+    private void setSuggestedPriority(Boolean priority) {
+        suggestedPriority = priority;
+        if (btnAiApplyPriority != null) btnAiApplyPriority.setDisable(priority == null);
     }
 
     // ===== EXISTING METHODS =====
@@ -365,7 +371,7 @@ public class TambahTugasController {
         kategoriComboBox.setPromptText("Pilih Proyek");
         if (lblAiResult != null) lblAiResult.setText("Klik tombol 'Analisis & Beri Saran' untuk mendapatkan rekomendasi AI.");
         if (lblAiPriority != null) lblAiPriority.setText("AI akan menyarankan apakah tugas ini perlu ditandai prioritas.");
-        aiPrioritySuggestion = "";
+        setSuggestedPriority(null);
     }
 
     private void loadSceneFromEvent(String fxmlPath, ActionEvent event) throws IOException {
