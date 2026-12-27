@@ -2,6 +2,7 @@ package com.rplbo.ukdw.todolistfix;
 
 import com.rplbo.ukdw.todolistfix.controller.AgentSession;
 import com.rplbo.ukdw.todolistfix.controller.SearchableController;
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
@@ -43,41 +44,41 @@ public class ToDoListApplication extends Application {
             if (iconStream != null) {
                 Image appIcon = new Image(iconStream);
                 if (appIcon.isError()) {
-                    System.err.println("Error ikon utama: " + (appIcon.getException() != null ? appIcon.getException().getMessage() : "Unknown"));
+                    AppLog.warn("Ikon aplikasi tidak bisa dibaca");
                 } else {
                     stage.getIcons().add(appIcon);
                 }
             } else {
-                System.err.println("Resource ikon utama tidak ditemukan: /icons/app_logo.png");
+                AppLog.warn("Ikon aplikasi tidak ditemukan: /icons/app_logo.png");
             }
         } catch (Exception e) {
-            System.err.println("Exception ikon utama: " + e.getMessage());
+            AppLog.error("Gagal memuat ikon aplikasi", e);
         }
 
         if (!acquireSingleInstanceLock()) {
-            System.out.println("[ToDoListApplication] Instance lain sudah berjalan, keluar.");
             DialogUtil.showWarning("Pinnacle Gig sudah berjalan",
                     "Aplikasi sudah terbuka. Cek taskbar untuk membukanya kembali.");
             Platform.exit();
             return;
         }
+        // Setelah kunci didapat, supaya hanya satu instance yang menulis ke file log.
+        AppLog.init(DatabaseUtil.logDir());
+        installErrorHandler();
 
         primaryStage = stage;
         installWindowSizing(primaryStage);
-        DatabaseUtil.initializeDatabase();
-        int savedUserId = SessionHelper.restoreRememberedUser();
         Parent root;
-        String initialFxmlBaseName;
-
-        if (savedUserId != -1) {
-            primaryStage.setTitle("Pinnacle");
-            initialFxmlBaseName = "todolist";
-        } else {
-            primaryStage.setTitle("Pinnacle - Login");
-            initialFxmlBaseName = "login";
+        try {
+            DatabaseUtil.initializeDatabase();
+            boolean loggedIn = SessionHelper.restoreRememberedUser() != -1;
+            primaryStage.setTitle(loggedIn ? "Pinnacle" : "Pinnacle - Login");
+            root = loadFXML(loggedIn ? "todolist" : "login");
+        } catch (Exception e) {
+            AppLog.error("Aplikasi gagal dibuka", e);
+            DialogUtil.showError("Pinnacle Gig tidak bisa dibuka", DatabaseUtil.startupProblem(e));
+            Platform.exit();
+            return;
         }
-
-        root = loadFXML(initialFxmlBaseName);
         primaryStage.setScene(new Scene(root));
         primaryStage.show();
 
@@ -108,7 +109,29 @@ public class ToDoListApplication extends Application {
 
     @Override
     public void stop() {
+        AppLog.close();
         releaseSingleInstanceLock();
+    }
+
+    // ---- kesalahan tak terduga --------------------------------------------------------------
+
+    private static boolean errorDialogOpen;
+
+    /** Kesalahan yang tidak ditangani di thread mana pun dicatat dan diberitahukan, bukan hilang diam-diam. */
+    static void installErrorHandler() {
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            AppLog.error("Kesalahan tak terduga di thread " + thread.getName(), error);
+            Platform.runLater(() -> {
+                if (errorDialogOpen) return; // kesalahan beruntun cukup diberitahukan sekali
+                errorDialogOpen = true;
+                try {
+                    DialogUtil.showError("Terjadi kesalahan", "Aksi terakhir mungkin belum selesai. Periksa hasilnya, lalu coba lagi."
+                            + AppLog.locationHint());
+                } finally {
+                    errorDialogOpen = false;
+                }
+            });
+        });
     }
 
     // ---- satu instance ----------------------------------------------------------------------
@@ -131,7 +154,7 @@ public class ToDoListApplication extends Application {
             return true;
         } catch (Exception e) {
             // Kunci gagal dibuat (mis. folder hanya-baca): jangan halangi aplikasi berjalan.
-            System.err.println("Kunci satu instance tidak bisa dibuat: " + e.getMessage());
+            AppLog.error("Kunci satu instance tidak bisa dibuat", e);
             return true;
         }
     }
@@ -156,10 +179,8 @@ public class ToDoListApplication extends Application {
         String fxmlPath = FXML_PATH_PREFIX + fxmlFileNameWithExtension;
         URL fxmlUrl = ToDoListApplication.class.getResource(fxmlPath);
         if (fxmlUrl == null) {
-            System.err.println("navigateToViewAndPassQuery: FXML file not found at " + fxmlPath);
             throw new IOException("FXML file not found: " + fxmlPath);
         }
-        System.out.println("[ToDoListApplication] Navigating to: " + fxmlUrl.toExternalForm());
 
         FXMLLoader loader = new FXMLLoader(fxmlUrl);
         Parent root = loader.load();
@@ -167,12 +188,9 @@ public class ToDoListApplication extends Application {
 
         if (expectedControllerClass.isInstance(controller) && controller instanceof SearchableController) {
             ((SearchableController) controller).initializeWithSearchQuery(searchQuery);
-            System.out.println("Query '" + searchQuery + "' diteruskan ke controller " + controller.getClass().getSimpleName());
         } else {
-            System.err.println("Peringatan: Controller untuk " + fxmlFileNameWithExtension +
-                    " (" + (controller != null ? controller.getClass().getName() : "null") + ")" +
-                    " bukan instance dari " + expectedControllerClass.getName() +
-                    " atau tidak mengimplementasikan SearchableController.");
+            AppLog.warn("Pencarian tidak diteruskan: controller " + fxmlFileNameWithExtension
+                    + " bukan " + expectedControllerClass.getSimpleName());
         }
 
         if (primaryStage == null) { return; }
@@ -269,11 +287,8 @@ public class ToDoListApplication extends Application {
 
     private static Parent loadFXML(String fxmlBaseName) throws IOException {
         String fullPath = FXML_PATH_PREFIX + fxmlBaseName + ".fxml";
-        System.out.println("[ToDoListApplication] loadFXML: Mencoba memuat FXML dari path: " + fullPath);
-
         URL fxmlLocation = ToDoListApplication.class.getResource(fullPath);
         if (fxmlLocation == null) {
-            System.err.println("FATAL: File FXML tidak ditemukan pada path (loadFXML): " + fullPath);
             throw new IOException("File FXML tidak ditemukan pada path: " + fullPath);
         }
         FXMLLoader fxmlLoader = new FXMLLoader(fxmlLocation);
@@ -281,11 +296,9 @@ public class ToDoListApplication extends Application {
     }
 
     public static void setRoot(String fxmlBaseName, String title, boolean isResizable) throws IOException {
-        System.out.println("[ToDoListApplication] setRoot dipanggil untuk: " + fxmlBaseName);
         Parent root = loadFXML(fxmlBaseName);
 
         if (primaryStage == null) {
-            System.err.println("Error di setRoot: primaryStage adalah null.");
             return;
         }
         if (primaryStage.getScene() == null) {
@@ -308,7 +321,7 @@ public class ToDoListApplication extends Application {
                 Image appIcon = new Image(iconStream);
                 if (!appIcon.isError()) modalStage.getIcons().add(appIcon);
             }
-        } catch (Exception e) { System.err.println("Exception ikon modal: " + e.getMessage()); }
+        } catch (Exception e) { AppLog.error("Gagal memuat ikon dialog", e); }
 
         Parent root = loadFXML(fxmlBaseName);
         modalStage.setScene(new Scene(root));

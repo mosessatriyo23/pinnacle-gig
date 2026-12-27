@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.agent.AgentEvent;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
@@ -125,6 +126,7 @@ public class AgentController {
         task.setOnFailed(e -> {
             // Biasanya kredensial Claude belum diatur sehingga klien tidak bisa dibuat.
             Throwable err = task.getException();
+            AppLog.error("Agen tidak bisa dijalankan", err);
             String message = "Agen tidak bisa dijalankan: " + (err != null ? err.getMessage() : "kesalahan tidak diketahui")
                     + ". Pastikan ANTHROPIC_API_KEY (atau PINNACLE_API_BASE_URL untuk proxy) sudah diatur.";
             AgentSession.addTrace(run, AgentEvent.of(AgentEvent.Type.ERROR, null, null, message));

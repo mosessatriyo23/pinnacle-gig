@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.dao;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.model.User;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 
@@ -23,7 +24,7 @@ public class UserDAOManager implements UserDAO {
             return true;
 
         } catch (SQLException e) {
-            System.err.println("Registration error: " + e.getMessage());
+            AppLog.error("Gagal mendaftarkan pengguna", e);
             return false;
         }
     }
@@ -48,7 +49,7 @@ public class UserDAOManager implements UserDAO {
             }
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal membaca data pengguna", e);
         }
 
         return null;
@@ -68,7 +69,7 @@ public class UserDAOManager implements UserDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("User check error: " + e.getMessage());
+            AppLog.error("Gagal memeriksa nama pengguna", e);
             return false;
         }
     }

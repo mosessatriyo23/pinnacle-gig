@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
@@ -67,7 +68,7 @@ public class KategoriController implements Initializable {
         this.kategoriDao = new KategoriDAOManager();
 
         if (tabell == null) {
-            System.err.println("FATAL ERROR: TableView 'tabell' tidak ter-inject dari FXML.");
+            AppLog.warn("Tabel proyek tidak ditemukan di kategori.fxml");
             showAlert(Alert.AlertType.ERROR, "FXML Injection Error", "Komponen tabel utama (tabell) gagal dimuat.");
             return;
         }
@@ -107,19 +108,19 @@ public class KategoriController implements Initializable {
                 }
             });
         } else {
-            System.err.println("Peringatan: TableColumn 'no' tidak ter-inject dari FXML.");
+            AppLog.warn("Kolom nomor tidak ditemukan di kategori.fxml");
         }
 
         if (namaKategori != null) {
             namaKategori.setCellValueFactory(new PropertyValueFactory<>("namaKategori"));
         } else {
-            System.err.println("Peringatan: TableColumn 'namaKategori' tidak ter-inject dari FXML.");
+            AppLog.warn("Kolom nama tidak ditemukan di kategori.fxml");
         }
 
         if (deskripsi != null) {
             deskripsi.setCellValueFactory(new PropertyValueFactory<>("deskripsi"));
         } else {
-            System.err.println("Peringatan: TableColumn 'deskripsi' tidak ter-inject dari FXML.");
+            AppLog.warn("Kolom deskripsi tidak ditemukan di kategori.fxml");
         }
 
         if (klienKolom != null) {
@@ -160,7 +161,6 @@ public class KategoriController implements Initializable {
     }
 
     @FXML private void handleExitClick(MouseEvent event) {
-        System.out.println("handleExitClick dipanggil!");
         ToDoListApplication.requestExit();
     }
 
@@ -169,7 +169,7 @@ public class KategoriController implements Initializable {
         try {
             ToDoListApplication.setRoot("login", "Login", false);
         } catch (IOException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal kembali ke halaman login", e);
             showAlert(Alert.AlertType.ERROR, "Logout Error", "Gagal kembali ke halaman login.");
         }
     }
@@ -179,7 +179,6 @@ public class KategoriController implements Initializable {
 
         if (this.currentUserId == -1) {
             tabell.setPlaceholder(new Label("Silakan login untuk melihat dan mengelola proyek Anda."));
-            System.out.println("KategoriController: Pengguna belum login, tidak memuat kategori.");
             return;
         }
 
@@ -188,7 +187,6 @@ public class KategoriController implements Initializable {
 
             if (kategoriPengguna == null) {
                 kategoriPengguna = Collections.emptyList();
-                System.err.println("KategoriDAO mengembalikan null untuk user ID: " + this.currentUserId);
             }
 
             observableDaftarKategori.setAll(kategoriPengguna);
@@ -199,13 +197,13 @@ public class KategoriController implements Initializable {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal memuat daftar proyek", e);
             showAlert(Alert.AlertType.ERROR, "Gagal Memuat Data", "Terjadi kesalahan SQL saat memuat daftar proyek: " + e.getMessage());
             if (tabell != null) {
                 tabell.setPlaceholder(new Label("Gagal memuat proyek. Kesalahan database."));
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            AppLog.error("Gagal memuat daftar proyek", e);
             showAlert(Alert.AlertType.ERROR, "Error Tidak Diketahui", "Terjadi kesalahan tidak diketahui saat memuat proyek: " + e.getMessage());
             if (tabell != null) {
                 tabell.setPlaceholder(new Label("Gagal memuat proyek. Kesalahan tidak diketahui."));
@@ -224,8 +222,7 @@ public class KategoriController implements Initializable {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
-            System.err.println("Gagal mengambil username: " + e.getMessage());
+            AppLog.error("Gagal membaca nama pengguna", e);
         }
         return "User";
     }
@@ -238,7 +235,7 @@ public class KategoriController implements Initializable {
         String fxmlPath = FXML_PATH_PREFIX + fxmlFile;
         URL fxmlUrl = getClass().getResource(fxmlPath);
         if (fxmlUrl == null) {
-            System.err.println("FXML file not found: " + fxmlPath);
+            AppLog.warn("Tampilan tidak ditemukan: " + fxmlPath);
             showAlert(Alert.AlertType.ERROR, "Kesalahan Navigasi", "File FXML tidak ditemukan: " + fxmlFile);
             return;
         }
@@ -247,7 +244,7 @@ public class KategoriController implements Initializable {
         if (stage != null) {
             stage.getScene().setRoot(root);
         } else {
-            System.err.println("Stage tidak bisa didapatkan dari event source.");
+            AppLog.warn("Jendela untuk navigasi tidak ditemukan");
         }
     }
 
@@ -305,10 +302,10 @@ public class KategoriController implements Initializable {
             stage.setScene(new Scene(root));
             stage.showAndWait();
         } catch (IOException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal membuka form proyek", e);
             showAlert(Alert.AlertType.ERROR, "Gagal Membuka Form", "Tidak dapat membuka form proyek: " + e.getMessage());
         } catch (Exception e) {
-            e.printStackTrace();
+            AppLog.error("Gagal membuka form proyek", e);
             showAlert(Alert.AlertType.ERROR, "Kesalahan Form", "Terjadi kesalahan tidak terduga saat membuka form: " + e.getMessage());
         }
     }
@@ -332,7 +329,7 @@ public class KategoriController implements Initializable {
                 jumlahTugas = new com.rplbo.ukdw.todolistfix.dao.TaskDAOManager()
                         .getTasksByKategoriIdAndUserId(selectedKategori.getId(), this.currentUserId).size();
             } catch (SQLException e) {
-                e.printStackTrace();
+                AppLog.error("Gagal menghitung tugas proyek", e);
             }
             String pesan = "Hapus proyek '" + selectedKategori.getNamaKategori() + "'?";
             if (jumlahTugas > 0) {
@@ -354,7 +351,7 @@ public class KategoriController implements Initializable {
                             showAlert(Alert.AlertType.ERROR, "Gagal", "Proyek tidak ditemukan atau gagal dihapus.");
                         }
                     } catch (SQLException e) {
-                        e.printStackTrace();
+                        AppLog.error("Gagal menghapus proyek", e);
                         showAlert(Alert.AlertType.ERROR, "Gagal Hapus", "Terjadi kesalahan database: " + e.getMessage());
                     }
                 }

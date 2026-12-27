@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.dao;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
@@ -35,7 +36,7 @@ public class TaskDAOManager implements TaskDao {
             try {
                 task.setDeadline(LocalDateTime.parse(deadlineStr));
             } catch (java.time.format.DateTimeParseException e) {
-                System.err.println("DAO Task: Error parsing deadline string dari DB: " + deadlineStr + " - " + e.getMessage());
+                AppLog.warn("Deadline tugas " + task.getId() + " tidak terbaca");
                 task.setDeadline(null);
             }
         } else {
@@ -90,27 +91,23 @@ public class TaskDAOManager implements TaskDao {
 
     @Override
     public boolean deleteTask(int taskId) throws SQLException {
-        System.out.println("[TaskDAOManager] Mencoba menghapus task ID: " + taskId + " (tanpa validasi user).");
         String sql = "DELETE FROM task WHERE id = ?";
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, taskId);
             int affectedRows = pstmt.executeUpdate();
-            System.out.println("[TaskDAOManager] Hasil delete task ID " + taskId + ": " + (affectedRows > 0));
             return affectedRows > 0;
         }
     }
 
     @Override
     public boolean deleteTask(int taskId, int userId) throws SQLException {
-        System.out.println("[TaskDAOManager] Mencoba menghapus task ID: " + taskId + " untuk user ID: " + userId);
         String sql = "DELETE FROM task WHERE id = ? AND idUser = ?";
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, taskId);
             pstmt.setInt(2, userId);
             int affectedRows = pstmt.executeUpdate();
-            System.out.println("[TaskDAOManager] Hasil delete task ID " + taskId + " untuk user ID " + userId + ": " + (affectedRows > 0));
             return affectedRows > 0;
         }
     }

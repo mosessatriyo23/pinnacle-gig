@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.agent;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -102,6 +103,7 @@ public final class PlanExecutor {
                     conn.commit();
                 } catch (Exception e) {
                     conn.rollback();
+                    AppLog.error("Perubahan dari rencana dibatalkan", e);
                     allOk = false;
                     String reason = current == null ? e.getMessage()
                             : "Dibatalkan karena aksi #" + current.seq() + " gagal: " + e.getMessage();
@@ -127,6 +129,7 @@ public final class PlanExecutor {
                     a.setResult(a.tool().execute(new ToolContext(userId, conn, outputDir), a.input()));
                     a.setStatus(PendingAction.Status.EXECUTED);
                 } catch (Exception e) {
+                    AppLog.error("Aksi " + a.tool().name() + " gagal", e);
                     allOk = false;
                     a.setStatus(PendingAction.Status.FAILED);
                     a.setResult(e.getMessage());
@@ -141,6 +144,7 @@ public final class PlanExecutor {
                 try {
                     log(conn, runId, userId, a);
                 } catch (SQLException e) {
+                    AppLog.error("Aksi " + a.tool().name() + " tidak tercatat di log aktivitas", e);
                     if (a.status() == PendingAction.Status.EXECUTED) {
                         a.setResult(a.result() + NOT_LOGGED);
                     }

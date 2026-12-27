@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
@@ -53,6 +54,7 @@ final class ShellSupport {
                 return rs.next() ? rs.getString(1) : "User";
             }
         } catch (Exception e) {
+            AppLog.error("Gagal membaca nama pengguna", e);
             return "User";
         }
     }
@@ -61,7 +63,7 @@ final class ShellSupport {
         try {
             ToDoListApplication.setRoot(fxmlBaseName, title, false);
         } catch (Exception e) {
-            e.printStackTrace();
+            AppLog.error("Gagal membuka halaman " + fxmlBaseName, e);
             com.rplbo.ukdw.todolistfix.util.DialogUtil.showError("Navigasi gagal", "Tidak bisa membuka halaman: " + e.getMessage());
         }
     }

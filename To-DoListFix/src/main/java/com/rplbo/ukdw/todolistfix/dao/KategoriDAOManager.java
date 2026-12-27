@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.dao;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
@@ -122,7 +123,7 @@ public class KategoriDAOManager implements KategoriDao {
     public boolean deleteKategori(Integer id) throws SQLException {
         int userId = SessionHelper.getUserId();
         if (userId == -1) {
-            System.err.println("DAO: Tidak bisa menghapus kategori, user tidak login atau session tidak valid.");
+            AppLog.warn("Hapus proyek ditolak: tidak ada pengguna yang login");
             return false;
         }
         String sql = "DELETE FROM kategori WHERE id = ? AND user_id = ?";
@@ -155,8 +156,7 @@ public class KategoriDAOManager implements KategoriDao {
             semuaTugasPengguna = taskDao.getTaskByUser(userId);
             if (semuaTugasPengguna == null) semuaTugasPengguna = Collections.emptyList();
         } catch (SQLException e) {
-            System.err.println("DAO Kategori: Error mengambil tugas pengguna (userId: " + userId + "): " + e.getMessage());
-            e.printStackTrace();
+            AppLog.error("Gagal mengambil tugas untuk daftar proyek", e);
             semuaTugasPengguna = Collections.emptyList();
         }
 
@@ -181,8 +181,6 @@ public class KategoriDAOManager implements KategoriDao {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("DAO Kategori: SQLException saat mengambil kategori (userId: " + userId + ")");
-            e.printStackTrace();
             throw e;
         }
         return daftarKategoriHasil;

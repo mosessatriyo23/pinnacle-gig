@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.util.AiService;
@@ -172,7 +173,7 @@ public class EditKategoriController {
             }
         } catch (SQLException e) {
             isSaved = false;
-            e.printStackTrace();
+            AppLog.error("Gagal menyimpan perubahan proyek", e);
             DialogUtil.showError(
                     "Database Error",
                     "Terjadi kesalahan SQL: " + e.getMessage()

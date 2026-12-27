@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.agent;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.AnthropicServiceException;
@@ -195,10 +196,13 @@ public final class AgentOrchestrator {
                     "Batas iterasi tercapai");
 
         } catch (RateLimitException e) {
+            AppLog.error("Agen gagal", e);
             return fail(runId, out, "Terlalu banyak permintaan ke AI. Tunggu sebentar lalu coba lagi.", iteration, toolCalls, start);
         } catch (AnthropicServiceException e) {
+            AppLog.error("Agen gagal", e);
             return fail(runId, out, "Layanan AI mengembalikan error " + e.statusCode() + ". Coba lagi.", iteration, toolCalls, start);
         } catch (AnthropicException e) {
+            AppLog.error("Agen gagal", e);
             // Termasuk koneksi putus / timeout / kredensial belum diatur.
             return fail(runId, out, "Tidak bisa menghubungi layanan AI: " + e.getMessage(), iteration, toolCalls, start);
         }
@@ -246,6 +250,7 @@ public final class AgentOrchestrator {
             out.onEvent(AgentEvent.of(AgentEvent.Type.TOOL_ERROR, tool.name(), tool.risk(), e.getMessage()));
             return toolResult(use, "Input tidak valid: " + e.getMessage(), true);
         } catch (Exception e) {
+            AppLog.error("Tool " + tool.name() + " gagal", e);
             String msg = "Tool gagal dijalankan: " + e.getMessage();
             out.onEvent(AgentEvent.of(AgentEvent.Type.TOOL_ERROR, tool.name(), tool.risk(), msg));
             return toolResult(use, msg, true);

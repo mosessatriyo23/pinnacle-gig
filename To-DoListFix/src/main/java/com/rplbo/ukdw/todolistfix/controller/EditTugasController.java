@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
@@ -167,7 +168,7 @@ public class EditTugasController implements Initializable {
             }
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal memuat daftar proyek", e);
             showAlert(Alert.AlertType.ERROR,
                     "Database Error",
                     "Gagal memuat daftar proyek: " + e.getMessage());
@@ -256,7 +257,7 @@ public class EditTugasController implements Initializable {
             }
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal menyimpan perubahan tugas", e);
             showAlert(Alert.AlertType.ERROR,
                     "Database Error",
                     "Terjadi kesalahan SQL: " + e.getMessage());

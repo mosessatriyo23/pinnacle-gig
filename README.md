@@ -81,7 +81,7 @@ Konfigurasi bisa lewat environment variable atau `~/PinnacleGig/config.propertie
 | `PINNACLE_ACCESS_CODE` | `access_code` | Kode akses proxy |
 | `PINNACLE_MODEL` | `model` | Model Claude (default `claude-opus-5-5`) |
 
-Data disimpan di `~/PinnacleGig/`: database `pinnacle.sqlite` dan folder `output/` berisi penawaran dan draf email. Database baru otomatis diisi akun demo. Tidak ada data pengguna di repo ini.
+Data disimpan di `~/PinnacleGig/`: database `pinnacle.sqlite`, folder `output/` berisi penawaran dan draf email, dan folder `logs/` berisi catatan kesalahan (maksimal 5 file, 1 MB per file; isi brief dan rahasia tidak dicatat). Database baru otomatis diisi akun demo. Tidak ada data pengguna di repo ini.
 
 ## Arsitektur
 

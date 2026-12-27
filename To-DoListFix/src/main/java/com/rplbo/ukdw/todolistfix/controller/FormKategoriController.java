@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.util.AiService;
@@ -173,7 +174,7 @@ public class FormKategoriController {
                 showAlert(Alert.AlertType.ERROR, "Gagal", "Gagal menyimpan proyek.");
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            AppLog.error("Gagal menyimpan proyek", e);
             showAlert(Alert.AlertType.ERROR, "Database Error", "Terjadi kesalahan SQL: " + e.getMessage());
         }
     }
