@@ -21,6 +21,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -462,5 +463,35 @@ class AgentOrchestratorTest {
         sql("UPDATE kategori SET fee = 2000000 WHERE nama_kategori = 'Branding'");
         assertEquals(1, executor().undoRun(result.runId(), 1));
         assertEquals(0, count("SELECT COUNT(*) FROM kategori WHERE nama_kategori = 'Branding'"));
+    }
+
+    // ---- 1.5 menghentikan agen
+
+    @Test
+    void cancelledRunMakesNoFurtherRequests() {
+        ScriptedSender script = kopiSenjaScript();
+        AtomicBoolean cancelled = new AtomicBoolean();
+        List<AgentEvent> events = new ArrayList<>();
+        AgentOrchestrator agent = new AgentOrchestrator(params -> {
+            BetaMessage reply = script.send(params);
+            if (script.requests.size() == 2) cancelled.set(true);   // dihentikan saat permintaan kedua masih berjalan
+            return reply;
+        }, PinnacleTools.registry(), this::conn, "claude-opus-5-5", outDir);
+
+        AgentRunResult result = agent.run("brief", 1, LocalDate.of(2027, 1, 4), events::add, cancelled::get);
+
+        assertEquals(2, script.requests.size());
+        assertEquals(AgentRunResult.Status.CANCELLED, result.status());
+        assertFalse(result.hasPendingActions());
+        assertEquals(AgentEvent.Type.CANCELLED, events.get(events.size() - 1).type());
+        assertTrue(events.stream().noneMatch(e -> e.type() == AgentEvent.Type.ERROR));
+    }
+
+    @Test
+    void runCancelledBeforeItStartsMakesNoRequest() {
+        ScriptedSender script = kopiSenjaScript();
+        AgentRunResult result = orchestrator(script).run("brief", 1, LocalDate.of(2027, 1, 4), null, () -> true);
+        assertEquals(0, script.requests.size());
+        assertEquals(AgentRunResult.Status.CANCELLED, result.status());
     }
 }

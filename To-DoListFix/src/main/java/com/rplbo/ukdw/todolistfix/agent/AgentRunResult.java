@@ -16,7 +16,8 @@ public record AgentRunResult(
     public enum Status {
         COMPLETED,  // agen selesai menyusun rencana
         PARTIAL,    // batas iterasi / token tercapai, rencana parsial
-        FAILED      // API error atau permintaan ditolak
+        FAILED,     // API error atau permintaan ditolak
+        CANCELLED   // dihentikan pengguna, logout, atau aplikasi ditutup
     }
 
     public boolean hasPendingActions() {

@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
  * Otak Pinnacle Gig: loop tool_use.
@@ -108,11 +109,20 @@ public final class AgentOrchestrator {
         return registry;
     }
 
-    public AgentRunResult run(String instruction, int userId, AgentListener listener) {
-        return run(instruction, userId, LocalDate.now(), listener);
+    public AgentRunResult run(String instruction, int userId, AgentListener listener, BooleanSupplier cancelled) {
+        return run(instruction, userId, LocalDate.now(), listener, cancelled);
     }
 
     public AgentRunResult run(String instruction, int userId, LocalDate today, AgentListener listener) {
+        return run(instruction, userId, today, listener, () -> false);
+    }
+
+    /**
+     * @param cancelled diperiksa sebelum setiap permintaan ke Claude dan setelah jawabannya datang. Bila true,
+     *                  run berhenti: tidak ada permintaan baru dan usulannya dibuang.
+     */
+    public AgentRunResult run(String instruction, int userId, LocalDate today, AgentListener listener,
+                              BooleanSupplier cancelled) {
         AgentListener out = listener != null ? listener : AgentListener.NONE;
         String runId = UUID.randomUUID().toString().substring(0, 8);
         long start = System.currentTimeMillis();
@@ -136,8 +146,10 @@ public final class AgentOrchestrator {
 
         try {
             while (iteration < MAX_ITERATIONS) {
+                if (cancelled.getAsBoolean()) return cancelled(runId, out, iteration, toolCalls, start);
                 iteration++;
                 BetaMessage response = sender.send(params.build());
+                if (cancelled.getAsBoolean()) return cancelled(runId, out, iteration, toolCalls, start);
                 // Riwayat hanya ditambah (append-only), termasuk blok thinking, sesuai aturan API.
                 params.addMessage(response);
 
@@ -257,6 +269,11 @@ public final class AgentOrchestrator {
     private static String shorten(String s) {
         if (s == null) return "";
         return s.length() > 300 ? s.substring(0, 300) + "…" : s;
+    }
+
+    private static AgentRunResult cancelled(String runId, AgentListener out, int iteration, int toolCalls, long start) {
+        out.onEvent(AgentEvent.of(AgentEvent.Type.CANCELLED, null, null, "Tidak ada data yang berubah."));
+        return result(runId, AgentRunResult.Status.CANCELLED, new StringBuilder(), List.of(), iteration, toolCalls, start, null);
     }
 
     private AgentRunResult fail(String runId, AgentListener out, String message,

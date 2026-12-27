@@ -197,6 +197,9 @@
                   <HBox spacing="12" alignment="CENTER_LEFT">
                      <children>
                         <Label fx:id="lblStats" text="" wrapText="true" styleClass="field-hint" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <Button fx:id="btnStop" text="Hentikan" styleClass="btn-danger" onAction="#handleStop" visible="false" managed="false" mnemonicParsing="false" minWidth="-Infinity">
+                           <graphic><SVGPath content="M7 7h10v10H7z" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
+                        </Button>
                         <Button fx:id="btnReview" text="Tinjau rencana" styleClass="btn-primary" onAction="#handleReview" disable="true" mnemonicParsing="false" minWidth="-Infinity">
                            <graphic><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
                         </Button>
