@@ -316,4 +316,49 @@ class AgentOrchestratorTest {
         assertEquals(AgentRunResult.Status.PARTIAL, result.status());
         assertEquals(AgentOrchestrator.MAX_ITERATIONS, result.iterations());
     }
+
+    // ---- 1.2 penawaran
+
+    private static final String QUOTE = "{\"client_name\":\"Kopi Senja\",\"project_name\":\"Branding\",\"items\":[%s]}";
+
+    private AgentRunResult propose(String tool, String... inputs) {
+        StringBuilder uses = new StringBuilder("[");
+        for (int i = 0; i < inputs.length; i++) uses.append(i > 0 ? "," : "").append(toolUse("p" + i, tool, inputs[i]));
+        ScriptedSender sender = new ScriptedSender().reply("tool_use", uses + "]")
+                .reply("end_turn", "[{\"type\":\"text\",\"text\":\"ok\"}]");
+        return orchestrator(sender).run("brief", 1, LocalDate.of(2027, 1, 4), errors::add);
+    }
+
+    private final List<AgentEvent> errors = new ArrayList<>();
+
+    @Test
+    void quotationItemsNeedAPositiveAmountAndADescription() {
+        AgentRunResult result = propose("generate_quotation",
+                QUOTE.formatted("{\"description\":\"Logo\",\"amount\":-500000}"),
+                QUOTE.formatted("{\"description\":\"Logo\",\"amount\":1000000},{\"description\":\"Diskon\",\"amount\":0}"),
+                QUOTE.formatted("{\"description\":\" \",\"amount\":1000000}"),
+                QUOTE.formatted("{\"description\":\"Logo\",\"amount\":1000000}"));
+        assertEquals(1, result.pendingActions().size(), result.pendingActions().toString());
+        List<String> messages = errors.stream().filter(e -> e.type() == AgentEvent.Type.TOOL_ERROR).map(AgentEvent::message).toList();
+        assertEquals(3, messages.size());
+        assertTrue(messages.get(0).contains("Logo") && messages.get(0).contains("lebih dari 0"), messages.get(0));
+        assertTrue(messages.get(1).contains("Diskon"), messages.get(1));
+    }
+
+    @Test
+    void twoQuotationsForOneClientNeverOverwriteEachOther() throws Exception {
+        AgentRunResult result = propose("generate_quotation",
+                QUOTE.formatted("{\"description\":\"Paket A\",\"amount\":1000000}"),
+                QUOTE.formatted("{\"description\":\"Paket B\",\"amount\":2000000}"));
+        result.pendingActions().forEach(PendingAction::approve);
+        assertTrue(executor().execute(result.runId(), result.pendingActions(), 1, true));
+
+        try (var files = Files.list(outDir)) {
+            List<Path> all = files.toList();
+            assertEquals(2, all.size(), all.toString());
+            String together = Files.readString(all.get(0)) + Files.readString(all.get(1));
+            assertTrue(together.contains("Paket A") && together.contains("Paket B"));
+            assertTrue(all.stream().allMatch(p -> p.toString().endsWith(".html")));
+        }
+    }
 }
