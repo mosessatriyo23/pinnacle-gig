@@ -2,8 +2,13 @@ package com.rplbo.ukdw.todolistfix.agent;
 
 import java.time.Instant;
 
-/** Satu baris di panel Agent Trace. */
-public record AgentEvent(Type type, String toolName, RiskLevel risk, String message, Instant at) {
+/**
+ * Satu baris di panel jejak agen.
+ *
+ * @param message kalimat untuk pengguna
+ * @param detail  isi teknis (nama tool, input, JSON) yang baru tampil bila dibuka; null bila tidak ada
+ */
+public record AgentEvent(Type type, String toolName, RiskLevel risk, String message, String detail, Instant at) {
 
     public enum Type {
         STARTED,      // run dimulai
@@ -18,6 +23,10 @@ public record AgentEvent(Type type, String toolName, RiskLevel risk, String mess
     }
 
     public static AgentEvent of(Type type, String toolName, RiskLevel risk, String message) {
-        return new AgentEvent(type, toolName, risk, message, Instant.now());
+        return of(type, toolName, risk, message, null);
+    }
+
+    public static AgentEvent of(Type type, String toolName, RiskLevel risk, String message, String detail) {
+        return new AgentEvent(type, toolName, risk, message, detail, Instant.now());
     }
 }

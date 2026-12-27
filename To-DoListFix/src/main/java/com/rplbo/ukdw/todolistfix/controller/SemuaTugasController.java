@@ -111,11 +111,11 @@ public class SemuaTugasController implements Initializable, SearchableController
         this.currentidUser = SessionHelper.getUserId();
         if (this.currentidUser != -1) {
             String username = getUsernameFromDatabase(this.currentidUser);
-            if (lblname != null) lblname.setText(username != null ? username : "User");
+            if (lblname != null) lblname.setText(username != null ? username : "Pengguna");
             tabell.setDisable(false);
             loadTugas();
         } else {
-            if (lblname != null) lblname.setText("Guest");
+            if (lblname != null) lblname.setText("Tamu");
             tabell.setDisable(true);
             loadTugas();
         }
@@ -140,10 +140,10 @@ public class SemuaTugasController implements Initializable, SearchableController
     @FXML private void handleLogoutClick(MouseEvent event) {
         SessionHelper.clearUserId(); AgentSession.clear();
         try {
-            ToDoListApplication.setRoot("login", "Login", false);
+            ToDoListApplication.setRoot("login", "Masuk", false);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke halaman login", e);
-            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
+            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
         }
     }
 
@@ -392,8 +392,8 @@ public class SemuaTugasController implements Initializable, SearchableController
     }
 
     private String getUsernameFromDatabase(int userId) {
-        if (userId == -1) return "Guest";
-        String username = "User";
+        if (userId == -1) return "Tamu";
+        String username = "Pengguna";
         String query = "SELECT username FROM users WHERE id = ?";
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(query)) {

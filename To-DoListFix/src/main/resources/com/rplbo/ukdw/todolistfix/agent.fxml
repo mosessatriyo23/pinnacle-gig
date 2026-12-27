@@ -71,7 +71,7 @@
                   </StackPane>
                   <VBox spacing="1">
                      <children>
-                        <Label fx:id="lblname" text="User" styleClass="user-name"/>
+                        <Label fx:id="lblname" text="Pengguna" styleClass="user-name"/>
                         <Label text="Freelancer" styleClass="user-role"/>
                      </children>
                   </VBox>
@@ -156,20 +156,20 @@
                         <Label text="Kendali tetap di tanganmu" styleClass="field-label"/>
                         <HBox spacing="10" alignment="CENTER_LEFT">
                            <children>
-                              <Label text="OTOMATIS" styleClass="badge, badge-sky" minWidth="-Infinity" prefWidth="112.0" alignment="CENTER"/>
-                              <Label text="Membaca data &amp; mengecek kapasitas" wrapText="true" styleClass="hitl-text"/>
+                              <Label text="OTOMATIS" styleClass="badge, badge-sky" minWidth="-Infinity" prefWidth="140.0" alignment="CENTER"/>
+                              <Label text="Membaca data, cek kapasitas" wrapText="true" minHeight="-Infinity" styleClass="hitl-text"/>
                            </children>
                         </HBox>
                         <HBox spacing="10" alignment="CENTER_LEFT">
                            <children>
-                              <Label text="BUTUH APPROVE" styleClass="badge, badge-amber" minWidth="-Infinity" prefWidth="112.0" alignment="CENTER"/>
-                              <Label text="Membuat proyek, task, menggeser jadwal" wrapText="true" styleClass="hitl-text"/>
+                              <Label text="PERLU PERSETUJUAN" styleClass="badge, badge-amber" minWidth="-Infinity" prefWidth="140.0" alignment="CENTER"/>
+                              <Label text="Membuat proyek &amp; tugas, geser jadwal" wrapText="true" minHeight="-Infinity" styleClass="hitl-text"/>
                            </children>
                         </HBox>
                         <HBox spacing="10" alignment="CENTER_LEFT">
                            <children>
-                              <Label text="APPROVE + PIN" styleClass="badge, badge-pink" minWidth="-Infinity" prefWidth="112.0" alignment="CENTER"/>
-                              <Label text="Penawaran harga &amp; draf email klien" wrapText="true" styleClass="hitl-text"/>
+                              <Label text="PERSETUJUAN + PIN" styleClass="badge, badge-pink" minWidth="-Infinity" prefWidth="140.0" alignment="CENTER"/>
+                              <Label text="Penawaran &amp; draf email klien" wrapText="true" minHeight="-Infinity" styleClass="hitl-text"/>
                            </children>
                         </HBox>
                      </children>
@@ -192,12 +192,12 @@
                         <VBox spacing="1">
                            <children>
                               <Label text="Jejak agen" styleClass="card-title"/>
-                              <Label text="Setiap langkah agen, secara live" styleClass="card-caption"/>
+                              <Label text="Semua langkah agen" styleClass="card-caption"/>
                            </children>
                         </VBox>
                         <Region HBox.hgrow="ALWAYS"/>
                         <ProgressIndicator fx:id="spinner" prefHeight="20.0" prefWidth="20.0" visible="false"/>
-                        <Label fx:id="lblRunStatus" text="Siap" styleClass="run-pill, status-idle"/>
+                        <Label fx:id="lblRunStatus" text="Siap" styleClass="run-pill, status-idle" minWidth="-Infinity"/>
                      </children>
                   </HBox>
                   <ListView fx:id="traceList" styleClass="trace-list" VBox.vgrow="ALWAYS"/>

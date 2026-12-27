@@ -53,6 +53,7 @@ public class EditTugasController implements Initializable {
     public void initialize(URL url, ResourceBundle resourceBundle) {
         this.taskDao = new TaskDAOManager();
         this.kategoriDao = new KategoriDAOManager();
+        DateInput.prepare(deadlineDateEditPicker);
     }
 
     /** Menampilkan form edit dan menunggu sampai ditutup. */

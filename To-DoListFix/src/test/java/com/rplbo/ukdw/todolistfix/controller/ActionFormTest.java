@@ -9,6 +9,7 @@ import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import org.junit.jupiter.api.AfterEach;
@@ -96,6 +97,31 @@ class ActionFormTest {
         });
     }
 
+    /** Pengguna memilih tanggal biasa; tool tetap menerima YYYY-MM-DD beserta jam yang diusulkan agen. */
+    @Test
+    void datesAreChosenNotTypedAsCodeAndTheTaskIdStaysHidden() throws Exception {
+        requireToolkit();
+        fx(() -> {
+            ActionForm form = new ActionForm(tool("reschedule_task"),
+                    Map.of("task_id", 5, "new_deadline", "2027-01-22T17:00", "reason", "minggu penuh"));
+            assertNull(form.control("task_id"));
+            assertEquals(List.of("Deadline baru *", "Alasan *"), all(form, Label.class).stream()
+                    .filter(l -> l.getStyleClass().contains("field-label")).map(Label::getText).toList());
+            DatePicker picker = (DatePicker) form.control("new_deadline");
+            assertEquals("22 Jan 2027", picker.getEditor().getText());
+
+            List<String> errors = new ArrayList<>();
+            picker.getEditor().setText("25/1/2027");
+            assertEquals(Map.of("task_id", 5, "new_deadline", "2027-01-25T17:00", "reason", "minggu penuh"), form.read(errors));
+            assertEquals(List.of(), errors);
+
+            picker.getEditor().setText("31 Feb 2027");
+            form.read(errors);
+            assertEquals(List.of("Deadline baru harus berupa tanggal, misalnya 3 Jan 2027."), errors);
+            return null;
+        });
+    }
+
     @Test
     void reviewCardsShowTheWholeDocument() throws Exception {
         requireToolkit();
@@ -110,7 +136,7 @@ class ActionFormTest {
             return all(s.<Parent>node("actionList"), Label.class).stream().map(Label::getText).toList();
         });
         for (String expected : List.of("Logo", "Rp1.200.000", "5 feed IG", "Rp800.000", "Total", "Rp2.000.000",
-                "Berlaku sampai: 2027-02-01", "Catatan: Termin 50% di awal", "Halo Mbak Rina, terlampir penawarannya.")) {
+                "Berlaku sampai: 1 Feb 2027", "Catatan: Termin 50% di awal", "Halo Mbak Rina, terlampir penawarannya.")) {
             assertTrue(texts.contains(expected), expected + " tidak tampil: " + texts);
         }
     }

@@ -1,8 +1,10 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.agent.AgentText;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.fxml.FXML;
@@ -33,17 +35,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
  * Log Aktivitas: semua keputusan atas usulan agen (dijalankan, ditolak, gagal, dibatalkan),
- * dikelompokkan per run, dengan Undo per aksi atau per run.
+ * dikelompokkan per rencana, dan bisa dibatalkan per aksi atau per rencana.
  */
 public class ActivityLogController {
 
     private static final int LIMIT = 300;
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", new Locale("id", "ID"));
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     @FXML private Label lblname;
@@ -111,7 +111,7 @@ public class ActivityLogController {
             }
         }
         entries = list;
-        lblCountRuns.setText(list.stream().map(Entry::runId).distinct().count() + " run agen");
+        lblCountRuns.setText(list.stream().map(Entry::runId).distinct().count() + " rencana agen");
         lblCountExecuted.setText(count("EXECUTED") + " dijalankan");
         lblCountRejected.setText(count("REJECTED") + " ditolak");
         lblCountUndone.setText(count("UNDONE") + " dibatalkan");
@@ -170,12 +170,12 @@ public class ActivityLogController {
         LocalDate today = LocalDate.now();
         if (day.equals(today)) return "Hari ini";
         if (day.equals(today.minusDays(1))) return "Kemarin";
-        return day.format(DAY);
+        return DateText.fullDate(day);
     }
 
     private Node runCard(String runId, List<Entry> all, List<Entry> shown) {
         LocalDateTime at = all.get(0).at();
-        Label title = new Label("Run " + shortId(runId));
+        Label title = new Label("Rencana agen");
         title.getStyleClass().add("action-title");
         Label time = new Label(at == null ? "" : at.format(TIME));
         time.getStyleClass().add("trace-time");
@@ -197,9 +197,9 @@ public class ActivityLogController {
 
         long undoableCount = all.stream().filter(Entry::undoable).count();
         if (undoableCount > 1) {
-            Button undoRun = new Button("Undo run");
+            Button undoRun = new Button("Batalkan semua");
             undoRun.getStyleClass().addAll("btn-soft-rose", "btn-sm");
-            undoRun.setTooltip(new Tooltip("Batalkan " + undoableCount + " perubahan dari run ini"));
+            undoRun.setTooltip(new Tooltip("Batalkan " + undoableCount + " perubahan dari rencana ini"));
             undoRun.setOnAction(e -> undoRun(runId, undoableCount));
             head.getChildren().add(undoRun);
         }
@@ -227,13 +227,13 @@ public class ActivityLogController {
         HBox head = new HBox(8, title, status, AgentUi.riskBadge(e.risk()));
         head.setAlignment(Pos.CENTER_LEFT);
 
-        Label summary = new Label(e.summary() == null ? "" : e.summary());
+        Label summary = new Label(AgentText.readable(e.summary()));
         summary.setWrapText(true);
         summary.setMinHeight(Control.USE_PREF_SIZE);
         summary.getStyleClass().add("action-summary");
         VBox body = new VBox(3, head, summary);
         if (e.result() != null && !e.result().isBlank() && !"REJECTED".equals(e.status())) {
-            Label result = new Label(e.result());
+            Label result = new Label(AgentText.readable(e.result()));
             result.setWrapText(true);
             result.setMinHeight(Control.USE_PREF_SIZE);
             result.getStyleClass().add("action-meta");
@@ -317,35 +317,30 @@ public class ActivityLogController {
 
     private void undoAction(Entry e) {
         if (!DialogUtil.showConfirm("Batalkan aksi ini?",
-                AgentUi.toolLabel(e.tool()) + ": " + e.summary() + "\nData dikembalikan seperti sebelum aksi dijalankan.", "Batalkan aksi")) {
+                AgentUi.toolLabel(e.tool()) + ": " + AgentText.readable(e.summary()) + "\nData dikembalikan seperti sebelum aksi dijalankan.", "Batalkan aksi")) {
             return;
         }
         try {
             AgentSession.executor().undoAction(e.id(), SessionHelper.getUserId());
             reload();
         } catch (Exception ex) {
-            AppLog.error("Undo gagal", ex);
+            AppLog.error("Pembatalan gagal", ex);
             DialogUtil.showError("Tidak bisa dibatalkan", AgentUi.problemText(ex));
         }
     }
 
     private void undoRun(String runId, long count) {
-        if (!DialogUtil.showConfirm("Batalkan seluruh run?",
-                count + " perubahan dari run ini dikembalikan. File penawaran atau draf email tidak ikut terhapus.", "Batalkan semua")) {
+        if (!DialogUtil.showConfirm("Batalkan semua perubahan?",
+                count + " perubahan dari rencana ini dikembalikan. File penawaran atau draf email tidak ikut terhapus.", "Batalkan semua")) {
             return;
         }
         try {
             AgentSession.executor().undoRun(runId, SessionHelper.getUserId());
             reload();
         } catch (Exception ex) {
-            AppLog.error("Undo gagal", ex);
+            AppLog.error("Pembatalan gagal", ex);
             DialogUtil.showError("Tidak bisa dibatalkan", AgentUi.problemText(ex));
         }
-    }
-
-    private static String shortId(String runId) {
-        if (runId == null || runId.isBlank() || "-".equals(runId)) return "tanpa ID";
-        return "#" + (runId.length() > 8 ? runId.substring(0, 8) : runId);
     }
 
     @FXML private void handleRefresh() { reload(); }

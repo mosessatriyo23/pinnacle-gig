@@ -17,6 +17,7 @@ class UserTextTest {
 
     private static final Path JAVA = Path.of("src/main/java");
     /** Layar lama yang tidak bisa dibuka dari mana pun (F-24). */
+    private static final Path FXML = Path.of("src/main/resources/com/rplbo/ukdw/todolistfix");
     private static final String DEAD_SCREEN = "EditKategoriController.java";
 
     private static List<String> matches(String regex) throws IOException {
@@ -49,5 +50,18 @@ class UserTextTest {
     @Test
     void confirmationsDoNotUseYesOrNo() throws IOException {
         assertEquals(List.of(), matches("\"(Ya|Tidak|Yes|No|OK)\""));
+    }
+
+    /** F-26: teks di layar memakai "tugas", "masuk", dan "batalkan", bukan padanan Inggris atau istilah program. */
+    @Test
+    void screensUseIndonesianWords() throws IOException {
+        Pattern english = Pattern.compile("(?:text|promptText|accessibleText)=\"[^\"]*\\b(?i:tasks?|tool|undo|run|approve|live|login|logout|user|guest|kategori)\\b[^\"]*\"");
+        List<String> found = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(FXML)) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".fxml") && !f.endsWith("editkategori.fxml")).toList()) {
+                english.matcher(Files.readString(file)).results().forEach(m -> found.add(file.getFileName() + ": " + m.group()));
+            }
+        }
+        assertEquals(List.of(), found);
     }
 }

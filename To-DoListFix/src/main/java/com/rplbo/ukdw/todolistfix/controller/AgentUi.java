@@ -1,14 +1,13 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.agent.AgentText;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.SVGPath;
 
-import java.util.Map;
-
-/** Ikon, nama tool, dan badge risiko yang dipakai layar agen. */
+/** Ikon, nama langkah, dan badge persetujuan yang dipakai layar agen. */
 final class AgentUi {
 
     private AgentUi() {}
@@ -30,27 +29,15 @@ final class AgentUi {
     static final String ICON_MAIL = "M3 6h18v12H3zM3 7l9 6 9-6";
     static final String ICON_LOCK = "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3";
 
-    private static final Map<String, String> LABELS = Map.of(
-            "extract_brief", "Membaca brief klien",
-            "submit_plan", "Menyusun rencana",
-            "list_projects", "Membaca daftar proyek",
-            "list_tasks", "Membaca daftar task",
-            "check_capacity", "Mengecek kapasitas mingguan",
-            "create_project", "Buat proyek baru",
-            "create_task", "Buat task",
-            "reschedule_task", "Geser deadline task",
-            "generate_quotation", "Buat penawaran harga",
-            "draft_client_email", "Draf email ke klien");
-
     /** Penyebab gagal yang boleh dibaca pengguna. Pesan teknis (SQL, file) cukup ada di log. */
     static String problemText(Throwable e) {
-        return e instanceof IllegalStateException && e.getMessage() != null ? e.getMessage()
-                : "Tidak ada data yang berubah. Coba lagi." + AppLog.locationHint();
+        String reason = AgentText.problem(e);
+        return reason != null ? reason : "Tidak ada data yang berubah. Coba lagi." + AppLog.locationHint();
     }
 
     static String toolLabel(String tool) {
         if (tool == null) return "";
-        return LABELS.getOrDefault(tool, tool);
+        return AgentText.tool(tool);
     }
 
     /** Kategori diff untuk layar Review Plan. */
@@ -88,8 +75,8 @@ final class AgentUi {
         if (risk == null) return null;
         Label badge = new Label(switch (risk) {
             case READ -> "OTOMATIS";
-            case WRITE -> "BUTUH APPROVE";
-            case EXTERNAL -> "APPROVE + PIN";
+            case WRITE -> "PERLU PERSETUJUAN";
+            case EXTERNAL -> "PERSETUJUAN + PIN";
         });
         badge.getStyleClass().addAll("badge", switch (risk) {
             case READ -> "badge-sky";

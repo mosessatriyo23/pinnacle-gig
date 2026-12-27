@@ -2,7 +2,7 @@
 
 # Pinnacle Gig
 
-**Agen AI project manager untuk freelancer Indonesia: tempel chat klien, agen menyusun proyek, task, jadwal, dan penawaran harga, lalu kamu yang menyetujui.**
+**Agen AI project manager untuk freelancer Indonesia: tempel chat klien, agen menyusun proyek, tugas, jadwal, dan penawaran harga, lalu kamu yang menyetujui.**
 
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![JavaFX](https://img.shields.io/badge/JavaFX-17-0066CC?style=for-the-badge&logo=java&logoColor=white)
@@ -25,7 +25,7 @@ Pinnacle Gig adalah aplikasi desktop dengan **agen AI (Claude)** yang mengerjaka
 2. **Agen merencanakan dan memeriksa.** Agen membuat rencana langkah, lalu membaca proyek, task, dan kapasitas mingguanmu lewat tool calling.
 3. **Agen mengusulkan.** Usulannya berupa proyek baru, sub-task dengan estimasi jam dan jeda sebelum deadline, pergeseran task yang bentrok, penawaran harga, dan draf email klien.
 4. **Kamu meninjau.** Setiap usulan tampil sebagai *diff* (baru / digeser / eksternal) yang bisa disetujui, diedit, atau ditolak.
-5. **Eksekusi aman.** Perubahan data dijalankan dalam satu transaksi. Dokumen untuk klien butuh PIN. Semua tercatat di Log Aktivitas dan bisa di-**Undo**.
+5. **Eksekusi aman.** Perubahan data dijalankan dalam satu transaksi. Dokumen untuk klien butuh PIN. Semua tercatat di Log Aktivitas dan bisa **dibatalkan**.
 
 ## Kriteria agentic AI
 
@@ -38,9 +38,9 @@ Pinnacle Gig adalah aplikasi desktop dengan **agen AI (Claude)** yang mengerjaka
 
 ## Fitur
 
-- **Agen AI**: jejak agen tampil live per langkah (rencana, tool call, aksi yang ditahan, ringkasan) beserta statistik run.
+- **Agen AI**: setiap langkah agen tampil langsung dalam kalimat biasa (rencana, data yang dibaca, aksi yang ditahan, ringkasan). Detail teknisnya bisa dibuka per langkah.
 - **Tinjau Rencana**: diff berwarna, centang setuju/tolak, form edit yang dibuat otomatis dari skema tool, validasi ulang setiap perubahan, dan PIN 6 digit (bcrypt) untuk aksi eksternal.
-- **Log Aktivitas**: riwayat per run dengan filter status, Undo per aksi atau per run, dan tombol buka file penawaran/email.
+- **Log Aktivitas**: riwayat per rencana dengan filter status, tombol batalkan per aksi atau per rencana, dan tombol buka file penawaran/email.
 - **Manajemen tugas**: dashboard dengan kalender deadline, daftar semua tugas, kategori/proyek, dan prioritas.
 - **Bantuan AI satu langkah**: saran cara mengerjakan tugas, deteksi prioritas, dan penulisan deskripsi kategori.
 

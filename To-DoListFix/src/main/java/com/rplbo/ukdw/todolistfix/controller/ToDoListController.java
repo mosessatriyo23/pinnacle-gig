@@ -51,7 +51,6 @@ import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.time.format.TextStyle;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -122,13 +121,13 @@ public class ToDoListController implements Initializable {
 
         if (this.currentUserId != -1) {
             String name = getUsernameFromDatabase(this.currentUserId);
-            if (lblname != null) lblname.setText(name != null ? name : "User");
+            if (lblname != null) lblname.setText(name != null ? name : "Pengguna");
             refreshAllSummariesAndCalendar();
         } else {
-            if (lblname != null) lblname.setText("Guest");
-            tampilkanPesanLogin(vboxDaftarSemuaTugas, "Login untuk lihat tugas.");
-            if (vboxRingkasanPrioritas != null) tampilkanPesanLogin(vboxRingkasanPrioritas, "Login untuk lihat prioritas.");
-            if (vboxRingkasanKategori != null) tampilkanPesanLogin(vboxRingkasanKategori, "Login untuk lihat proyek.");
+            if (lblname != null) lblname.setText("Tamu");
+            tampilkanPesanLogin(vboxDaftarSemuaTugas, "Masuk untuk melihat tugas.");
+            if (vboxRingkasanPrioritas != null) tampilkanPesanLogin(vboxRingkasanPrioritas, "Masuk untuk melihat prioritas.");
+            if (vboxRingkasanKategori != null) tampilkanPesanLogin(vboxRingkasanKategori, "Masuk untuk melihat proyek.");
             if (lblSemuaTugas != null) lblSemuaTugas.setText("Semua tugas (0)");
         }
 
@@ -242,8 +241,7 @@ public class ToDoListController implements Initializable {
         }
         calenderGrid.getChildren().removeIf(node -> GridPane.getRowIndex(node) != null && GridPane.getRowIndex(node) > 0);
 
-        String monthName = currentYearMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.getDefault());
-        lblMnthYrCal.setText(monthName + " " + currentYearMonth.getYear());
+        lblMnthYrCal.setText(DateText.month(currentYearMonth));
 
         LocalDate firstDayOfMonth = currentYearMonth.atDay(1);
         int daysInMonth = currentYearMonth.lengthOfMonth();
@@ -399,6 +397,7 @@ public class ToDoListController implements Initializable {
         dot.getStyleClass().addAll("dot", "dot-" + ((nomor - 1) % 6));
         Label lblNama = new Label(kategori.getNamaKategori());
         lblNama.getStyleClass().add("list-row-title");
+        lblNama.setTooltip(new Tooltip(kategori.getNamaKategori()));
         lblNama.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(lblNama, Priority.ALWAYS);
         hboxBaris.getChildren().addAll(dot, lblNama);
@@ -457,7 +456,7 @@ public class ToDoListController implements Initializable {
             double rasio = jam / WEEKLY_LIMIT_HOURS;
             lblKpiJam.setText(String.format(id, "%s / %.0f jam", formatJam(jam, id), WEEKLY_LIMIT_HOURS));
             String sub = tugasMingguIni == 0 ? "Belum ada tugas minggu ini"
-                    : rasio > 1 ? "Overload, pertimbangkan geser deadline"
+                    : rasio > 1 ? "Terlalu padat, coba geser deadline"
                     : tugasMingguIni + " tugas, sisa " + formatJam(Math.max(0, WEEKLY_LIMIT_HOURS - jam), id) + " jam";
             if (tanpaEstimasi > 0) sub += " · " + tanpaEstimasi + " tanpa estimasi";
             lblKpiJamSub.setText(sub);
@@ -576,8 +575,8 @@ public class ToDoListController implements Initializable {
     }
 
     private String getUsernameFromDatabase(int userId) {
-        if (userId == -1) return "Guest";
-        String username = "User";
+        if (userId == -1) return "Tamu";
+        String username = "Pengguna";
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement("SELECT username FROM users WHERE id = ?")) {
             stmt.setInt(1, userId);
@@ -606,10 +605,10 @@ public class ToDoListController implements Initializable {
     @FXML private void handleLogoutClick(MouseEvent event) {
         SessionHelper.clearUserId(); AgentSession.clear();
         try {
-            ToDoListApplication.setRoot("login", "Login", false);
+            ToDoListApplication.setRoot("login", "Masuk", false);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke halaman login", e);
-            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
+            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
         }
     }
     @FXML private void handleTambahTugasClick(ActionEvent event) { loadScene("tambahtugas.fxml"); }

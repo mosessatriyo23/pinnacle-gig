@@ -90,7 +90,7 @@ public class RegisterController {
             registerButton.getScene().setRoot(root);
         } catch (Exception e) {
             AppLog.error("Gagal membuka halaman login", e);
-            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
+            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
         }
     }
 }

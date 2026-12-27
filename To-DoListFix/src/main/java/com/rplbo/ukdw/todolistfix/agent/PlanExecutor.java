@@ -55,15 +55,16 @@ public final class PlanExecutor {
         List<String> problems = new ArrayList<>();
         List<PendingAction> before = new ArrayList<>();
         for (PendingAction a : approved) {
-            String invalid = ToolInputs.validate(a.tool(), a.input());
+            Exception invalid = ToolInputs.validate(a.tool(), a.input());
             if (invalid == null) {
                 try {
                     a.setSummary(a.tool().summarize(new ToolContext(userId, conn, outputDir, List.copyOf(before)), a.input()));
                 } catch (Exception e) {
-                    invalid = e.getMessage();
+                    if (AgentText.problem(e) == null) AppLog.error("Usulan agen tidak bisa diperiksa", e);
+                    invalid = e;
                 }
             }
-            if (invalid != null) problems.add("#" + a.seq() + " " + a.tool().name() + ": " + invalid);
+            if (invalid != null) problems.add("#" + a.seq() + " " + AgentText.tool(a.tool().name()) + ": " + explain(invalid));
             before.add(a);
         }
         return problems;
@@ -78,7 +79,7 @@ public final class PlanExecutor {
             throws SQLException, PlanValidationException {
         List<PendingAction> approved = approved(actions);
         if (approved.stream().anyMatch(a -> a.risk().needsPin()) && !pinVerified) {
-            throw new IllegalStateException("Aksi EXTERNAL butuh verifikasi PIN sebelum dijalankan.");
+            throw new IllegalStateException("Masukkan PIN dulu sebelum menjalankan rencana ini.");
         }
 
         boolean allOk = true;
@@ -106,11 +107,11 @@ public final class PlanExecutor {
                     conn.rollback();
                     AppLog.error("Perubahan dari rencana dibatalkan", e);
                     allOk = false;
-                    String reason = current == null ? e.getMessage()
-                            : "Dibatalkan karena aksi #" + current.seq() + " gagal: " + e.getMessage();
+                    String cause = explain(e);
+                    String reason = current == null ? cause : "Dibatalkan karena aksi #" + current.seq() + " gagal: " + cause;
                     for (PendingAction a : writes) {
                         a.setStatus(PendingAction.Status.FAILED);
-                        a.setResult(a == current ? e.getMessage() : reason);
+                        a.setResult(a == current ? cause : reason);
                         a.setUndoData(Map.of());
                     }
                 } finally {
@@ -123,7 +124,7 @@ public final class PlanExecutor {
                 if (a.risk() != RiskLevel.EXTERNAL) continue;
                 if (!allOk) {
                     a.setStatus(PendingAction.Status.FAILED);
-                    a.setResult("Tidak dijalankan karena perubahan database dibatalkan.");
+                    a.setResult("Tidak dijalankan karena perubahan data dibatalkan.");
                     continue;
                 }
                 try {
@@ -135,7 +136,7 @@ public final class PlanExecutor {
                     a.setStatus(PendingAction.Status.FAILED);
                     // Pesan IOException dari Java hanya berupa path, jadi jelaskan sendiri.
                     a.setResult(e instanceof IOException ? "Dokumen tidak bisa disimpan di " + outputDir
-                            + ". Pastikan folder itu bisa ditulis dan penyimpanan tidak penuh." : e.getMessage());
+                            + ". Pastikan folder itu bisa ditulis dan penyimpanan tidak penuh." : explain(e));
                 }
             }
 
@@ -198,7 +199,7 @@ public final class PlanExecutor {
                 for (Object[] row : rows) {
                     AgentTool tool = toolLookup.apply((String) row[1]);
                     if (tool == null || !tool.undoable()) {
-                        throw new IllegalStateException("Aksi " + row[1] + " tidak bisa dibatalkan.");
+                        throw new IllegalStateException("Aksi \"" + AgentText.tool((String) row[1]) + "\" tidak bisa dibatalkan.");
                     }
                     Map<String, Object> data = JSON.readValue((String) row[2], new TypeReference<>() {});
                     String msg = tool.undo(new ToolContext(userId, conn, outputDir), data);
@@ -218,6 +219,11 @@ public final class PlanExecutor {
                 conn.setAutoCommit(true);
             }
         }
+    }
+
+    private static String explain(Exception e) {
+        String reason = AgentText.problem(e);
+        return reason != null ? reason : "Terjadi kesalahan di aplikasi. Coba lagi.";
     }
 
     private static List<PendingAction> approved(List<PendingAction> actions) {

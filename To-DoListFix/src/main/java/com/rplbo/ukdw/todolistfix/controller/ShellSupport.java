@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
@@ -16,19 +17,17 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 /** Bagian bersama layar ber-sidebar: navigasi, nama pengguna, dan jam. */
 final class ShellSupport {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM yy", new Locale("id", "ID"));
 
     private ShellSupport() {}
 
     static void init(Label lblName, Label lblTime, Label lblDate) {
         int userId = SessionHelper.getUserId();
-        if (lblName != null) lblName.setText(userId == -1 ? "Guest" : username(userId));
+        if (lblName != null) lblName.setText(userId == -1 ? "Tamu" : username(userId));
         startClock(lblTime, lblDate);
     }
 
@@ -38,7 +37,7 @@ final class ShellSupport {
         Runnable tick = () -> {
             LocalDateTime now = LocalDateTime.now();
             lblTime.setText(now.format(TIME));
-            lblDate.setText(now.format(DATE));
+            lblDate.setText(DateText.date(now.toLocalDate()));
         };
         tick.run();
         Timeline clock = new Timeline(new KeyFrame(Duration.seconds(1), e -> tick.run()));
@@ -52,11 +51,11 @@ final class ShellSupport {
              PreparedStatement ps = c.prepareStatement("SELECT username FROM users WHERE id = ?")) {
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getString(1) : "User";
+                return rs.next() ? rs.getString(1) : "Pengguna";
             }
         } catch (Exception e) {
             AppLog.error("Gagal membaca nama pengguna", e);
-            return "User";
+            return "Pengguna";
         }
     }
 
@@ -80,7 +79,7 @@ final class ShellSupport {
     static void logout() {
         SessionHelper.clearUserId();
         AgentSession.clear();
-        go("login", "Pinnacle - Login");
+        go("login", "Pinnacle - Masuk");
     }
 
     static void exit() {

@@ -79,9 +79,9 @@ public class KategoriController implements Initializable {
         if (lblname != null) {
             if (currentUserId != -1) {
                 String name = getUsernameFromDatabase(currentUserId);
-                lblname.setText(name != null ? name : "User");
+                lblname.setText(name != null ? name : "Pengguna");
             } else {
-                lblname.setText("Guest");
+                lblname.setText("Tamu");
             }
         }
 
@@ -163,10 +163,10 @@ public class KategoriController implements Initializable {
     @FXML private void handleLogoutClick(MouseEvent event) {
         SessionHelper.clearUserId(); AgentSession.clear();
         try {
-            ToDoListApplication.setRoot("login", "Login", false);
+            ToDoListApplication.setRoot("login", "Masuk", false);
         } catch (IOException e) {
             AppLog.error("Gagal kembali ke halaman login", e);
-            DialogUtil.showFailure("Halaman login tidak bisa dibuka");
+            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
         }
     }
 
@@ -211,7 +211,7 @@ public class KategoriController implements Initializable {
         } catch (SQLException e) {
             AppLog.error("Gagal membaca nama pengguna", e);
         }
-        return "User";
+        return "Pengguna";
     }
 
     private void startClock() {

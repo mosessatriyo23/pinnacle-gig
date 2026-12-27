@@ -71,7 +71,7 @@
                   </StackPane>
                   <VBox spacing="1">
                      <children>
-                        <Label fx:id="lblname" text="User" styleClass="user-name"/>
+                        <Label fx:id="lblname" text="Pengguna" styleClass="user-name"/>
                         <Label text="Freelancer" styleClass="user-role"/>
                      </children>
                   </VBox>
@@ -207,7 +207,7 @@
                   <Button fx:id="btnSelectNone" text="Kosongkan" styleClass="btn-ghost, btn-sm" onAction="#handleSelectNone" mnemonicParsing="false"/>
                   <Region HBox.hgrow="ALWAYS"/>
                   <Label fx:id="lblSelection" text="" styleClass="field-hint"/>
-                  <Button fx:id="btnUndo" text="Undo semua" styleClass="btn-soft-rose" onAction="#handleUndo" visible="false" managed="false" mnemonicParsing="false">
+                  <Button fx:id="btnUndo" text="Batalkan semua" styleClass="btn-soft-rose" onAction="#handleUndo" visible="false" managed="false" mnemonicParsing="false">
                      <graphic><SVGPath content="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" styleClass="btn-glyph" scaleX="0.75" scaleY="0.75"/></graphic>
                   </Button>
                   <Button fx:id="btnDone" text="Selesai" styleClass="btn-primary" onAction="#handleDone" visible="false" managed="false" mnemonicParsing="false"/>
