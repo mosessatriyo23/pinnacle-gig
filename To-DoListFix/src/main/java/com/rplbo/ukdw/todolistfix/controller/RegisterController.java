@@ -4,6 +4,7 @@ import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.UserDAO;
 import com.rplbo.ukdw.todolistfix.dao.UserDAOManager;
 import com.rplbo.ukdw.todolistfix.model.User;
+import com.rplbo.ukdw.todolistfix.util.Accounts;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import javafx.concurrent.Task;
@@ -41,6 +42,11 @@ public class RegisterController {
         }
         if (!password.equals(confirmPassword)) {
             errorLabel.setText("Kedua password belum sama.");
+            return;
+        }
+        String problem = Accounts.passwordProblem(password);
+        if (problem != null) {
+            errorLabel.setText(problem);
             return;
         }
 

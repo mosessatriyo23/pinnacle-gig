@@ -76,6 +76,8 @@ final class ShellSupport {
     static void review()     { go("reviewplan", "Pinnacle - Tinjau Rencana"); }
     static void activity()   { go("activitylog", "Pinnacle - Log Aktivitas"); }
 
+    static void account()    { go("akun", "Pinnacle - Akun & privasi"); }
+
     static void logout() {
         SessionHelper.clearUserId();
         AgentSession.clear();

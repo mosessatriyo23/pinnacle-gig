@@ -9,24 +9,17 @@ import com.rplbo.ukdw.todolistfix.agent.PlanValidationException;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
-import com.rplbo.ukdw.todolistfix.util.PinService;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.beans.value.ChangeListener;
 import javafx.concurrent.Task;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Control;
-import javafx.scene.control.Dialog;
-import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
@@ -40,17 +33,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Layar Review Plan: semua usulan agen tampil sebagai diff. Pengguna menyetujui, mengedit,
  * atau menolak tiap aksi. Aksi EXTERNAL butuh PIN. Tidak ada yang berubah sebelum tombol Jalankan.
  */
 public class ReviewPlanController {
-
-    private static final int MAX_PIN_ATTEMPTS = 3;
-
-    private static final ButtonType CANCEL = new ButtonType("Batal", ButtonBar.ButtonData.CANCEL_CLOSE);
 
     @FXML private Label lblname;
     @FXML private Label lblJmMntDtk;
@@ -74,7 +62,6 @@ public class ReviewPlanController {
 
     private AgentRunResult run;
     private List<PendingAction> actions = List.of();
-    private int pinAttempts;
     private boolean undone;
 
     @FXML
@@ -430,134 +417,33 @@ public class ReviewPlanController {
 
     // ------------------------------------------------------------------ dialogs
 
-    private Dialog<ButtonType> dialog(String title, String subtitle) {
-        Dialog<ButtonType> d = new Dialog<>();
-        d.initOwner(actionList.getScene().getWindow());
-        d.setTitle(title);
-        DialogPane pane = d.getDialogPane();
-        pane.getStylesheets().add(getClass().getResource("/com/rplbo/ukdw/css/styles.css").toExternalForm());
-        pane.getStyleClass().add("pin-dialog");
-        Label head = new Label(title);
-        head.getStyleClass().add("card-title");
-        Label sub = new Label(subtitle);
-        sub.setWrapText(true);
-        sub.getStyleClass().add("field-hint");
-        VBox header = new VBox(3, head, sub);
-        header.setPadding(new Insets(18, 20, 4, 20));
-        pane.setHeader(header);
-        return d;
-    }
-
-    /** Minta PIN (atau buat PIN baru bila belum ada). @return true bila terverifikasi. */
+    /** @return true bila PIN-nya benar. */
     private boolean askPin(int userId) {
         try {
-            if (!PinService.hasPin(userId)) return createPin(userId);
+            return PinDialog.approve(actionList.getScene().getWindow(), userId);
         } catch (Exception e) {
             AppLog.error("Gagal membaca PIN", e);
             DialogUtil.showFailure("PIN tidak bisa diperiksa");
             return false;
         }
-        if (pinAttempts >= MAX_PIN_ATTEMPTS) {
-            DialogUtil.showError("PIN terkunci", "PIN salah " + MAX_PIN_ATTEMPTS + " kali. Buka ulang halaman ini untuk mencoba lagi.");
-            return false;
-        }
-        Dialog<ButtonType> d = dialog("Masukkan PIN",
-                "Rencana ini berisi aksi eksternal (dokumen untuk klien). Masukkan PIN " + PinService.LENGTH + " digit untuk menyetujuinya.");
-        PasswordField pin = new PasswordField();
-        pin.setPromptText("PIN " + PinService.LENGTH + " digit");
-        pin.setAccessibleText("PIN " + PinService.LENGTH + " digit");
-        VBox content = new VBox(8, pin);
-        content.setPadding(new Insets(6, 20, 6, 20));
-        d.getDialogPane().setContent(content);
-        ButtonType ok = new ButtonType("Setujui & jalankan", ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(CANCEL, ok);
-        pin.requestFocus();
-        Optional<ButtonType> r = d.showAndWait();
-        if (r.isEmpty() || r.get() != ok) return false;
-        try {
-            if (PinService.verify(userId, pin.getText())) {
-                pinAttempts = 0;
-                return true;
-            }
-        } catch (Exception e) {
-            AppLog.error("Gagal memeriksa PIN", e);
-            DialogUtil.showFailure("PIN tidak bisa diperiksa");
-            return false;
-        }
-        pinAttempts++;
-        DialogUtil.showError("PIN salah", "Sisa percobaan: " + Math.max(0, MAX_PIN_ATTEMPTS - pinAttempts));
-        return false;
-    }
-
-    private boolean createPin(int userId) {
-        Dialog<ButtonType> d = dialog("Buat PIN persetujuan",
-                "PIN dipakai setiap kali agen ingin membuat dokumen untuk klien. Buat " + PinService.LENGTH + " digit angka.");
-        PasswordField pin = new PasswordField();
-        pin.setPromptText("PIN baru");
-        pin.setAccessibleText("PIN baru, " + PinService.LENGTH + " digit");
-        PasswordField confirm = new PasswordField();
-        confirm.setPromptText("Ulangi PIN");
-        confirm.setAccessibleText("Ulangi PIN");
-        VBox content = new VBox(8, pin, confirm);
-        content.setPadding(new Insets(6, 20, 6, 20));
-        d.getDialogPane().setContent(content);
-        ButtonType ok = new ButtonType("Simpan PIN & jalankan", ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(CANCEL, ok);
-        Optional<ButtonType> r = d.showAndWait();
-        if (r.isEmpty() || r.get() != ok) return false;
-        if (!PinService.isValidFormat(pin.getText())) {
-            DialogUtil.showWarning("PIN tidak valid", "PIN harus " + PinService.LENGTH + " digit angka.");
-            return false;
-        }
-        if (!pin.getText().equals(confirm.getText())) {
-            DialogUtil.showWarning("PIN tidak sama", "Kedua PIN harus sama.");
-            return false;
-        }
-        try {
-            PinService.setPin(userId, pin.getText());
-            return true;
-        } catch (Exception e) {
-            AppLog.error("Gagal menyimpan PIN", e);
-            DialogUtil.showFailure("PIN tidak tersimpan");
-            return false;
-        }
     }
 
     private void editAction(PendingAction a) {
-        Dialog<ButtonType> d = dialog("Edit usulan #" + a.seq(), AgentUi.toolLabel(a.tool().name())
-                + ". Perubahan langsung diperiksa ulang sebelum bisa dijalankan.");
         ActionForm form = new ActionForm(a.tool(), a.input());
         ScrollPane scroll = new ScrollPane(form);
         scroll.setFitToWidth(true);
         scroll.setPrefViewportHeight(Math.min(420, form.estimatedHeight()));
         scroll.getStyleClass().add("list-scroll");
-        Label problems = new Label();
-        problems.setWrapText(true);
-        problems.getStyleClass().add("form-error");
-        problems.setPadding(new Insets(0, 20, 0, 20));
-        problems.setVisible(false);
-        problems.setManaged(false);
-        d.getDialogPane().setContent(new VBox(6, scroll, problems));
-        ButtonType save = new ButtonType("Simpan perubahan", ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(CANCEL, save);
-
         Map<String, Object> edited = new LinkedHashMap<>();
-        // Isian yang salah ditampilkan di dialog ini; dialog tetap terbuka supaya tidak ada ketikan yang hilang.
-        d.getDialogPane().lookupButton(save).addEventFilter(ActionEvent.ACTION, e -> {
+        boolean saved = new FormDialog(actionList.getScene().getWindow(), "Edit usulan #" + a.seq(), AgentUi.toolLabel(a.tool().name())
+                + ". Perubahan langsung diperiksa ulang sebelum bisa dijalankan.", scroll).ask("Simpan perubahan", () -> {
             List<String> errors = new ArrayList<>();
             Map<String, Object> input = form.read(errors);
-            if (errors.isEmpty()) {
-                edited.putAll(input);
-                return;
-            }
-            e.consume();
-            problems.setText(String.join("\n", errors));
-            problems.setVisible(true);
-            problems.setManaged(true);
-            d.getDialogPane().getScene().getWindow().sizeToScene();
+            if (!errors.isEmpty()) return String.join("\n", errors);
+            edited.putAll(input);
+            return null;
         });
-        Optional<ButtonType> r = d.showAndWait();
-        if (r.isEmpty() || r.get() != save) return;
+        if (!saved) return;
 
         a.input().clear();
         a.input().putAll(edited);

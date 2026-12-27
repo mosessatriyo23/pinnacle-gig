@@ -1,9 +1,8 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
-import com.rplbo.ukdw.todolistfix.dao.UserDAO;
-import com.rplbo.ukdw.todolistfix.dao.UserDAOManager;
 import com.rplbo.ukdw.todolistfix.model.User;
+import com.rplbo.ukdw.todolistfix.util.Accounts;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
@@ -19,7 +18,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
-import org.mindrot.jbcrypt.BCrypt;
 
 import java.sql.SQLException;
 
@@ -31,8 +29,6 @@ public class LoginController {
     @FXML private Button loginButton;
     @FXML private Hyperlink registerLink;
     @FXML private Label errorLabel;
-
-    private final UserDAO userDao = new UserDAOManager();
 
     @FXML
     private void navigateToRegister() {
@@ -57,20 +53,17 @@ public class LoginController {
         boolean remember = rememberCheck.isSelected();
 
         // Pemeriksaan bcrypt sengaja lambat, jadi jangan di thread layar.
-        Task<User> check = new Task<>() {
+        Task<Accounts.Check> check = new Task<>() {
             @Override
-            protected User call() throws SQLException {
-                for (User user : userDao.findByName(username)) {
-                    if (BCrypt.checkpw(password, user.getPassword())) return user;
-                }
-                return null;
+            protected Accounts.Check call() throws SQLException {
+                return Accounts.signIn(username, password);
             }
         };
         check.setOnSucceeded(e -> {
             setBusy(false);
-            User user = check.getValue();
+            User user = check.getValue().user();
             if (user == null) {
-                showMessage("Username atau password salah.", false);
+                showMessage(check.getValue().problem("Username atau password salah."), false);
                 return;
             }
             SessionHelper.login(user.getId(), remember);
