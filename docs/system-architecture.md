@@ -15,7 +15,7 @@ Pinnacle Gig adalah aplikasi **desktop JavaFX** (Java 17, satu pengguna per sesi
 | Lapisan | Teknologi | Bukti |
 |---|---|---|
 | Bahasa / runtime | Java 17 (JPMS, `module-info.java`) | `To-DoListFix/pom.xml:65-66`, `src/main/java/module-info.java` |
-| UI | JavaFX 17.0.21 (controls, fxml), 15 layar FXML, stage *undecorated* | `pom.xml:17-26`, `ToDoListApplication.java:30` |
+| UI | JavaFX 17.0.21 (controls, fxml), 16 layar FXML, stage *undecorated* | `pom.xml:17-26`, `ToDoListApplication.java:30` |
 | Data | SQLite lewat `org.xerial:sqlite-jdbc` 3.55.0.0, file `~/PinnacleGig/pinnacle.sqlite` | `util/DatabaseUtil.java:14-19` |
 | Auth lokal | jBCrypt 0.4 (password + PIN 6 digit), sesi disimpan di Java Preferences (`todoApp/userId`) | `LoginController.java:84`, `util/PinService.java`, `util/SessionHelper.java` |
 | AI | `com.anthropic:anthropic-java` 3.19.0, model default `claude-opus-5-5`, Messages API beta (effort, server-side fallback) | `agent/ClaudeClientFactory.java:24`, `agent/AgentOrchestrator.java:126-135` |

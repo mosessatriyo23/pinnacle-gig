@@ -103,7 +103,7 @@
                <VBox spacing="2">
                   <children>
                      <Label text="Akun &amp; privasi" styleClass="page-title"/>
-                     <Label text="PIN persetujuan untuk akun ini" styleClass="page-subtitle"/>
+                     <Label text="PIN, data yang tersimpan, dan data yang dikirim ke AI" styleClass="page-subtitle"/>
                   </children>
                </VBox>
                <Region HBox.hgrow="ALWAYS"/>
@@ -136,6 +136,58 @@
                      </HBox>
                      <Label fx:id="lblPin" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                      <Button fx:id="btnPin" text="Ganti PIN" styleClass="btn-primary" onAction="#handlePin" mnemonicParsing="false" minWidth="-Infinity"/>
+                  </children>
+               </VBox>
+               <VBox styleClass="card, tone-sky">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2 2 4-4" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Ke mana datamu pergi" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <HBox spacing="28">
+                        <children>
+                           <VBox spacing="8" prefWidth="100" HBox.hgrow="ALWAYS">
+                              <children>
+                                 <Label text="Tersimpan di komputer ini" styleClass="field-label"/>
+                                 <Label text="Akun, proyek, tugas, dan log aktivitas agen. Password dan PIN hanya disimpan sebagai hash." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label fx:id="lblFolder" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label text="File ini tidak dienkripsi. Siapa pun yang bisa membuka akun Windows-mu bisa membacanya." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                              </children>
+                           </VBox>
+                           <VBox spacing="8" prefWidth="100" HBox.hgrow="ALWAYS">
+                              <children>
+                                 <Label text="Dikirim ke Claude (Anthropic)" styleClass="field-label"/>
+                                 <Label text="Hanya saat kamu memakai fitur AI. Bila memakai proxy, datanya lewat server proxy itu dulu." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label text="Agen AI: brief yang kamu tempel, daftar proyek (nama, klien, fee, revisi), dan tugas yang belum selesai (judul, deadline, estimasi)." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label text="Tombol AI lain: judul, deskripsi, dan deadline yang sedang kamu buka." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label text="Tidak pernah dikirim: username, password, dan PIN. Hapus nomor telepon atau alamat dari brief bila tidak diperlukan." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                              </children>
+                           </VBox>
+                        </children>
+                     </HBox>
+                  </children>
+               </VBox>
+               <VBox styleClass="card, tone-pink">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M12 4v10M8 10.5l4 4 4-4M5 19h14" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Datamu di aplikasi ini" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label text="Ekspor menyimpan akun, proyek, tugas, dan log aktivitasmu ke satu file JSON. Hapus akun menghilangkan semuanya dari aplikasi secara permanen." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <HBox spacing="10">
+                        <children>
+                           <Button fx:id="btnExport" text="Ekspor data" styleClass="btn-soft-sky" onAction="#handleExport" mnemonicParsing="false" minWidth="-Infinity"/>
+                           <Button fx:id="btnDelete" text="Hapus akun" styleClass="btn-soft-rose" onAction="#handleDelete" mnemonicParsing="false" minWidth="-Infinity"/>
+                        </children>
+                     </HBox>
                   </children>
                </VBox>
             </children>

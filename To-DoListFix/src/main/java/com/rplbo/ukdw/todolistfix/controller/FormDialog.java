@@ -6,6 +6,7 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -91,11 +92,21 @@ final class FormDialog {
      * @param check  memeriksa dan menjalankan aksinya; mengembalikan pesan kesalahan, atau null bila berhasil
      * @return true bila berhasil
      */
-    boolean ask(String action, Callable<String> check) {
+    boolean ask(String action, Callable<String> check) { return ask(action, false, check); }
+
+    /** Seperti {@link #ask}, untuk aksi yang tidak bisa dibatalkan: tombolnya merah dan tidak dijalankan dengan Enter. */
+    boolean askDanger(String action, Callable<String> check) { return ask(action, true, check); }
+
+    private boolean ask(String action, boolean danger, Callable<String> check) {
         ButtonType cancel = new ButtonType("Batal", ButtonBar.ButtonData.CANCEL_CLOSE);
         ButtonType ok = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(cancel, ok);
-        dialog.getDialogPane().lookupButton(ok).addEventFilter(ActionEvent.ACTION, e -> {
+        Button confirm = (Button) dialog.getDialogPane().lookupButton(ok);
+        if (danger) {
+            confirm.setDefaultButton(false);
+            confirm.getStyleClass().add("btn-danger");
+        }
+        confirm.addEventFilter(ActionEvent.ACTION, e -> {
             String problem;
             try {
                 problem = check.call();

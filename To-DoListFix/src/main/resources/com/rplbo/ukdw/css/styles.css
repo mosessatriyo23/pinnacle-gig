@@ -842,6 +842,8 @@
 .dialog-pane.pin-dialog > .button-bar .button:hover { -fx-background-color: -c-surface-alt; }
 .dialog-pane.pin-dialog > .button-bar .button:default { -fx-background-color: -c-primary; -fx-text-fill: white; -fx-border-color: -c-primary; }
 .dialog-pane.pin-dialog > .button-bar .button:default:hover { -fx-background-color: -c-primary-hover; }
+.dialog-pane.pin-dialog > .button-bar .button.btn-danger { -fx-background-color: -c-rose; -fx-text-fill: white; -fx-border-color: -c-rose; }
+.dialog-pane.pin-dialog > .button-bar .button.btn-danger:hover { -fx-background-color: -c-rose-hover; }
 
 /* Isi dokumen untuk klien di kartu usulan */
 .doc-preview {
@@ -991,6 +993,7 @@
     -fx-border-width: 1, 2, 2;
 }
 .dialog-pane.pin-dialog > .button-bar .button:default:focused { -fx-border-color: -c-primary, -c-focus-gap, -c-focus; }
+.dialog-pane.pin-dialog > .button-bar .button.btn-danger:focused { -fx-border-color: -c-rose, -c-focus-gap, -c-focus; }
 .window-btn:focused {
     -fx-border-color: #E6E8F2, -c-focus-gap, -c-focus;
     -fx-border-width: 1, 2, 2;

@@ -104,6 +104,22 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 - Agen tidak punya tool untuk menghapus data.
 - Password baru minimal 8 karakter. Setelah 5 kali salah masuk atau 3 kali salah PIN, ada jeda yang makin lama. Hitungannya tersimpan di database, jadi membuka ulang aplikasi tidak menghapusnya.
 
+## Privasi
+
+**Tersimpan di komputermu.** Akun, proyek, tugas, dan log aktivitas agen ada di `%USERPROFILE%\PinnacleGig\pinnacle.sqlite`. Dokumen untuk klien ada di folder `output` di sebelahnya. Password dan PIN hanya disimpan sebagai hash bcrypt. File database dan dokumennya tidak dienkripsi, jadi pakai akun Windows yang terkunci, dan BitLocker bila perlu.
+
+**Dikirim ke Claude (Anthropic), hanya saat kamu memakai fitur AI:**
+
+| Fitur | Yang dikirim |
+|---|---|
+| Agen AI | Brief yang kamu tempel, daftar proyek (nama, klien, fee, kuota revisi, lingkup), dan tugas yang belum selesai (judul, deadline, estimasi, prioritas) |
+| Saran di formulir | Judul, deskripsi, dan deadline tugas, atau nama dan deskripsi proyek, yang sedang dibuka |
+| Analisis prioritas | Judul dan deadline paling banyak 8 tugas prioritas |
+
+Dalam mode proxy, permintaannya lewat Cloudflare Worker milik pengelola proxy. Worker itu tidak mencatat isinya. Username, password, dan PIN tidak pernah dikirim. Hapus nomor telepon atau alamat klien dari brief bila tidak diperlukan.
+
+**Kendalimu.** Klik nama akunmu di sidebar untuk membuka **Akun & privasi**. Di sana kamu bisa mengekspor data akun ke JSON atau menghapus akun. Keduanya meminta password. Penghapusan bersifat permanen dan hanya mengenai data akun itu. Dokumen di folder `output` tidak ikut dihapus.
+
 ## Asal proyek (deklarasi)
 
 Pinnacle Gig dikembangkan dari proyek mata kuliah **Rekayasa Perangkat Lunak Berorientasi Objek (RPLBO)** di Universitas Kristen Duta Wacana.
