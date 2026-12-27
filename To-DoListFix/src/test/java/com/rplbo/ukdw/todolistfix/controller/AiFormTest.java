@@ -2,6 +2,8 @@ package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.FxTestSupport.Screen;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
+import com.rplbo.ukdw.todolistfix.agent.ClaudeClientFactory;
+import com.rplbo.ukdw.todolistfix.util.AiException;
 import com.rplbo.ukdw.todolistfix.util.AiService;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.scene.control.Button;
@@ -49,15 +51,18 @@ class AiFormTest {
 
     @Test
     void failedSuggestionNeverBecomesTheProjectDescription() throws Exception {
-        AiService.useTransportForTests(prompt -> { throw new IllegalStateException("Kredensial Claude belum diatur. Set ANTHROPIC_API_KEY"); });
+        assertTrue(failedSuggestion(new AiException(ClaudeClientFactory.NOT_SET, null)).contains("AI belum aktif"));
+        String technical = failedSuggestion(new IllegalStateException("Kredensial Claude belum diatur. Set ANTHROPIC_API_KEY"));
+        assertFalse(technical.contains("ANTHROPIC_API_KEY"), technical);
+    }
+
+    private String failedSuggestion(RuntimeException failure) throws Exception {
+        AiService.useTransportForTests(prompt -> { throw failure; });
         Screen s = projectForm();
         Button ai = s.node("btnAiKategori");
         waitFor("AI selesai", () -> !ai.isDisabled());
-
         assertEquals("", s.<TextArea>node("txtDeskripsi").getText());
-        String message = s.<Label>node("lblAiKategori").getText();
-        assertTrue(message.contains("AI belum aktif"), message);
-        assertFalse(message.contains("ANTHROPIC_API_KEY"), message);
+        return s.<Label>node("lblAiKategori").getText();
     }
 
     @Test

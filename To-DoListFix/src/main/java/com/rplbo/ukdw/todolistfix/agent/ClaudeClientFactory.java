@@ -2,6 +2,7 @@ package com.rplbo.ukdw.todolistfix.agent;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.rplbo.ukdw.todolistfix.util.AiException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -20,6 +21,9 @@ import java.util.Properties;
  * 1. Langsung ke Anthropic: SDK membaca ANTHROPIC_API_KEY dari environment.
  * 2. Lewat proxy (untuk juri / demo): PINNACLE_API_BASE_URL + PINNACLE_ACCESS_CODE.
  *    Key Anthropic asli hanya ada di server proxy; aplikasi cukup memegang kode akses.
+ *    ANTHROPIC_API_KEY dari environment tidak pernah dikirim ke alamat proxy.
+ *
+ * Alamat selain https:// ditolak, kecuali di komputer sendiri (localhost dan 127.0.0.1).
  *
  * Setiap nilai bisa diisi lewat environment variable atau file
  * ~/PinnacleGig/config.properties (kunci: api.base_url, access_code, model).
@@ -27,9 +31,12 @@ import java.util.Properties;
  */
 public final class ClaudeClientFactory {
 
+    /** {@link #problem()} saat pengguna belum mengatur apa pun. */
+    public static final String NOT_SET = "AI belum aktif. Buka Agen AI, lalu klik Pengaturan AI untuk menghubungkannya.";
     public static final String DEFAULT_MODEL = "claude-opus-5-5";
     private static final String BASE_URL_ENV = "PINNACLE_API_BASE_URL";
     private static final String ACCESS_CODE_ENV = "PINNACLE_ACCESS_CODE";
+    private static final String DIRECT_URL_ENV = "ANTHROPIC_BASE_URL";
     private static final String BASE_URL_KEY = "api.base_url";
     private static final String ACCESS_CODE_KEY = "access_code";
 
@@ -41,26 +48,51 @@ public final class ClaudeClientFactory {
         return path != null ? Path.of(path) : Path.of(System.getProperty("user.home"), "PinnacleGig", "config.properties");
     }
 
-    /** @throws IllegalStateException bila AI belum aktif, lihat {@link #isActive()}. */
+    /** @throws AiException dengan pesan untuk pengguna bila pengaturannya belum bisa dipakai, lihat {@link #problem()}. */
     public static AnthropicClient create() {
-        if (!isActive()) throw new IllegalStateException("AI belum aktif.");
+        String problem = problem();
+        if (problem != null) throw new AiException(problem, null);
         String baseUrl = baseUrl();
-        String accessCode = accessCode();
-        if (baseUrl == null) return AnthropicOkHttpClient.builder().fromEnv().build();
-        return accessCode != null
-                ? AnthropicOkHttpClient.builder().baseUrl(baseUrl).apiKey(accessCode).build()
-                : AnthropicOkHttpClient.builder().fromEnv().baseUrl(baseUrl).build();
+        return baseUrl == null ? AnthropicOkHttpClient.builder().fromEnv().build() : proxy(baseUrl, accessCode()).build();
     }
 
     /** Klien untuk tes koneksi: gagal cepat dan tidak mencoba ulang. */
     public static AnthropicClient createForTest(String baseUrl, String accessCode) {
-        return AnthropicOkHttpClient.builder().baseUrl(baseUrl).apiKey(accessCode)
-                .maxRetries(0).timeout(Duration.ofSeconds(30)).build();
+        return proxy(baseUrl, accessCode).maxRetries(0).timeout(Duration.ofSeconds(30)).build();
     }
 
-    /** Ada kredensial yang bisa dipakai. Belum tentu benar; itu baru ketahuan saat dipakai. */
+    /** Sengaja tanpa fromEnv(): API key Anthropic dari environment tidak boleh terkirim ke proxy. */
+    private static AnthropicOkHttpClient.Builder proxy(String baseUrl, String accessCode) {
+        return AnthropicOkHttpClient.builder().baseUrl(normalizeBaseUrl(baseUrl)).apiKey(accessCode);
+    }
+
+    /** Pengaturannya lengkap dan aman dipakai. Belum tentu benar; itu baru ketahuan saat dipakai. */
     public static boolean isActive() {
-        return baseUrl() != null && accessCode() != null || hasEnv("ANTHROPIC_API_KEY") || hasEnv("ANTHROPIC_AUTH_TOKEN");
+        return problem() == null;
+    }
+
+    /** Penyebab AI belum bisa dipakai dan langkah berikutnya untuk pengguna, atau null bila sudah siap. */
+    public static String problem() {
+        String baseUrl = baseUrl();
+        if (baseUrl != null) {
+            try {
+                normalizeBaseUrl(baseUrl);
+            } catch (IllegalArgumentException e) {
+                return e.getMessage() + ". Perbaiki di Pengaturan AI.";
+            }
+            return accessCode() != null ? null : "Alamat proxy sudah diisi, tetapi kode aksesnya belum. Lengkapi di Pengaturan AI.";
+        }
+        if (!hasEnv("ANTHROPIC_API_KEY") && !hasEnv("ANTHROPIC_AUTH_TOKEN")) {
+            return NOT_SET;
+        }
+        if (hasEnv(DIRECT_URL_ENV)) { // dibaca SDK di mode langsung
+            try {
+                normalizeBaseUrl(System.getenv(DIRECT_URL_ENV));
+            } catch (IllegalArgumentException e) {
+                return DIRECT_URL_ENV + " harus diawali https://.";
+            }
+        }
+        return null;
     }
 
     /** Alamat atau kode akses diatur lewat environment variable, sehingga isi file tidak dipakai. */
@@ -80,7 +112,7 @@ public final class ClaudeClientFactory {
     }
 
     /**
-     * Merapikan alamat proxy yang diketik pengguna.
+     * Merapikan alamat proxy dari dialog, file, atau environment, dan menolak yang tidak aman.
      *
      * @throws IllegalArgumentException dengan pesan untuk pengguna bila alamatnya tidak bisa dipakai.
      */
@@ -98,7 +130,7 @@ public final class ClaudeClientFactory {
             throw new IllegalArgumentException("Alamat proxy tidak sah. Contoh: https://nama-proxy.workers.dev");
         }
         // Lewat http, kode akses bisa dibaca orang lain di jaringan yang sama.
-        if (!"https".equals(uri.getScheme()) && !("http".equals(uri.getScheme()) && local)) {
+        if (!"https".equalsIgnoreCase(uri.getScheme()) && !("http".equalsIgnoreCase(uri.getScheme()) && local)) {
             throw new IllegalArgumentException("Alamat proxy harus diawali https://");
         }
         return url.replaceAll("/+$", "");

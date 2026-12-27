@@ -124,6 +124,21 @@ class AiSettingsDialogTest {
     }
 
     @Test
+    void unsafeSettingsFromTheFileAreExplained() throws Exception {
+        for (String[] c : new String[][]{
+                {"api.base_url=http://proxy.dev\naccess_code=kode\n", "Alamat proxy harus diawali https://. Perbaiki di Pengaturan AI."},
+                {"api.base_url=https://proxy.dev\n", "Alamat proxy sudah diisi, tetapi kode aksesnya belum. Lengkapi di Pengaturan AI."}}) {
+            Files.writeString(ClaudeClientFactory.configFile(), c[0]);
+            Screen agent = agent();
+            assertTrue(fx(() -> agent.<HBox>node("aiNotice").isVisible() && agent.<Button>node("btnRun").isDisabled()));
+            assertEquals(c[1], fx(() -> agent.<Label>node("lblAiNotice").getText()));
+            Screen dialog = dialog();
+            assertEquals(c[1], fx(() -> dialog.<Label>node("lblStatus").getText()));
+            fx(() -> { dialog.root().getScene().getWindow().hide(); return null; });
+        }
+    }
+
+    @Test
     void replacedAgentsDoNotNeedCredentials() throws Exception {
         AgentSession.configure(() -> new AgentOrchestrator(p -> null, PinnacleTools.registry(), DatabaseUtil::getConnection, "m", tmp),
                 () -> new PlanExecutor(DatabaseUtil::getConnection, tmp, PinnacleTools.registry()));

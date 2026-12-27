@@ -59,6 +59,7 @@ public class AiSettingsController {
         } else if (txtBaseUrl.getText().isEmpty() && ClaudeClientFactory.isActive()) {
             showSource("AI sudah aktif memakai API key dari environment variable. Isi kolom di bawah hanya bila ingin memakai proxy.");
         }
+        if (!txtBaseUrl.getText().isEmpty() && !ClaudeClientFactory.isActive()) showStatus(ClaudeClientFactory.problem(), false);
     }
 
     private void showSource(String text) {

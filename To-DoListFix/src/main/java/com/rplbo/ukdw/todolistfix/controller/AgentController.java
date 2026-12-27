@@ -4,6 +4,7 @@ import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.agent.AgentEvent;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
+import com.rplbo.ukdw.todolistfix.agent.ClaudeClientFactory;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
@@ -59,6 +60,7 @@ public class AgentController {
     @FXML private Label lblRunHint;
     @FXML private Button btnAiSettings;
     @FXML private HBox aiNotice;
+    @FXML private Label lblAiNotice;
 
     /** Langkah yang detail teknisnya sedang dibuka; disimpan di sini karena sel daftar dipakai ulang. */
     private final Set<AgentEvent> openDetails = new HashSet<>();
@@ -105,7 +107,10 @@ public class AgentController {
     }
 
     private void checkAi() {
-        aiActive = AgentSession.isAiActive();
+        String problem = AgentSession.aiProblem();
+        aiActive = problem == null;
+        lblAiNotice.setText(ClaudeClientFactory.NOT_SET.equals(problem)
+                ? "AI belum aktif. Hubungkan dengan alamat proxy dan kode akses supaya agen bisa bekerja." : problem);
         aiNotice.setVisible(!aiActive);
         aiNotice.setManaged(!aiActive);
         refreshButtons();
