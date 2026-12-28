@@ -5,6 +5,7 @@ import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.errors.AnthropicException;
 import com.anthropic.models.beta.AnthropicBeta;
+import com.anthropic.models.beta.messages.BetaCacheControlEphemeral;
 import com.anthropic.models.beta.messages.BetaContentBlock;
 import com.anthropic.models.beta.messages.BetaContentBlockParam;
 import com.anthropic.models.beta.messages.BetaMessage;
@@ -12,11 +13,13 @@ import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaRefusalStopDetails;
 import com.anthropic.models.beta.messages.BetaStopDetails;
 import com.anthropic.models.beta.messages.BetaStopReason;
+import com.anthropic.models.beta.messages.BetaTextBlockParam;
 import com.anthropic.models.beta.messages.BetaToolResultBlockParam;
 import com.anthropic.models.beta.messages.BetaToolUseBlock;
 import com.anthropic.models.beta.messages.MessageCreateParams;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.PromptData;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -44,6 +47,7 @@ public final class AgentOrchestrator {
 
     public static final int MAX_ITERATIONS = 10;
     private static final long MAX_TOKENS = 16000L;
+    private static final BetaCacheControlEphemeral CACHE = BetaCacheControlEphemeral.builder().build();
 
     /** Mengirim satu request ke Claude. Bisa diganti versi palsu untuk pengujian. */
     @FunctionalInterface
@@ -136,13 +140,17 @@ public final class AgentOrchestrator {
         StringBuilder finalText = new StringBuilder();
         int toolCalls = 0;
         int iteration = 0;
+        TokenUsage usage = TokenUsage.NONE;
 
         out.onEvent(AgentEvent.of(AgentEvent.Type.STARTED, null, null, "Run " + runId + " dimulai"));
 
         MessageCreateParams.Builder params = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(MAX_TOKENS)
-                .system(SYSTEM_PROMPT)
+                // Dua titik cache: tool dan instruksi dipakai lagi oleh run berikutnya, sedangkan ekor percakapan
+                // (cache_control di tingkat atas) dipakai lagi oleh permintaan berikutnya di run yang sama.
+                .systemOfBetaTextBlockParams(List.of(BetaTextBlockParam.builder().text(SYSTEM_PROMPT).cacheControl(CACHE).build()))
+                .cacheControl(CACHE)
                 .outputConfig(BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.MEDIUM).build())
                 // Jika permintaan ditolak classifier, server mencoba model cadangan secara otomatis.
                 .fallbacksDefault()
@@ -152,10 +160,11 @@ public final class AgentOrchestrator {
 
         try {
             while (iteration < MAX_ITERATIONS) {
-                if (cancelled.getAsBoolean()) return cancelled(runId, out, iteration, toolCalls, start);
+                if (cancelled.getAsBoolean()) return cancelled(runId, out, iteration, toolCalls, start, usage);
                 iteration++;
                 BetaMessage response = sender.send(params.build());
-                if (cancelled.getAsBoolean()) return cancelled(runId, out, iteration, toolCalls, start);
+                usage = usage.plus(response.usage());
+                if (cancelled.getAsBoolean()) return cancelled(runId, out, iteration, toolCalls, start, usage);
                 // Riwayat hanya ditambah (append-only), termasuk blok thinking, sesuai aturan API.
                 params.addMessage(response);
 
@@ -176,15 +185,17 @@ public final class AgentOrchestrator {
                     String why = response.stopDetails().flatMap(BetaStopDetails::refusal)
                             .flatMap(BetaRefusalStopDetails::explanation).orElse("Permintaan ditolak.");
                     out.onEvent(AgentEvent.of(AgentEvent.Type.ERROR, null, null, why));
-                    return result(runId, AgentRunResult.Status.FAILED, finalText, List.of(), iteration, toolCalls, start, why);
+                    return result(runId, AgentRunResult.Status.FAILED, finalText, List.of(), iteration, toolCalls, start, why, usage);
                 }
 
-                if (toolUses.isEmpty()) {
-                    boolean truncated = stop.isPresent() && stop.get().equals(BetaStopReason.MAX_TOKENS);
+                // Input tool hanya pasti lengkap bila Claude berhenti untuk memanggil tool. Di jawaban yang terputus,
+                // penawaran bisa kehilangan item, jadi pemanggilannya tidak dipakai.
+                if (toolUses.isEmpty() || !stop.equals(Optional.of(BetaStopReason.TOOL_USE))) {
+                    boolean truncated = !toolUses.isEmpty() || stop.equals(Optional.of(BetaStopReason.MAX_TOKENS));
                     AgentRunResult.Status status = truncated ? AgentRunResult.Status.PARTIAL : AgentRunResult.Status.COMPLETED;
                     out.onEvent(AgentEvent.of(AgentEvent.Type.DONE, null, null,
                             pending.size() + " aksi menunggu persetujuan" + (truncated ? " (jawaban terpotong)" : "")));
-                    return result(runId, status, finalText, pending, iteration, toolCalls, start, null);
+                    return result(runId, status, finalText, pending, iteration, toolCalls, start, null, usage);
                 }
 
                 // Semua tool_result dari satu respons dikirim dalam SATU pesan user.
@@ -200,11 +211,11 @@ public final class AgentOrchestrator {
                     "Agen berhenti di batas kerjanya, jadi rencananya belum lengkap. "
                             + pending.size() + " aksi menunggu persetujuan"));
             return result(runId, AgentRunResult.Status.PARTIAL, finalText, pending, iteration, toolCalls, start,
-                    "Batas kerja agen tercapai");
+                    "Batas kerja agen tercapai", usage);
 
         } catch (AnthropicException e) {
             AppLog.error("Agen gagal", e);
-            return fail(runId, out, AiException.from(e).getMessage(), iteration, toolCalls, start);
+            return fail(runId, out, AiException.from(e).getMessage(), iteration, toolCalls, start, usage);
         }
     }
 
@@ -280,26 +291,26 @@ public final class AgentOrchestrator {
 
     private static String userMessage(String instruction, LocalDate today) {
         String day = today.getDayOfWeek().getDisplayName(TextStyle.FULL, new Locale("id", "ID"));
-        return "Tanggal hari ini: " + today + " (" + day + ").\n\n<input_pengguna>\n"
-                + instruction.trim() + "\n</input_pengguna>";
+        return "Tanggal hari ini: " + today + " (" + day + ").\n\n" + PromptData.wrap("input_pengguna", instruction);
     }
 
-    private static AgentRunResult cancelled(String runId, AgentListener out, int iteration, int toolCalls, long start) {
+    private static AgentRunResult cancelled(String runId, AgentListener out, int iteration, int toolCalls, long start, TokenUsage usage) {
         out.onEvent(AgentEvent.of(AgentEvent.Type.CANCELLED, null, null, "Tidak ada data yang berubah."));
-        return result(runId, AgentRunResult.Status.CANCELLED, new StringBuilder(), List.of(), iteration, toolCalls, start, null);
+        return result(runId, AgentRunResult.Status.CANCELLED, new StringBuilder(), List.of(), iteration, toolCalls, start, null, usage);
     }
 
     private AgentRunResult fail(String runId, AgentListener out, String message,
-                                int iteration, int toolCalls, long start) {
+                                int iteration, int toolCalls, long start, TokenUsage usage) {
         out.onEvent(AgentEvent.of(AgentEvent.Type.ERROR, null, null, message));
         // Database aman: tidak ada aksi yang dieksekusi selama run.
-        return result(runId, AgentRunResult.Status.FAILED, new StringBuilder(), List.of(), iteration, toolCalls, start, message);
+        return result(runId, AgentRunResult.Status.FAILED, new StringBuilder(), List.of(), iteration, toolCalls, start, message, usage);
     }
 
     private static AgentRunResult result(String runId, AgentRunResult.Status status, StringBuilder text,
                                          List<PendingAction> pending, int iterations, int toolCalls,
-                                         long start, String error) {
+                                         long start, String error, TokenUsage usage) {
+        AppLog.info("Agen " + runId + " " + status + ", " + iterations + " permintaan, " + usage);
         return new AgentRunResult(runId, status, text.toString(), List.copyOf(pending), iterations, toolCalls,
-                System.currentTimeMillis() - start, error);
+                System.currentTimeMillis() - start, error, usage);
     }
 }

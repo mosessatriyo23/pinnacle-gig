@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix.agent;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,12 +33,22 @@ public final class SimpleTool implements AgentTool {
         this.name = b.name;
         this.description = b.description;
         this.risk = b.risk;
-        this.properties = Map.copyOf(b.properties);
+        this.properties = Collections.unmodifiableMap(new LinkedHashMap<>(b.properties));
         this.required = List.copyOf(b.required);
         this.summarizer = b.summarizer;
         this.readyCheck = b.readyCheck;
         this.handler = b.handler;
         this.undoHandler = b.undoHandler;
+    }
+
+    /**
+     * Potongan skema dengan urutan tetap. Map.of() mengacak urutannya di setiap start aplikasi, padahal prompt cache
+     * hanya terpakai bila definisi tool sama persis.
+     */
+    public static Map<String, Object> ordered(Object... keysAndValues) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) map.put((String) keysAndValues[i], keysAndValues[i + 1]);
+        return Collections.unmodifiableMap(map);
     }
 
     public static Builder read(String name, String description) {
@@ -103,12 +114,12 @@ public final class SimpleTool implements AgentTool {
 
         /** Properti sederhana: type = string / number / integer / boolean. */
         public Builder prop(String key, String type, String desc, boolean isRequired) {
-            return schema(key, Map.of("type", type, "description", desc), isRequired);
+            return schema(key, ordered("type", type, "description", desc), isRequired);
         }
 
         /** Array berisi string. */
         public Builder stringArray(String key, String desc, boolean isRequired) {
-            return schema(key, Map.of("type", "array", "items", Map.of("type", "string"), "description", desc), isRequired);
+            return schema(key, ordered("type", "array", "items", Map.of("type", "string"), "description", desc), isRequired);
         }
 
         public Builder schema(String key, Map<String, Object> schema, boolean isRequired) {

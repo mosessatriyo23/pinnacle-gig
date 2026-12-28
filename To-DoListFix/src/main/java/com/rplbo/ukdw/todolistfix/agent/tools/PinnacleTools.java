@@ -399,18 +399,19 @@ public final class PinnacleTools {
     // ===================== EXTERNAL =====================
 
     static SimpleTool generateQuotation() {
-        Map<String, Object> itemSchema = Map.of(
+        Map<String, Object> itemSchema = SimpleTool.ordered(
                 "type", "object",
-                "properties", Map.of(
+                "properties", SimpleTool.ordered(
                         "description", Map.of("type", "string"),
-                        "amount", Map.of("type", "number", "description",
+                        "amount", SimpleTool.ordered("type", "number", "description",
                                 "Rupiah, lebih dari 0. Diskon langsung dikurangkan dari harga item.")),
-                "required", List.of("description", "amount"));
+                "required", List.of("description", "amount"),
+                "additionalProperties", false);
         return SimpleTool.external("generate_quotation",
                         "Buat dokumen penawaran harga (HTML, bisa dicetak ke PDF) untuk klien. Berisi nominal uang.")
                 .prop("client_name", "string", "Nama klien.", true)
                 .prop("project_name", "string", "Nama proyek.", true)
-                .schema("items", Map.of("type", "array", "items", itemSchema, "description", "Rincian biaya."), true)
+                .schema("items", SimpleTool.ordered("type", "array", "items", itemSchema, "description", "Rincian biaya."), true)
                 .prop("valid_until", "string", "Berlaku sampai, YYYY-MM-DD. Kosongkan bila tidak disebut; aplikasi memakai masa berlaku dari profil pengguna.", false)
                 .prop("payment_terms", "string", "Termin pembayaran yang disebut di brief. Kosongkan bila tidak disebut; aplikasi memakai termin dari profil pengguna.", false)
                 .prop("notes", "string", "Catatan untuk klien, misalnya jumlah revisi. Jangan menulis pajak, identitas, atau rekening pengguna: aplikasi yang mengisinya.", false)

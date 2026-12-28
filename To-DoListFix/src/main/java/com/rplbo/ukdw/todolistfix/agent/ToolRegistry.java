@@ -32,20 +32,24 @@ public final class ToolRegistry {
         return Collections.unmodifiableCollection(tools.values());
     }
 
-    /** Definisi tool untuk request Messages API. Label risiko ikut ditulis di deskripsi. */
+    /**
+     * Definisi tool untuk request Messages API. Label risiko ikut ditulis di deskripsi. Tool yang mengubah data atau
+     * membuat dokumen memakai {@code strict}, jadi API menjamin inputnya sesuai skema.
+     */
     public List<BetaTool> toApiTools() {
         List<BetaTool> list = new ArrayList<>();
         for (AgentTool t : tools.values()) {
             String desc = "[" + t.risk() + "] " + t.description()
                     + (t.risk().needsApproval() ? " Aksi ini TIDAK langsung dijalankan: masuk antrean persetujuan pengguna." : "");
-            list.add(BetaTool.builder()
-                    .name(t.name())
-                    .description(desc)
-                    .inputSchema(BetaTool.InputSchema.builder()
-                            .properties(JsonValue.from(t.properties()))
-                            .required(t.required())
-                            .build())
-                    .build());
+            BetaTool.InputSchema.Builder schema = BetaTool.InputSchema.builder()
+                    .properties(JsonValue.from(t.properties()))
+                    .required(t.required());
+            BetaTool.Builder tool = BetaTool.builder().name(t.name()).description(desc);
+            if (t.risk().needsApproval()) {
+                tool.strict(true);
+                schema.putAdditionalProperty("additionalProperties", JsonValue.from(false));
+            }
+            list.add(tool.inputSchema(schema.build()).build());
         }
         return list;
     }
