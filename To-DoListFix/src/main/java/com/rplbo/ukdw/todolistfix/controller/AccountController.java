@@ -6,6 +6,7 @@ import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.PinService;
+import com.rplbo.ukdw.todolistfix.util.QuotationProfile;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -27,6 +28,8 @@ public class AccountController {
     @FXML private Label lblTglBlnThn;
     @FXML private Label lblPin;
     @FXML private Button btnPin;
+    @FXML private Label lblQuotation;
+    @FXML private Button btnQuotation;
     @FXML private Label lblFolder;
     @FXML private Button btnExport;
     @FXML private Button btnDelete;
@@ -37,6 +40,7 @@ public class AccountController {
     public void initialize() {
         ShellSupport.init(lblname, lblJmMntDtk, lblTglBlnThn);
         showPin();
+        showQuotation();
         lblFolder.setText("Lokasinya di " + DatabaseUtil.logDir().getParent() + ". Dokumen untuk klien ada di "
                 + AgentSession.executor().outputDir() + ".");
     }
@@ -61,9 +65,36 @@ public class AccountController {
         DialogUtil.showSuccess("PIN tersimpan", "Pakai PIN baru ini saat menyetujui dokumen untuk klien.");
     }
 
+    private void showQuotation() {
+        QuotationProfile profile = null;
+        try {
+            profile = QuotationProfile.find(SessionHelper.getUserId());
+        } catch (SQLException e) {
+            AppLog.error("Gagal membaca profil penawaran", e);
+        }
+        lblQuotation.setText(profile == null
+                ? "Belum diisi. Penawaran untuk klien butuh nama, kontak, dan termin pembayaranmu."
+                : "Penawaran dikirim atas nama " + profile.name() + " (" + profile.contact() + "), berlaku " + profile.validDays() + " hari, "
+                        + (profile.taxLabel() == null ? "tanpa pajak" : "dengan " + profile.taxLabel()) + ".");
+        btnQuotation.setText(profile == null ? "Isi profil" : "Ubah profil");
+    }
+
+    @FXML
+    private void handleQuotation() {
+        try {
+            if (!QuotationProfileDialog.edit(btnQuotation.getScene().getWindow(), SessionHelper.getUserId())) return;
+        } catch (SQLException e) {
+            AppLog.error("Gagal membaca profil penawaran", e);
+            DialogUtil.showFailure("Profil penawaran tidak bisa dibuka");
+            return;
+        }
+        showQuotation();
+        DialogUtil.showSuccess("Profil tersimpan", "Penawaran berikutnya memakai profil ini.");
+    }
+
     @FXML
     private void handleExport() {
-        if (!confirmPassword("Ekspor data", "File JSON-nya berisi proyek, klien, tugas, dan log aktivitasmu, tanpa password dan PIN. "
+        if (!confirmPassword("Ekspor data", "File JSON-nya berisi proyek, klien, tugas, profil penawaran, dan log aktivitasmu, tanpa password dan PIN. "
                 + "Simpan di tempat yang aman.", "Pilih lokasi file")) return;
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Simpan data akun");
@@ -95,7 +126,7 @@ public class AccountController {
         int userId = SessionHelper.getUserId();
         PasswordField password = passwordField();
         boolean deleted = new FormDialog(btnDelete.getScene().getWindow(), "Hapus akun " + lblname.getText() + "?",
-                "Semua proyek, tugas, log aktivitas, dan PIN akun ini dihapus permanen dan tidak bisa dikembalikan. Ekspor datamu dulu bila masih perlu.\n\n"
+                "Semua proyek, tugas, profil penawaran, log aktivitas, dan PIN akun ini dihapus permanen dan tidak bisa dikembalikan. Ekspor datamu dulu bila masih perlu.\n\n"
                         + "Dokumen untuk klien di " + AgentSession.executor().outputDir() + " tidak ikut dihapus.",
                 FormDialog.body(FormDialog.field("Password akun", password))).askDanger("Hapus permanen", () -> {
                     if (AgentSession.isExecuting()) return "Rencana agen sedang dijalankan. Tunggu sampai selesai, lalu coba lagi.";

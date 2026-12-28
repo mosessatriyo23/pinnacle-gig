@@ -13,12 +13,18 @@ public final class SimpleTool implements AgentTool {
         String handle(ToolContext ctx, Map<String, Object> input) throws Exception;
     }
 
+    @FunctionalInterface
+    public interface Check {
+        void check(ToolContext ctx, Map<String, Object> input) throws Exception;
+    }
+
     private final String name;
     private final String description;
     private final RiskLevel risk;
     private final Map<String, Object> properties;
     private final List<String> required;
     private final Handler summarizer;
+    private final Check readyCheck;
     private final Handler handler;
     private final Handler undoHandler;
 
@@ -29,6 +35,7 @@ public final class SimpleTool implements AgentTool {
         this.properties = Map.copyOf(b.properties);
         this.required = List.copyOf(b.required);
         this.summarizer = b.summarizer;
+        this.readyCheck = b.readyCheck;
         this.handler = b.handler;
         this.undoHandler = b.undoHandler;
     }
@@ -57,6 +64,11 @@ public final class SimpleTool implements AgentTool {
     }
 
     @Override
+    public void checkReady(ToolContext ctx, Map<String, Object> input) throws Exception {
+        if (readyCheck != null) readyCheck.check(ctx, input);
+    }
+
+    @Override
     public String execute(ToolContext ctx, Map<String, Object> input) throws Exception {
         return handler.handle(ctx, input);
     }
@@ -79,6 +91,7 @@ public final class SimpleTool implements AgentTool {
         private final Map<String, Object> properties = new LinkedHashMap<>();
         private final List<String> required = new ArrayList<>();
         private Handler summarizer;
+        private Check readyCheck;
         private Handler handler;
         private Handler undoHandler;
 
@@ -106,6 +119,12 @@ public final class SimpleTool implements AgentTool {
 
         public Builder summary(Handler summarizer) {
             this.summarizer = summarizer;
+            return this;
+        }
+
+        /** Lihat {@link AgentTool#checkReady}. */
+        public Builder ready(Check readyCheck) {
+            this.readyCheck = readyCheck;
             return this;
         }
 

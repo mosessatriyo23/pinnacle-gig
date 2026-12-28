@@ -45,7 +45,8 @@ public final class AgentText {
             Map.entry("fee", "Fee (Rp)"), Map.entry("revision_quota", "Kuota revisi"),
             Map.entry("scope", "Daftar pekerjaan (satu per baris)"), Map.entry("task_id", "Tugas"),
             Map.entry("new_deadline", "Deadline baru"), Map.entry("reason", "Alasan"),
-            Map.entry("valid_until", "Berlaku sampai"), Map.entry("notes", "Catatan"),
+            Map.entry("valid_until", "Berlaku sampai"), Map.entry("payment_terms", "Termin pembayaran"),
+            Map.entry("notes", "Catatan"),
             Map.entry("to_name", "Penerima"), Map.entry("subject", "Subjek"),
             Map.entry("body", "Isi email"), Map.entry("items", "Rincian harga"));
 

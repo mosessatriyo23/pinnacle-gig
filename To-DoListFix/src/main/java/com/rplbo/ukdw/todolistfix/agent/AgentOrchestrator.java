@@ -76,6 +76,8 @@ public final class AgentOrchestrator {
             - Tool WRITE dan EXTERNAL tidak dijalankan saat kamu memanggilnya. Semuanya masuk antrean persetujuan. \
             Anggap usulan sudah tercatat, jangan memanggil ulang usulan yang sama, dan jangan menunggu jawaban pengguna.
             - Proyek yang kamu usulkan lewat create_project sudah boleh dirujuk namanya di create_task dalam rencana yang sama.
+            - Nama, kontak, rekening, dan pajak pengguna di penawaran diisi aplikasi. Jangan menebaknya, dan jangan \
+            menghitung pajak sendiri: total setelah pajak ada di jawaban generate_quotation.
             - Kamu tidak punya tool untuk menghapus data. Jangan berpura-pura menghapus.
             - Semua tanggal di input tool berformat YYYY-MM-DD. Nominal uang dalam Rupiah tanpa titik (contoh 2000000).
             - Langkah di submit_plan, reason, notes, dan ringkasan akhir dibaca pengguna yang bukan orang teknis. \

@@ -22,6 +22,12 @@ public interface AgentTool {
      */
     String summarize(ToolContext ctx, Map<String, Object> input) throws Exception;
 
+    /**
+     * Syarat yang hanya bisa dipenuhi pengguna, misalnya profil yang belum diisi. Diperiksa di layar Review Plan dan
+     * sebelum rencana dijalankan, bukan saat agen mengusulkan. Masalahnya dilempar sebagai IllegalStateException.
+     */
+    default void checkReady(ToolContext ctx, Map<String, Object> input) throws Exception {}
+
     /** Menjalankan tool. READ: langsung. WRITE/EXTERNAL: hanya setelah disetujui. */
     String execute(ToolContext ctx, Map<String, Object> input) throws Exception;
 

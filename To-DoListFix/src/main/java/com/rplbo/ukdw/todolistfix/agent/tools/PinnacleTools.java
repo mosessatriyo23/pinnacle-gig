@@ -7,6 +7,7 @@ import com.rplbo.ukdw.todolistfix.agent.SimpleTool;
 import com.rplbo.ukdw.todolistfix.agent.ToolContext;
 import com.rplbo.ukdw.todolistfix.agent.ToolRegistry;
 import com.rplbo.ukdw.todolistfix.util.DateText;
+import com.rplbo.ukdw.todolistfix.util.QuotationProfile;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
@@ -410,29 +411,27 @@ public final class PinnacleTools {
                 .prop("client_name", "string", "Nama klien.", true)
                 .prop("project_name", "string", "Nama proyek.", true)
                 .schema("items", Map.of("type", "array", "items", itemSchema, "description", "Rincian biaya."), true)
-                .prop("valid_until", "string", "Berlaku sampai, YYYY-MM-DD.", false)
-                .prop("notes", "string", "Catatan, misalnya jumlah revisi dan termin pembayaran.", false)
-                .summary((ctx, in) -> "Penawaran untuk " + str(in, "client_name") + " (" + str(in, "project_name")
-                        + "), total " + rupiah(total(in)))
+                .prop("valid_until", "string", "Berlaku sampai, YYYY-MM-DD. Kosongkan bila tidak disebut; aplikasi memakai masa berlaku dari profil pengguna.", false)
+                .prop("payment_terms", "string", "Termin pembayaran yang disebut di brief. Kosongkan bila tidak disebut; aplikasi memakai termin dari profil pengguna.", false)
+                .prop("notes", "string", "Catatan untuk klien, misalnya jumlah revisi. Jangan menulis pajak, identitas, atau rekening pengguna: aplikasi yang mengisinya.", false)
+                .summary((ctx, in) -> quotation(ctx, in).summary())
+                .ready((ctx, in) -> requireProfile(quotation(ctx, in)))
                 .handler((ctx, in) -> {
-                    StringBuilder rows = new StringBuilder();
-                    for (Map<String, Object> item : items(in)) {
-                        rows.append("<tr><td>").append(esc(String.valueOf(item.get("description"))))
-                                .append("</td><td class=r>").append(rupiah(((Number) item.get("amount")).doubleValue()))
-                                .append("</td></tr>");
-                    }
-                    String html = "<!DOCTYPE html><html lang=id><meta charset=utf-8><title>Penawaran</title>"
-                            + "<style>body{font-family:sans-serif;max-width:720px;margin:40px auto}td{padding:6px;border-bottom:1px solid #ddd}.r{text-align:right}</style>"
-                            + "<h1>Penawaran Harga</h1><p>Kepada: <b>" + esc(str(in, "client_name")) + "</b><br>Proyek: "
-                            + esc(str(in, "project_name")) + "<br>Tanggal: " + DateText.date(LocalDate.now())
-                            + (optStr(in, "valid_until") != null ? "<br>Berlaku sampai: " + DateText.date(date(in, "valid_until")) : "")
-                            + "</p><table width=100%>" + rows + "<tr><td><b>Total</b></td><td class=r><b>" + rupiah(total(in))
-                            + "</b></td></tr></table>"
-                            + (optStr(in, "notes") != null ? "<p>" + esc(str(in, "notes")) + "</p>" : "") + "</html>";
-                    Path file = writeOutput(ctx, "penawaran-" + slug(str(in, "client_name")) + ".html", html);
-                    return "Penawaran disimpan: " + file;
+                    Quotation quotation = requireProfile(quotation(ctx, in));
+                    String number = QuotationProfile.nextNumber(ctx.connection(), ctx.userId(), quotation.date());
+                    Path file = writeOutput(ctx, "penawaran-" + slug(quotation.client()) + ".html", quotation.html(number));
+                    return "Penawaran " + number + " disimpan: " + file;
                 })
                 .build();
+    }
+
+    private static Quotation quotation(ToolContext ctx, Map<String, Object> in) throws SQLException {
+        return Quotation.of(in, QuotationProfile.find(ctx.connection(), ctx.userId()), LocalDate.now());
+    }
+
+    private static Quotation requireProfile(Quotation quotation) {
+        if (quotation.profile() == null) throw new IllegalStateException("Isi profil penawaran dulu, supaya nama dan kontakmu tercantum di dokumennya.");
+        return quotation;
     }
 
     static SimpleTool draftClientEmail() {
@@ -541,29 +540,6 @@ public final class PinnacleTools {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> items(Map<String, Object> in) {
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (Object o : list(in, "items")) {
-            if (!(o instanceof Map<?, ?> m) || !(m.get("amount") instanceof Number) || m.get("description") == null) {
-                throw new InputProblem("Setiap item butuh 'description' dan 'amount' (angka).", "Setiap item butuh keterangan dan harga.");
-            }
-            String description = m.get("description").toString();
-            if (description.isBlank()) throw new InputProblem("Setiap item butuh 'description'.", "Setiap item butuh keterangan.");
-            double amount = ((Number) m.get("amount")).doubleValue();
-            if (!(amount > 0) || Double.isInfinite(amount)) {
-                throw new InputProblem("Nominal item '" + description + "' harus lebih dari 0.", "Harga \"" + description + "\" harus lebih dari 0.");
-            }
-            out.add((Map<String, Object>) m);
-        }
-        if (out.isEmpty()) throw new InputProblem("'items' tidak boleh kosong.", "Rincian harga tidak boleh kosong.");
-        return out;
-    }
-
-    private static double total(Map<String, Object> in) {
-        return items(in).stream().mapToDouble(i -> ((Number) i.get("amount")).doubleValue()).sum();
-    }
-
     private static Path writeOutput(ToolContext ctx, String fileName, String content) throws Exception {
         Files.createDirectories(ctx.outputDir());
         String stamp = LocalDateTime.now().toString().replace(":", "").replace(".", "").substring(0, 15);
@@ -597,9 +573,5 @@ public final class PinnacleTools {
     private static String slug(String s) {
         String x = s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
         return x.isEmpty() ? "klien" : x;
-    }
-
-    private static String esc(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 }

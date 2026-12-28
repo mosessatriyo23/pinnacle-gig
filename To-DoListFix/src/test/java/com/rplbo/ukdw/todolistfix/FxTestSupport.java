@@ -119,6 +119,12 @@ public final class FxTestSupport {
         SessionHelper.setCurrentUser(1);
     }
 
+    /** Profil penawaran pengguna 1, dengan pajak fiktif supaya barisnya ikut tampil. */
+    public static void fillQuotationProfile() throws SQLException {
+        sql("INSERT INTO quotation_profile (user_id, name, contact, bank_account, payment_terms, valid_days, tax_name, tax_percent) VALUES "
+                + "(1, 'Studio Rina', 'rina@example.com', 'Bank Contoh 000-111', 'Lunas di awal', 14, 'Pajak Uji', 2.5)");
+    }
+
     public static void sql(String statement) throws SQLException {
         try (Connection c = DatabaseUtil.getConnection(); Statement st = c.createStatement()) {
             st.execute(statement);

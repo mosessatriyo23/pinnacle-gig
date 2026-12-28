@@ -61,7 +61,9 @@ public final class PlanExecutor {
             Exception invalid = ToolInputs.validate(a.tool(), a.input());
             if (invalid == null) {
                 try {
-                    a.setSummary(a.tool().summarize(new ToolContext(userId, conn, outputDir, List.copyOf(before)), a.input()));
+                    ToolContext ctx = new ToolContext(userId, conn, outputDir, List.copyOf(before));
+                    a.setSummary(a.tool().summarize(ctx, a.input()));
+                    a.tool().checkReady(ctx, a.input());
                 } catch (Exception e) {
                     if (AgentText.problem(e) == null) AppLog.error("Usulan agen tidak bisa diperiksa", e);
                     invalid = e;

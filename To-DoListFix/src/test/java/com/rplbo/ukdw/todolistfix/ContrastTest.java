@@ -109,6 +109,8 @@ class ContrastTest {
         visit(List.of("todolist", "semuatugas", "prioritas", "kategori"), check, problems);
         AgentScreens.showPlan(tmp);
         visit(List.of("agent", "reviewplan"), check, problems);
+        fillQuotationProfile();
+        visit(List.of("reviewplan", "akun"), check, problems);
         AgentScreens.rejectFirstAndRun();
         visit(List.of("reviewplan", "activitylog"), check, problems);
         return problems;
