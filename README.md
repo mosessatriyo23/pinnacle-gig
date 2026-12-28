@@ -9,6 +9,10 @@
 ![Claude](https://img.shields.io/badge/Claude-Opus_5.5-D97757?style=for-the-badge&logo=anthropic&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 
+![Halaman Agen AI: chat klien di kiri, langkah kerja agen di kanan](docs/images/agen.png)
+
+**[Coba dalam 3 menit](#coba-dalam-3-menit)** · [Kriteria agentic AI](#kriteria-agentic-ai) · [Privasi](#privasi)
+
 </div>
 
 ---
@@ -21,39 +25,72 @@ Freelancer kreatif dan digital di Indonesia menerima brief lewat WhatsApp: "logo
 
 Pinnacle Gig adalah aplikasi desktop dengan **agen AI (Claude)** yang mengerjakan semua langkah itu. Agen **tidak mengubah apa pun tanpa persetujuanmu**.
 
-1. **Tempel brief.** Agen membaca chat klien dan mengekstrak klien, scope, fee, deadline, dan kuota revisi.
-2. **Agen merencanakan dan memeriksa.** Agen membuat rencana langkah, lalu membaca proyek, task, dan kapasitas mingguanmu lewat tool calling.
-3. **Agen mengusulkan.** Usulannya berupa proyek baru, sub-task dengan estimasi jam dan jeda sebelum deadline, pergeseran task yang bentrok, penawaran harga, dan draf email klien.
+1. **Tempel brief.** Agen membaca chat klien dan mencatat klien, pekerjaan, fee, deadline, dan kuota revisi.
+2. **Agen merencanakan dan memeriksa.** Agen membuat rencana langkah, lalu membaca proyek, tugas, dan kapasitas mingguanmu lewat tool calling.
+3. **Agen mengusulkan.** Usulannya berupa proyek baru, tugas dengan estimasi jam dan jeda sebelum deadline, pergeseran tugas yang bentrok, penawaran harga, dan draf email klien.
 4. **Kamu meninjau.** Setiap usulan tampil sebagai *diff* (baru / digeser / eksternal) yang bisa disetujui, diedit, atau ditolak.
 5. **Eksekusi aman.** Perubahan data dijalankan dalam satu transaksi. Dokumen untuk klien butuh PIN. Semua tercatat di Log Aktivitas dan bisa **dibatalkan**.
+
+| Tinjau Rencana | Penawaran yang siap dikirim |
+|---|---|
+| ![Daftar usulan agen dengan centang setuju dan tombol edit](docs/images/tinjau.png) | ![Penawaran harga bernomor dengan rincian, total, dan termin](docs/images/penawaran.png) |
+| **Log Aktivitas** | **Dashboard** |
+| ![Riwayat aksi agen dengan tombol batalkan](docs/images/log.png) | ![Ringkasan beban kerja, nilai proyek, dan deadline](docs/images/dashboard.png) |
+
+Semua gambar memakai akun demo dengan klien fiktif. Jawaban agen di gambar adalah contoh yang ditulis untuk pengujian, bukan rekaman dari Claude, jadi hasil di komputermu bisa berbeda.
 
 ## Kriteria agentic AI
 
 | Kriteria | Implementasi |
 |---|---|
-| Lebih dari text generation | Agen mengubah data nyata (proyek, task, jadwal) dan membuat dokumen (penawaran HTML, draf email). |
+| Lebih dari text generation | Agen mengubah data nyata (proyek, tugas, jadwal) dan membuat dokumen (penawaran HTML, draf email). |
 | Tool calling | 10 tool: `extract_brief`, `submit_plan`, `list_projects`, `list_tasks`, `check_capacity`, `create_project`, `create_task`, `reschedule_task`, `generate_quotation`, `draft_client_email`. |
 | Task decomposition & otonomi | Loop agen hingga 10 iterasi: rencana → baca kondisi → pecah pekerjaan → atasi bentrok kapasitas → ringkasan. |
-| Human-in-the-loop | 3 tingkat risiko: **READ** jalan otomatis, **WRITE** butuh persetujuan, **EXTERNAL** butuh persetujuan + PIN. Ada layar Tinjau Rencana, Log Aktivitas, dan Undo per aksi atau per run. |
+| Human-in-the-loop | 3 tingkat risiko: **READ** jalan otomatis, **WRITE** butuh persetujuan, **EXTERNAL** butuh persetujuan + PIN. Ada layar Tinjau Rencana, Log Aktivitas, dan tombol batalkan per aksi atau per rencana. |
 
 ## Fitur
 
 - **Agen AI**: setiap langkah agen tampil langsung dalam kalimat biasa (rencana, data yang dibaca, aksi yang ditahan, ringkasan). Detail teknisnya bisa dibuka per langkah.
 - **Tinjau Rencana**: diff berwarna, centang setuju/tolak, form edit yang dibuat otomatis dari skema tool, validasi ulang setiap perubahan, dan PIN 6 digit (bcrypt) untuk aksi eksternal.
+- **Penawaran siap kirim**: nomor urut, masa berlaku, termin, dan rekening diisi dari profil penawaranmu. Pajak hanya muncul bila kamu sendiri yang mengisi nama dan tarifnya. Buka filenya di browser, lalu cetak ke PDF.
 - **Log Aktivitas**: riwayat per rencana dengan filter status, tombol batalkan per aksi atau per rencana, dan tombol buka file penawaran/email.
-- **Manajemen tugas**: dashboard dengan kalender deadline, daftar semua tugas, kategori/proyek, dan prioritas.
-- **Bantuan AI satu langkah**: saran cara mengerjakan tugas, deteksi prioritas, dan penulisan deskripsi kategori.
+- **Manajemen tugas**: dashboard dengan kalender deadline, daftar semua tugas, proyek, dan prioritas.
+- **Bantuan AI satu langkah**: saran cara mengerjakan tugas, deteksi prioritas, dan penulisan deskripsi proyek.
 
-## Coba sekarang
+## Coba dalam 3 menit
 
-### Untuk juri (tanpa install Java)
+Untuk juri. Tidak perlu memasang Java; cukup Windows 10 atau 11.
 
-1. Unduh `PinnacleGig-<versi>-windows-portable.zip` dari halaman [Releases](https://github.com/mosessatriyo23/pinnacle-gig/releases), ekstrak, lalu jalankan `PinnacleGig.exe`.
-2. Masuk dengan akun demo **`demo` / `pinnacle123`**. Akun ini berisi proyek dan tugas fiktif yang tanggalnya mengikuti hari ini.
-3. Buka **Agen AI**, lalu klik **Aktifkan AI**. Isi alamat proxy dan kode akses dari catatan pengiriman lomba, klik **Tes koneksi** (memakai sedikit kuota), lalu **Simpan**.
-4. Klik **Pakai contoh brief**, lalu **Jalankan agen**.
+**Menit 1: buka aplikasinya**
 
-### Untuk developer
+1. Unduh `PinnacleGig-<versi>-windows-portable.zip` dari halaman [Releases](https://github.com/mosessatriyo23/pinnacle-gig/releases).
+2. Klik kanan file zip itu, pilih **Extract All** (Ekstrak Semua), lalu jalankan `PinnacleGig.exe` dari folder hasilnya. Aplikasi tidak bisa jalan langsung dari dalam zip.
+3. Bila muncul layar biru Windows, lihat [Peringatan SmartScreen](#peringatan-smartscreen).
+4. Masuk dengan akun demo **`demo` / `pinnacle123`**. Akun ini berisi proyek dan tugas fiktif yang tanggalnya mengikuti hari ini.
+
+**Menit 2: jalankan agen**
+
+5. Buka **Agen AI**, lalu klik **Aktifkan AI**. Isi alamat proxy dan kode akses dari catatan pengiriman lomba, klik **Tes koneksi** (memakai sedikit kuota), lalu **Simpan**.
+6. Klik **Pakai contoh brief**, lalu **Jalankan agen**. Setiap langkah agen tampil di sebelah kanan.
+
+**Menit 3: setujui, lalu batalkan**
+
+7. Klik **Tinjau rencana**. Hapus centang satu usulan atau ubah isinya, lalu klik **Jalankan**. Penawaran dan email meminta PIN; pada pemakaian pertama kamu membuatnya sendiri, 6 digit.
+8. Buka **Log Aktivitas**. Klik ikon file di baris penawaran untuk membukanya di browser, lalu **Batalkan semua** untuk mengembalikan proyek, tugas, dan jadwal seperti semula.
+
+Tanpa kode akses, dashboard, tugas, proyek, dan prioritas tetap bisa dicoba. Hanya fitur AI yang tidak aktif.
+
+### Peringatan SmartScreen
+
+Saat pertama dibuka, Windows bisa menampilkan **"Windows protected your PC"** (Windows melindungi PC Anda) dengan keterangan *Unknown publisher*. Penyebabnya, aplikasi ini belum ditandatangani dengan sertifikat berbayar, jadi Windows belum mengenal pembuatnya. Peringatan itu bisa muncul untuk aplikasi baru mana pun yang belum ditandatangani, dan tidak berarti Windows menemukan virus.
+
+Untuk melanjutkan, klik **More info** (Info selengkapnya), lalu **Run anyway** (Tetap jalankan). Lakukan ini hanya bila filenya kamu unduh dari halaman Releases di repo ini. Bila tidak ingin melewatinya, jalankan dari kode sumber lewat [langkah developer](#untuk-developer).
+
+### Mengulang dari awal
+
+Tutup aplikasi, lalu hapus folder `%USERPROFILE%\PinnacleGig`. Akun demo dibuat lagi saat aplikasi dibuka. Semua akun, pengaturan AI, dan dokumen di folder itu ikut terhapus, jadi salin dulu yang masih diperlukan.
+
+## Untuk developer
 
 Butuh JDK 17+ dan Maven 3.8+.
 
@@ -65,7 +102,9 @@ mvn clean javafx:run
 
 | Perintah | Fungsi |
 |---|---|
-| `mvn test` | Unit test agen dengan Claude tiruan (tanpa jaringan) |
+| `mvn test` | Test aplikasi dan agen dengan Claude tiruan (tanpa jaringan) |
+| `node --test` (di folder `proxy`) | Test proxy |
+| [Evaluasi agen](docs/evals/README.md) | 13 brief fiktif dengan Claude sungguhan. **Berbiaya**, jadi tidak ikut `mvn test` |
 | `powershell -File packaging\build-windows.ps1` | Paket Windows portable (zip); tambah `-Installer` untuk `.exe` (butuh WiX 3) |
 
 Pengaturan bisa lewat tombol **Pengaturan AI** di halaman Agen AI, file `~/PinnacleGig/config.properties` (ditulis juga oleh tombol itu), atau environment variable. Bila keduanya diisi, environment variable yang dipakai.
@@ -77,7 +116,7 @@ Pengaturan bisa lewat tombol **Pengaturan AI** di halaman Agen AI, file `~/Pinna
 | `PINNACLE_ACCESS_CODE` | `access_code` | Kode akses proxy |
 | `PINNACLE_MODEL` | `model` | Model Claude (default `claude-opus-5-5`) |
 
-Data disimpan di `~/PinnacleGig/`: database `pinnacle.sqlite`, folder `output/` berisi penawaran dan draf email, dan folder `logs/` berisi catatan kesalahan (maksimal 5 file, 1 MB per file; isi brief dan rahasia tidak dicatat). Database baru otomatis diisi akun demo. Tidak ada data pengguna di repo ini.
+Data disimpan di `~/PinnacleGig/`: database `pinnacle.sqlite`, folder `output/` berisi penawaran dan draf email, dan folder `logs/` berisi catatan kesalahan dan jumlah token setiap run agen (maksimal 5 file, 1 MB per file; isi brief dan rahasia tidak dicatat). Database baru otomatis diisi akun demo. Tidak ada data pengguna di repo ini.
 
 ## Arsitektur
 
@@ -90,7 +129,7 @@ To-DoListFix/src/main/java/com/rplbo/ukdw/todolistfix/
 │   ├── ClaudeClientFactory # kredensial dari env/config (tanpa key di kode), dukungan proxy
 │   └── tools/PinnacleTools # 10 tool domain freelancer
 ├── controller/             # Layar JavaFX (Agen AI, Tinjau Rencana, Log Aktivitas, dashboard, ...)
-├── dao/, model/            # Akses data tugas & kategori
+├── dao/, model/            # Akses data tugas & proyek
 └── util/                   # Database, data demo, PIN, AiService, dialog, sesi
 proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key hanya di server)
 .github/workflows/          # Test + build paket Windows + GitHub Release saat tag v*
@@ -106,17 +145,17 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 
 ## Privasi
 
-**Tersimpan di komputermu.** Akun, proyek, tugas, dan log aktivitas agen ada di `%USERPROFILE%\PinnacleGig\pinnacle.sqlite`. Dokumen untuk klien ada di folder `output` di sebelahnya. Password dan PIN hanya disimpan sebagai hash bcrypt. File database dan dokumennya tidak dienkripsi, jadi pakai akun Windows yang terkunci, dan BitLocker bila perlu.
+**Tersimpan di komputermu.** Akun, proyek, tugas, profil penawaran, dan log aktivitas agen ada di `%USERPROFILE%\PinnacleGig\pinnacle.sqlite`. Dokumen untuk klien ada di folder `output` di sebelahnya. Password dan PIN hanya disimpan sebagai hash bcrypt. File database dan dokumennya tidak dienkripsi, jadi pakai akun Windows yang terkunci, dan BitLocker bila perlu.
 
 **Dikirim ke Claude (Anthropic), hanya saat kamu memakai fitur AI:**
 
 | Fitur | Yang dikirim |
 |---|---|
-| Agen AI | Brief yang kamu tempel, daftar proyek (nama, klien, fee, kuota revisi, lingkup), dan tugas yang belum selesai (judul, deadline, estimasi, prioritas) |
-| Saran di formulir | Judul, deskripsi, dan deadline tugas, atau nama dan deskripsi proyek, yang sedang dibuka |
+| Agen AI | Brief yang kamu tempel, daftar proyek (nama, klien, fee, kuota revisi, lingkup), tugas yang belum selesai (judul, deadline, estimasi, prioritas), serta nama dan tarif pajak bila kamu mengisinya di profil penawaran |
+| Saran di formulir | Judul, deskripsi, dan deadline tugas, atau nama proyek, yang sedang dibuka |
 | Analisis prioritas | Judul dan deadline paling banyak 8 tugas prioritas |
 
-Dalam mode proxy, permintaannya lewat Cloudflare Worker milik pengelola proxy. Worker itu tidak mencatat isinya. Username, password, dan PIN tidak pernah dikirim. Hapus nomor telepon atau alamat klien dari brief bila tidak diperlukan.
+Dalam mode proxy, permintaannya lewat Cloudflare Worker milik pengelola proxy. Worker itu tidak mencatat isinya. Username, password, PIN, serta nama, kontak, dan rekening di profil penawaran tidak pernah dikirim. Hapus nomor telepon atau alamat klien dari brief bila tidak diperlukan.
 
 **Kendalimu.** Klik nama akunmu di sidebar untuk membuka **Akun & privasi**. Di sana kamu bisa mengekspor data akun ke JSON atau menghapus akun. Keduanya meminta password. Penghapusan bersifat permanen dan hanya mengenai data akun itu. Dokumen di folder `output` tidak ikut dihapus.
 
