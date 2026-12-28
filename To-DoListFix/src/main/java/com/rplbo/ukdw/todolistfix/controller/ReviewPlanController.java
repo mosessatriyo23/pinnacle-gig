@@ -8,7 +8,10 @@ import com.rplbo.ukdw.todolistfix.agent.PlanExecutor;
 import com.rplbo.ukdw.todolistfix.agent.PlanValidationException;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
+import com.rplbo.ukdw.todolistfix.agent.tools.Quotation;
+import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
+import com.rplbo.ukdw.todolistfix.util.QuotationProfile;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.beans.value.ChangeListener;
 import javafx.concurrent.Task;
@@ -29,6 +32,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 
+import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -149,7 +154,7 @@ public class ReviewPlanController {
         summary.getStyleClass().add("action-summary");
         summary.setMinHeight(Control.USE_PREF_SIZE);
         VBox body = new VBox(4, head, summary);
-        if (a.risk() == RiskLevel.EXTERNAL) body.getChildren().add(documentPreview(a.input()));
+        if (a.risk() == RiskLevel.EXTERNAL) body.getChildren().add(documentPreview(a, locked));
         if (a.status() == PendingAction.Status.EXECUTED || a.status() == PendingAction.Status.FAILED
                 || (locked && a.status() == PendingAction.Status.REJECTED)) {
             body.getChildren().add(resultLine(a));
@@ -180,23 +185,62 @@ public class ReviewPlanController {
     }
 
     /** Seluruh isi dokumen untuk klien, supaya pengguna tahu persis apa yang disetujui dengan PIN. */
-    private static Node documentPreview(Map<String, Object> input) {
+    private Node documentPreview(PendingAction a, boolean locked) {
         VBox box = new VBox(6);
         box.getStyleClass().add("doc-preview");
-        double total = 0;
-        if (input.get("items") instanceof List<?> items) {
-            for (Object o : items) {
-                if (!(o instanceof Map<?, ?> item)) continue;
-                double amount = item.get("amount") instanceof Number n ? n.doubleValue() : 0;
-                total += amount;
-                box.getChildren().add(priceLine(String.valueOf(item.get("description")), amount, "doc-text"));
-            }
-            box.getChildren().add(priceLine("Total", total, "doc-total"));
+        if (a.input().get("items") != null) {
+            quotationPreview(box, a.input(), locked);
+        } else if (a.input().get("body") != null) {
+            box.getChildren().add(docText(String.valueOf(a.input().get("body"))));
         }
-        if (input.get("valid_until") != null) box.getChildren().add(docText("Berlaku sampai: " + AgentText.readable(String.valueOf(input.get("valid_until")))));
-        if (input.get("notes") != null) box.getChildren().add(docText("Catatan: " + input.get("notes")));
-        if (input.get("body") != null) box.getChildren().add(docText(String.valueOf(input.get("body"))));
         return box;
+    }
+
+    private void quotationPreview(VBox box, Map<String, Object> input, boolean locked) {
+        QuotationProfile profile;
+        Quotation quotation;
+        try {
+            profile = QuotationProfile.find(SessionHelper.getUserId());
+            quotation = Quotation.of(input, profile, LocalDate.now());
+        } catch (IllegalArgumentException e) {
+            return; // isian yang salah sudah dijelaskan di kotak masalah
+        } catch (SQLException e) {
+            AppLog.error("Gagal membaca profil penawaran", e);
+            box.getChildren().add(docText("Isi penawaran tidak bisa ditampilkan. Buka ulang halaman ini."));
+            return;
+        }
+        for (Quotation.Item item : quotation.items()) box.getChildren().add(priceLine(item.description(), item.amount(), "doc-text"));
+        if (quotation.taxLabel() != null) {
+            box.getChildren().add(priceLine("Subtotal", quotation.subtotal(), "doc-text"));
+            box.getChildren().add(priceLine(quotation.taxLabel(), quotation.tax(), "doc-text"));
+        }
+        box.getChildren().add(priceLine("Total", quotation.total(), "doc-total"));
+        docLine(box, "Berlaku sampai", quotation.validUntil() == null ? null : DateText.date(quotation.validUntil()));
+        docLine(box, "Termin pembayaran", quotation.paymentTerms());
+        docLine(box, "Catatan", quotation.notes());
+        if (profile != null) {
+            docLine(box, "Dari", profile.name() + ", " + profile.contact());
+            docLine(box, "Pembayaran ke", profile.bankAccount());
+        }
+        if (locked) return;
+        Button edit = new Button(profile == null ? "Isi profil penawaran" : "Ubah profil penawaran");
+        edit.getStyleClass().add(profile == null ? "btn-primary" : "btn-ghost");
+        edit.setMinWidth(Region.USE_PREF_SIZE);
+        edit.setOnAction(e -> editProfile());
+        box.getChildren().add(edit);
+    }
+
+    private void editProfile() {
+        try {
+            if (QuotationProfileDialog.edit(actionList.getScene().getWindow(), SessionHelper.getUserId())) revalidate();
+        } catch (SQLException e) {
+            AppLog.error("Gagal membaca profil penawaran", e);
+            DialogUtil.showFailure("Profil penawaran tidak bisa dibuka");
+        }
+    }
+
+    private static void docLine(VBox box, String label, String text) {
+        if (text != null) box.getChildren().add(docText(label + ": " + text));
     }
 
     private static Node priceLine(String description, double amount, String styleClass) {

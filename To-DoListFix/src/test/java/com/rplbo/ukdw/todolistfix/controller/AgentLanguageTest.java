@@ -150,6 +150,8 @@ class AgentLanguageTest {
     @Test
     void theReviewScreenNamesProblemsAndDatesInPlainLanguage() throws Exception {
         AgentRunResult result = run();
+        assertPlain("tinjau rencana tanpa profil", fx(() -> DashboardTest.text(tall("reviewplan").root())));
+        fillQuotationProfile();
         String plan = fx(() -> DashboardTest.text(tall("reviewplan").root()));
         assertPlain("tinjau rencana", plan);
         assertTrue(plan.contains("12 Jan 2027") && plan.contains("22 Jan 2027") && plan.contains("1 Feb 2027"), plan);

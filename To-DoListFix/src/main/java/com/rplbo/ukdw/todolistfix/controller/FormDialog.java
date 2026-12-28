@@ -12,7 +12,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
@@ -55,7 +55,7 @@ final class FormDialog {
     }
 
     /** Kolom dengan label di atasnya. */
-    static VBox field(String label, PasswordField input) {
+    static VBox field(String label, TextField input) {
         Label name = new Label(label);
         name.getStyleClass().add("field-label");
         name.setLabelFor(input);
@@ -124,7 +124,7 @@ final class FormDialog {
     }
 
     private static boolean focusFirstField(Node node) {
-        if (node instanceof PasswordField) {
+        if (node instanceof TextField) {
             node.requestFocus();
             return true;
         }

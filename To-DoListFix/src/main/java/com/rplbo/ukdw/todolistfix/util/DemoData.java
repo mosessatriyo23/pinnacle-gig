@@ -39,6 +39,9 @@ public final class DemoData {
                     "Logo, palet warna, dan brand guideline", 5_000_000, 2);
             int admin = project(conn, userId, "Administrasi", null, "Invoice, pajak, dan portofolio", null, null);
 
+            new QuotationProfile("Studio Pinnacle (contoh)", "demo@example.com", "Bank Contoh 000-000-0000 a.n. Studio Pinnacle",
+                    "50% di awal, 50% setelah pekerjaan selesai", 14, null, null).save(conn, userId);
+
             LocalDate t = LocalDate.now();
             task(conn, userId, batik, "Wireframe halaman katalog", t.plusDays(3), 12, true, false);
             task(conn, userId, batik, "Integrasi tombol WhatsApp order", t.plusDays(8), 6, false, false);

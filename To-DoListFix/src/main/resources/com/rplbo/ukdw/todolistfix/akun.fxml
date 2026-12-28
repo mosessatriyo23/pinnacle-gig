@@ -103,7 +103,7 @@
                <VBox spacing="2">
                   <children>
                      <Label text="Akun &amp; privasi" styleClass="page-title"/>
-                     <Label text="PIN, data yang tersimpan, dan data yang dikirim ke AI" styleClass="page-subtitle"/>
+                     <Label text="PIN, profil penawaran, data yang tersimpan, dan data yang dikirim ke AI" styleClass="page-subtitle"/>
                   </children>
                </VBox>
                <Region HBox.hgrow="ALWAYS"/>
@@ -138,6 +138,20 @@
                      <Button fx:id="btnPin" text="Ganti PIN" styleClass="btn-primary" onAction="#handlePin" mnemonicParsing="false" minWidth="-Infinity"/>
                   </children>
                </VBox>
+               <VBox styleClass="card, tone-emerald">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Profil penawaran" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label fx:id="lblQuotation" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Button fx:id="btnQuotation" text="Ubah profil" styleClass="btn-primary" onAction="#handleQuotation" mnemonicParsing="false" minWidth="-Infinity"/>
+                  </children>
+               </VBox>
                <VBox styleClass="card, tone-sky">
                   <children>
                      <HBox styleClass="card-header">
@@ -153,7 +167,7 @@
                            <VBox spacing="8" prefWidth="100" HBox.hgrow="ALWAYS">
                               <children>
                                  <Label text="Tersimpan di komputer ini" styleClass="field-label"/>
-                                 <Label text="Akun, proyek, tugas, dan log aktivitas agen. Password dan PIN hanya disimpan sebagai hash." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label text="Akun, proyek, tugas, profil penawaran, dan log aktivitas agen. Password dan PIN hanya disimpan sebagai hash." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                                  <Label fx:id="lblFolder" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                                  <Label text="File ini tidak dienkripsi. Siapa pun yang bisa membuka akun Windows-mu bisa membacanya." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                               </children>
@@ -162,9 +176,9 @@
                               <children>
                                  <Label text="Dikirim ke Claude (Anthropic)" styleClass="field-label"/>
                                  <Label text="Hanya saat kamu memakai fitur AI. Bila memakai proxy, datanya lewat server proxy itu dulu." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
-                                 <Label text="Agen AI: brief yang kamu tempel, daftar proyek (nama, klien, fee, revisi), dan tugas yang belum selesai (judul, deadline, estimasi)." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label text="Agen AI: brief yang kamu tempel, daftar proyek (nama, klien, fee, revisi), tugas yang belum selesai (judul, deadline, estimasi), serta nama dan tarif pajak di profil penawaran." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                                  <Label text="Tombol AI lain: judul, deskripsi, dan deadline yang sedang kamu buka." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
-                                 <Label text="Tidak pernah dikirim: username, password, dan PIN. Hapus nomor telepon atau alamat dari brief bila tidak diperlukan." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label text="Tidak pernah dikirim: username, password, dan PIN, begitu juga nama, kontak, dan rekening di profil penawaran. Hapus nomor telepon atau alamat dari brief bila tidak diperlukan." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                               </children>
                            </VBox>
                         </children>
@@ -181,7 +195,7 @@
                            <Label text="Datamu di aplikasi ini" styleClass="card-title"/>
                         </children>
                      </HBox>
-                     <Label text="Ekspor menyimpan akun, proyek, tugas, dan log aktivitasmu ke satu file JSON. Hapus akun menghilangkan semuanya dari aplikasi secara permanen." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Label text="Ekspor menyimpan akun, profil penawaran, proyek, tugas, dan log aktivitasmu ke satu file JSON. Hapus akun menghilangkan semuanya dari aplikasi secara permanen." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                      <HBox spacing="10">
                         <children>
                            <Button fx:id="btnExport" text="Ekspor data" styleClass="btn-soft-sky" onAction="#handleExport" mnemonicParsing="false" minWidth="-Infinity"/>

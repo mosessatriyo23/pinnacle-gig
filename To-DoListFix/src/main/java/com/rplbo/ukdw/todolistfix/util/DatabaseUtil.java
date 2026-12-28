@@ -210,6 +210,22 @@ public class DatabaseUtil {
                             ")"
             );
 
+            // Identitas dan ketentuan baku di dokumen penawaran, diisi pengguna.
+            stmt.execute(
+                    "CREATE TABLE IF NOT EXISTS quotation_profile (" +
+                            "  user_id       INTEGER PRIMARY KEY, " +
+                            "  name          TEXT NOT NULL, " +
+                            "  contact       TEXT NOT NULL, " +
+                            "  bank_account  TEXT, " +
+                            "  payment_terms TEXT NOT NULL, " +
+                            "  valid_days    INTEGER NOT NULL, " +
+                            "  tax_name      TEXT, " +
+                            "  tax_percent   REAL, " +
+                            "  last_number   INTEGER NOT NULL DEFAULT 0, " + // nomor penawaran terakhir
+                            "  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
+                            ")"
+            );
+
             // Data lama yang dibuat saat foreign key belum aktif: tugas yang menunjuk proyek
             // yang sudah dihapus dijadikan "tanpa proyek". Aman dijalankan berulang kali.
             stmt.executeUpdate("UPDATE task SET kategori_id = NULL "

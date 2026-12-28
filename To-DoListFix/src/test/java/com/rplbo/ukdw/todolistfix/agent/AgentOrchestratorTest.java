@@ -42,6 +42,7 @@ class AgentOrchestratorTest {
         try (Connection c = conn(); Statement st = c.createStatement()) {
             DatabaseUtil.initializeDatabase(c);
             st.execute("INSERT INTO users (id, username, password) VALUES (1, 'rina', 'x')");
+            st.execute("INSERT INTO quotation_profile (user_id, name, contact, payment_terms, valid_days) VALUES (1, 'Rina', 'rina@example.com', 'Lunas', 14)");
             st.execute("INSERT INTO kategori (id, nama_kategori, user_id, client_name) VALUES (1, 'Batik Larasati', 1, 'Larasati')");
             st.execute("INSERT INTO task (id, judul, kategori_id, idUser, deadline, progress, estimasi_jam) "
                     + "VALUES (1, 'Katalog Batik', 1, 1, '2027-01-15T23:59', 'Belum Selesai', 30)");

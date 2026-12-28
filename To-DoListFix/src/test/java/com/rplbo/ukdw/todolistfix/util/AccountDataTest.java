@@ -51,6 +51,8 @@ class AccountDataTest {
                     + "', " + id + ", " + id * 10 + ", '2027-01-15T23:59', 4.5), (" + (id * 100 + 1) + ", 'Tanpa proyek " + name + "', " + id + ", NULL, NULL, NULL)");
             st.execute("INSERT INTO agent_log (user_id, run_id, tool_name, risk, input_json, summary, status, created_at) VALUES (" + id
                     + ", 'run-" + name + "', 'create_task', 'WRITE', '{}', 'Ringkasan " + name + "', 'EXECUTED', '2027-01-04T09:00')");
+            st.execute("INSERT INTO quotation_profile (user_id, name, contact, payment_terms, valid_days) VALUES (" + id + ", 'Studio " + name
+                    + "', '" + name + "@example.com', 'Lunas', 14)");
             st.execute("INSERT INTO user_pin (user_id, pin_hash) VALUES (" + id + ", 'hash-pin-" + name + "')");
             st.execute("INSERT INTO remember_token (token_hash, user_id, expires_at) VALUES ('hash-token-" + name + "', " + id + ", '2099-01-01T00:00')");
             st.execute("INSERT INTO auth_attempt (user_id, kind, failed) VALUES (" + id + ", 'PIN', 2)");
@@ -86,6 +88,7 @@ class AccountDataTest {
         assertFalse(text.contains("hash-"), "password, PIN, dan token tidak ikut");
         JsonNode json = new ObjectMapper().readTree(text);
         assertEquals("rina", json.at("/akun/username").asText());
+        assertEquals("Studio rina", json.at("/profil_penawaran/name").asText());
         assertEquals("Proyek rina", json.at("/proyek/0/nama_kategori").asText());
         assertEquals("Catatan \"rina\" é", json.at("/proyek/0/deskripsi").asText());
         assertEquals(1500000, json.at("/proyek/0/fee").asInt());

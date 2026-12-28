@@ -23,7 +23,7 @@ import java.util.Set;
 /** Form edit satu usulan agen. Dibuat dari skema input tool, jadi semua tool bisa diedit. */
 final class ActionForm extends VBox {
 
-    private static final Set<String> LONG_TEXT = Set.of("description", "body", "notes", "reason");
+    private static final Set<String> LONG_TEXT = Set.of("description", "body", "notes", "reason", "payment_terms");
     private static final int DATE_LENGTH = "YYYY-MM-DD".length();
     private static final Set<String> DATES = Set.of("deadline", "new_deadline", "valid_until");
     /** Nomor tugas di database tidak berarti bagi pengguna, jadi tidak ditampilkan dan tetap seperti aslinya. */
