@@ -2,6 +2,7 @@
 import { test, beforeEach } from "node:test";
 import * as nodeModule from "node:module";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import worker from "./worker.js";
 import { Limits, memoryStore } from "./limits.js";
 
@@ -50,6 +51,26 @@ test("permintaan aplikasi diteruskan dengan key asli, kode akses Bearer", async 
   assert.equal(upstreamCalls[0].headers.get("authorization"), null);
   assert.equal(upstreamCalls[0].headers.get("anthropic-beta"), "server-side-fallback-2026-07-01");
   assert.equal(res.headers.get("anthropic-organization-id"), null, "header akun tidak bocor");
+});
+
+// Dibuat dan dijaga tetap sama oleh AgentRequestTest di aplikasi: cache_control, system berupa daftar, dan tool strict.
+const agentRequest = () => JSON.parse(readFileSync(new URL("./agent-request.fixture.json", import.meta.url), "utf8"));
+
+test("permintaan agen yang sebenarnya diteruskan utuh, termasuk cache dan tool strict", async () => {
+  const body = agentRequest();
+  assert.deepEqual(body.cache_control, { type: "ephemeral" });
+  assert.deepEqual(body.system.at(-1).cache_control, { type: "ephemeral" });
+  assert.ok(body.tools.some((t) => t.strict === true && t.input_schema.additionalProperties === false));
+  const res = await call(body, { code: uniq(), beta: "server-side-fallback-2026-07-01" });
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.deepEqual(upstreamCalls[0].body, body);
+});
+
+test("ditolak 400: cache satu jam, karena lebih mahal", async () => {
+  const body = agentRequest();
+  body.cache_control.ttl = "1h";
+  assert.equal((await call(body, { code: uniq() })).status, 400);
+  assert.equal(upstreamCalls.length, 0);
 });
 
 test("kode akses lewat x-api-key juga diterima", async () => {

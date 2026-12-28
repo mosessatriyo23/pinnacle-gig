@@ -17,9 +17,13 @@ public final class ScriptedSender implements AgentOrchestrator.MessageSender {
     public ScriptedSender reply(String stopReason, String contentJson) { return reply(stopReason, contentJson, "null"); }
 
     public ScriptedSender reply(String stopReason, String contentJson, String stopDetailsJson) {
+        return reply(stopReason, contentJson, stopDetailsJson, "{\"input_tokens\":10,\"output_tokens\":10}");
+    }
+
+    ScriptedSender reply(String stopReason, String contentJson, String stopDetailsJson, String usageJson) {
         String json = "{\"id\":\"msg_" + replies.size() + "\",\"type\":\"message\",\"role\":\"assistant\","
                 + "\"model\":\"claude-opus-5-5\",\"content\":" + contentJson + ",\"stop_reason\":\"" + stopReason
-                + "\",\"stop_details\":" + stopDetailsJson + ",\"stop_sequence\":null,\"usage\":{\"input_tokens\":10,\"output_tokens\":10}}";
+                + "\",\"stop_details\":" + stopDetailsJson + ",\"stop_sequence\":null,\"usage\":" + usageJson + "}";
         try {
             replies.add(ObjectMappers.jsonMapper().readValue(json, BetaMessage.class));
         } catch (Exception e) {
