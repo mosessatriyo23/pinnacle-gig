@@ -16,6 +16,9 @@ updates:
         versions: [">=18"]
       - dependency-name: "org.openjfx:javafx-fxml"
         versions: [">=18"]
+      # Mulai 3.7.0 butuh Maven 3.9, sedangkan README menjanjikan Maven 3.8.
+      - dependency-name: "org.apache.maven.plugins:maven-surefire-plugin"
+        versions: [">=3.7.0"]
       # Versi minornya mengikuti anthropic-java.
       - dependency-name: "com.fasterxml.jackson.core:*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
