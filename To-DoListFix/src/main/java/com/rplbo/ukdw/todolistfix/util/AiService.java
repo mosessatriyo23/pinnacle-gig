@@ -82,15 +82,6 @@ public class AiService {
         return ask(prompt);
     }
 
-    public static String improveKategoriDescription(String namaKategori, String deskripsiSaatIni) {
-        String prompt = "Kamu adalah asisten produktivitas. " +
-                "Perbaiki atau lengkapi deskripsi proyek freelance berikut agar lebih informatif dan menarik. " +
-                "Berikan deskripsi yang lebih baik (1-2 kalimat). " +
-                "Jawab dalam Bahasa Indonesia, langsung ke deskripsinya saja." +
-                data("Nama proyek", namaKategori, "Deskripsi saat ini", deskripsiSaatIni);
-        return ask(prompt);
-    }
-
     public static String analyzePriorityTasks(String tasksSummary) {
         String prompt = "Kamu adalah asisten produktivitas cerdas. " +
                 "Analisis daftar tugas prioritas berikut dan berikan: " +

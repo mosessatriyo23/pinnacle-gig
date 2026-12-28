@@ -16,16 +16,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class UserTextTest {
 
     private static final Path JAVA = Path.of("src/main/java");
-    /** Layar lama yang tidak bisa dibuka dari mana pun (F-24). */
     private static final Path FXML = Path.of("src/main/resources/com/rplbo/ukdw/todolistfix");
-    private static final String DEAD_SCREEN = "EditKategoriController.java";
 
     private static List<String> matches(String regex) throws IOException {
         Pattern pattern = Pattern.compile(regex);
         List<String> found = new ArrayList<>();
         try (Stream<Path> files = Files.walk(JAVA)) {
             for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                if (file.endsWith(DEAD_SCREEN)) continue;
                 String source = Files.readString(file);
                 var m = pattern.matcher(source);
                 while (m.find()) found.add(file.getFileName() + ": " + m.group().strip());
@@ -58,7 +55,7 @@ class UserTextTest {
         Pattern english = Pattern.compile("(?:text|promptText|accessibleText)=\"[^\"]*\\b(?i:tasks?|tool|undo|run|approve|live|login|logout|user|guest|kategori)\\b[^\"]*\"");
         List<String> found = new ArrayList<>();
         try (Stream<Path> files = Files.walk(FXML)) {
-            for (Path file : files.filter(f -> f.toString().endsWith(".fxml") && !f.endsWith("editkategori.fxml")).toList()) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".fxml")).toList()) {
                 english.matcher(Files.readString(file)).results().forEach(m -> found.add(file.getFileName() + ": " + m.group()));
             }
         }

@@ -43,9 +43,8 @@ class AiServiceTest {
         AiService.suggestTask(attack, attack);
         AiService.suggestPriority(attack, attack, attack);
         AiService.suggestKategoriDescription(attack);
-        AiService.improveKategoriDescription(attack, attack);
         AiService.analyzePriorityTasks(attack);
-        assertEquals(5, prompts.size());
+        assertEquals(4, prompts.size());
         for (String prompt : prompts) {
             assertEquals(2, prompt.split("(?i)<\\s*/\\s*data_pengguna\\s*>", -1).length, "bungkusnya hanya ditutup sekali: " + prompt);
             String outside = prompt.substring(0, prompt.lastIndexOf("<data_pengguna>")) + prompt.substring(prompt.lastIndexOf("</data_pengguna>"));
