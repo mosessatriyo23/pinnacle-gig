@@ -14,8 +14,8 @@
     <junit.version>5.14.5</junit.version>
     <javafx.version>17.0.21</javafx.version>
     <!-- Sama dengan versi yang dibawa anthropic-java (mvn dependency:tree), supaya SDK tidak memakai Jackson lain. -->
-    <jackson.version>2.19.4</jackson.version>
-    <!-- SDK Claude 3.19.0 memakai opentelemetry-context dan okio tanpa mencantumkannya di module-info.
+    <jackson.version>2.18.13</jackson.version>
+    <!-- SDK Claude (diperiksa sampai 3.27.0) memakai opentelemetry-context dan okio tanpa mencantumkannya di module-info.
          Tanpa opsi ini setiap panggilan Claude gagal (IllegalAccessError) saat dijalankan sebagai modul.
          Paket jpackage memakai classpath, jadi tidak membutuhkannya. -->
     <argLine>--add-reads com.anthropic.core=ALL-UNNAMED --add-reads com.anthropic.client.okhttp=ALL-UNNAMED</argLine>
