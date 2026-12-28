@@ -282,6 +282,14 @@ class AgentOrchestratorTest {
     }
 
     @Test
+    void refusalShowsTheReasonFromClaude() throws Exception {
+        ScriptedSender sender = new ScriptedSender().reply("refusal", "[]",
+                "{\"type\":\"refusal\",\"category\":\"cyber\",\"explanation\":\"Alasan dari Claude\"}");
+        AgentRunResult result = orchestrator(sender).run("brief", 1, LocalDate.of(2027, 1, 4), null);
+        assertEquals("Alasan dari Claude", result.error());
+    }
+
+    @Test
     void loopStopsAtIterationLimit() throws Exception {
         ScriptedSender sender = new ScriptedSender();
         for (int i = 0; i < AgentOrchestrator.MAX_ITERATIONS; i++) {

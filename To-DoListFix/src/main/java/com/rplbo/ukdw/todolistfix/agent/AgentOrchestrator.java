@@ -9,6 +9,8 @@ import com.anthropic.models.beta.messages.BetaContentBlock;
 import com.anthropic.models.beta.messages.BetaContentBlockParam;
 import com.anthropic.models.beta.messages.BetaMessage;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
+import com.anthropic.models.beta.messages.BetaRefusalStopDetails;
+import com.anthropic.models.beta.messages.BetaStopDetails;
 import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.BetaToolResultBlockParam;
 import com.anthropic.models.beta.messages.BetaToolUseBlock;
@@ -169,7 +171,8 @@ public final class AgentOrchestrator {
 
                 Optional<BetaStopReason> stop = response.stopReason();
                 if (stop.isPresent() && stop.get().equals(BetaStopReason.REFUSAL)) {
-                    String why = response.stopDetails().flatMap(d -> d.explanation()).orElse("Permintaan ditolak.");
+                    String why = response.stopDetails().flatMap(BetaStopDetails::refusal)
+                            .flatMap(BetaRefusalStopDetails::explanation).orElse("Permintaan ditolak.");
                     out.onEvent(AgentEvent.of(AgentEvent.Type.ERROR, null, null, why));
                     return result(runId, AgentRunResult.Status.FAILED, finalText, List.of(), iteration, toolCalls, start, why);
                 }
