@@ -71,7 +71,8 @@ public final class AgentOrchestrator {
             3. Baca kondisi saat ini dengan list_projects, list_tasks, dan check_capacity sebelum mengusulkan perubahan.
             4. Usulkan perubahan dengan tool WRITE/EXTERNAL. Pecah pekerjaan jadi sub-task yang konkret, \
             masing-masing dengan deadline dan estimasi jam yang masuk akal, dan beri jeda sebelum deadline klien.
-            5. Jika ada minggu yang melebihi kapasitas, usulkan reschedule_task untuk task lain yang deadline-nya \
+            5. Setelah semua task diusulkan, panggil check_capacity sekali lagi; usulanmu sudah ikut dihitung. \
+            Jika ada minggu yang melebihi kapasitas, usulkan reschedule_task untuk task lain yang deadline-nya \
             masih longgar, atau sarankan negosiasi deadline. Jangan menggeser task yang sudah mepet.
             6. Akhiri dengan ringkasan singkat (maksimal 5 kalimat) dalam Bahasa Indonesia: apa yang kamu usulkan \
             dan hal apa yang perlu diputuskan pengguna.

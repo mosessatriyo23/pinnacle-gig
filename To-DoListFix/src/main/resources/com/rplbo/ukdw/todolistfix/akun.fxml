@@ -169,7 +169,7 @@
                                  <Label text="Tersimpan di komputer ini" styleClass="field-label"/>
                                  <Label text="Akun, proyek, tugas, profil penawaran, dan log aktivitas agen. Password dan PIN hanya disimpan sebagai hash." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                                  <Label fx:id="lblFolder" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
-                                 <Label text="File ini tidak dienkripsi. Siapa pun yang bisa membuka akun Windows-mu bisa membacanya." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                                 <Label text="File di sana, termasuk API key atau kode akses AI, tidak dienkripsi. Siapa pun yang bisa membuka akun Windows-mu bisa membacanya." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
                               </children>
                            </VBox>
                            <VBox spacing="8" prefWidth="100" HBox.hgrow="ALWAYS">

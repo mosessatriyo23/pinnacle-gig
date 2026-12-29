@@ -13,20 +13,31 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 
 /**
- * Dialog "Pengaturan AI": alamat proxy, kode akses, dan tes koneksi. Kode akses hanya ditulis ke file
- * pengaturan; jangan pernah memasukkannya ke pesan atau log.
+ * Dialog "Pengaturan AI": terhubung lewat proxy atau dengan API key sendiri, dan tes koneksi. Kode akses dan
+ * API key hanya ditulis ke file pengaturan; jangan pernah memasukkannya ke pesan atau log.
  */
 public class AiSettingsController {
 
+    /** Yang boleh ada di header HTTP, tanpa spasi. */
+    private static final String PRINTABLE = "[!-~]*";
+
     @FXML private Label lblSource;
+    @FXML private ToggleButton btnProxy;
+    @FXML private ToggleButton btnApiKey;
+    @FXML private VBox proxyFields;
+    @FXML private VBox apiKeyFields;
     @FXML private TextField txtBaseUrl;
     @FXML private PasswordField txtAccessCode;
+    @FXML private PasswordField txtApiKey;
     @FXML private Button btnTest;
     @FXML private Button btnSave;
     @FXML private Label lblStatus;
@@ -50,16 +61,37 @@ public class AiSettingsController {
     public void initialize() {
         txtBaseUrl.setText(nullToEmpty(ClaudeClientFactory.baseUrl()));
         txtAccessCode.setText(nullToEmpty(ClaudeClientFactory.accessCode()));
+        txtApiKey.setText(nullToEmpty(ClaudeClientFactory.apiKey()));
+        boolean keyInUse = !ClaudeClientFactory.usesProxy()
+                && (ClaudeClientFactory.keySetByEnvironment() || ClaudeClientFactory.apiKey() != null);
+        ToggleGroup mode = new ToggleGroup();
+        mode.getToggles().addAll(btnProxy, btnApiKey);
+        mode.selectedToggleProperty().addListener((o, was, now) -> {
+            if (now == null) mode.selectToggle(was); // selalu ada satu cara yang terpilih
+            else showMode();
+        });
+        mode.selectToggle(keyInUse ? btnApiKey : btnProxy);
         if (ClaudeClientFactory.proxySetByEnvironment()) {
             // Environment variable selalu menang, jadi menyimpan di sini tidak akan berpengaruh.
             showSource("Pengaturan ini berasal dari environment variable PINNACLE_…, jadi tidak bisa diubah di sini.");
             txtBaseUrl.setDisable(true);
             txtAccessCode.setDisable(true);
+            btnApiKey.setDisable(true);
             btnSave.setDisable(true);
-        } else if (txtBaseUrl.getText().isEmpty() && ClaudeClientFactory.isActive()) {
-            showSource("AI sudah aktif memakai API key dari environment variable. Isi kolom di bawah hanya bila ingin memakai proxy.");
+        } else if (keyInUse && ClaudeClientFactory.keySetByEnvironment()) {
+            showSource("AI sudah aktif memakai API key dari environment variable. Pilih \"Kode akses proxy\" hanya bila ingin memakai proxy.");
         }
         if (!txtBaseUrl.getText().isEmpty() && !ClaudeClientFactory.isActive()) showStatus(ClaudeClientFactory.problem(), false);
+    }
+
+    private void showMode() {
+        boolean key = btnApiKey.isSelected();
+        proxyFields.setVisible(!key);
+        apiKeyFields.setVisible(key);
+        lblStatus.setText("");
+        // API key dari environment variable selalu menang, jadi menyimpan yang lain tidak akan berpengaruh.
+        txtApiKey.setDisable(ClaudeClientFactory.keySetByEnvironment());
+        btnSave.setDisable(key && ClaudeClientFactory.keySetByEnvironment());
     }
 
     private void showSource(String text) {
@@ -70,16 +102,17 @@ public class AiSettingsController {
 
     @FXML
     private void handleTest() {
-        Proxy proxy = read();
-        if (proxy == null) return;
-        if (proxy.baseUrl == null) {
-            fail("Isi alamat proxy dan kode akses dulu.", txtBaseUrl);
+        boolean environmentKey = btnApiKey.isSelected() && ClaudeClientFactory.keySetByEnvironment();
+        Connection typed = environmentKey ? new Connection(null, null) : read();
+        if (typed == null) return;
+        if (typed.secret == null && !environmentKey) {
+            askToFillIn();
             return;
         }
         Task<Void> test = new Task<>() {
             @Override
             protected Void call() {
-                AiService.testConnection(proxy.baseUrl, proxy.accessCode);
+                AiService.testConnection(typed.baseUrl, typed.secret);
                 return null;
             }
         };
@@ -105,10 +138,16 @@ public class AiSettingsController {
 
     @FXML
     private void handleSave() {
-        Proxy proxy = read();
-        if (proxy == null) return;
+        Connection typed = read();
+        if (typed == null) return;
+        boolean key = btnApiKey.isSelected();
+        if (typed.secret == null && (key ? ClaudeClientFactory.usesProxy() : ClaudeClientFactory.apiKey() != null)) {
+            askToFillIn(); // kolom kosong hanya menghapus cara yang sedang dipakai, bukan yang di pilihan lain
+            return;
+        }
         try {
-            ClaudeClientFactory.saveProxy(proxy.baseUrl, proxy.accessCode);
+            if (key) ClaudeClientFactory.saveApiKey(typed.secret);
+            else ClaudeClientFactory.saveProxy(typed.baseUrl, typed.secret);
         } catch (Exception e) {
             AppLog.error("Gagal menyimpan pengaturan AI", e);
             showStatus("Pengaturan belum tersimpan. Pastikan file ini bisa ditulis: " + ClaudeClientFactory.configFile(), false);
@@ -128,12 +167,26 @@ public class AiSettingsController {
         btnSave.getScene().getWindow().hide();
     }
 
-    private record Proxy(String baseUrl, String accessCode) {}
+    /**
+     * @param baseUrl alamat proxy, atau null untuk API key
+     * @param secret  kode akses proxy atau API key
+     */
+    private record Connection(String baseUrl, String secret) {}
 
-    /** Isian yang sudah diperiksa, dengan nilai null bila keduanya dikosongkan; null bila ada yang salah. */
-    private Proxy read() {
+    private void askToFillIn() {
+        if (btnApiKey.isSelected()) fail("Isi API key dulu.", txtApiKey);
+        else fail("Isi alamat proxy dan kode akses dulu.", txtBaseUrl);
+    }
+
+    /** Isian yang sudah diperiksa, dengan nilai null bila semua kolomnya dikosongkan; null bila ada yang salah. */
+    private Connection read() {
+        if (btnApiKey.isSelected()) {
+            String key = txtApiKey.getText().trim();
+            if (!key.matches(PRINTABLE)) return fail("API key hanya boleh berisi huruf, angka, dan tanda baca, tanpa spasi.", txtApiKey);
+            return new Connection(null, key.isEmpty() ? null : key);
+        }
         String code = txtAccessCode.getText().trim();
-        if (txtBaseUrl.getText().isBlank() && code.isEmpty()) return new Proxy(null, null);
+        if (txtBaseUrl.getText().isBlank() && code.isEmpty()) return new Connection(null, null);
         if (txtBaseUrl.getText().isBlank()) return fail("Isi juga alamat proxy.", txtBaseUrl);
         String baseUrl;
         try {
@@ -142,11 +195,11 @@ public class AiSettingsController {
             return fail(e.getMessage(), txtBaseUrl);
         }
         if (code.isEmpty()) return fail("Isi juga kode aksesnya.", txtAccessCode);
-        if (!code.matches("[!-~]+")) return fail("Kode akses hanya boleh berisi huruf, angka, dan tanda baca, tanpa spasi.", txtAccessCode);
-        return new Proxy(baseUrl, code);
+        if (!code.matches(PRINTABLE)) return fail("Kode akses hanya boleh berisi huruf, angka, dan tanda baca, tanpa spasi.", txtAccessCode);
+        return new Connection(baseUrl, code);
     }
 
-    private Proxy fail(String message, TextField field) {
+    private Connection fail(String message, TextField field) {
         showStatus(message, false);
         field.requestFocus();
         return null;

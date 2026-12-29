@@ -149,7 +149,7 @@
                         <Region HBox.hgrow="ALWAYS"/>
                      </children>
                   </HBox>
-                  <TextArea fx:id="txtBrief" accessibleText="Brief klien" wrapText="true" VBox.vgrow="ALWAYS" promptText="Contoh: Mau bikin logo + 5 desain feed IG, budget 2 juta, butuh sebelum 20 Jan, revisi 2x…"/>
+                  <TextArea fx:id="txtBrief" accessibleText="Brief klien" wrapText="true" VBox.vgrow="ALWAYS" promptText="Contoh: Mau bikin logo + 5 desain feed IG, budget 2 juta, butuh tiga minggu lagi, revisi 2x…"/>
                   <Button fx:id="btnExample" text="Pakai contoh brief" styleClass="btn-ghost, btn-sm" onAction="#handleExample" mnemonicParsing="false"/>
                   <VBox styleClass="hitl-box">
                      <children>

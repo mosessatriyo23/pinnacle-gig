@@ -110,18 +110,20 @@ public class AiService {
     }
 
     /**
-     * Mengirim satu pesan sangat pendek lewat jalur yang sama dengan permintaan lain, jadi alamat, kode akses,
-     * model, dan kuota ikut terperiksa. Memakai sedikit kuota.
+     * Mengirim satu pesan sangat pendek lewat jalur yang sama dengan permintaan lain, jadi alamat, kode akses
+     * atau API key, model, dan kuota ikut terperiksa. Memakai sedikit kuota.
      *
+     * @param baseUrl alamat proxy, atau null untuk langsung ke Anthropic
+     * @param secret  kode akses proxy atau API key; null memakai API key dari environment
      * @throws AiException dengan pesan untuk pengguna bila gagal.
      */
-    public static void testConnection(String baseUrl, String accessCode) {
-        AnthropicClient test = ClaudeClientFactory.createForTest(baseUrl, accessCode);
+    public static void testConnection(String baseUrl, String secret) {
+        AnthropicClient test = ClaudeClientFactory.createForTest(baseUrl, secret);
         try {
             test.beta().messages().create(params("Balas: ok", TEST_MAX_TOKENS)).id();
         } catch (Exception e) {
             AppLog.error("Tes koneksi AI gagal", new AiException(null, e));
-            throw AiException.from(e);
+            throw AiException.from(e, baseUrl != null);
         } finally {
             test.close();
         }

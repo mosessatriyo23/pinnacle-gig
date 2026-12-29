@@ -29,6 +29,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
@@ -38,9 +39,9 @@ import java.util.function.BooleanSupplier;
 /** Layar Agent Workspace: tempel brief klien, jalankan agen, lihat jejaknya secara live. */
 public class AgentController {
 
-    static final String EXAMPLE_BRIEF = """
+    private static final String EXAMPLE_BRIEF = """
             [WA] Mbak Rina (Kopi Senja): Halo kak! Mau bikin logo baru + 5 desain feed IG buat launching Kopi Senja ya.
-            [WA] Mbak Rina (Kopi Senja): Budget kami 2 juta, butuh sebelum tanggal 20 Januari karena mau grand opening.
+            [WA] Mbak Rina (Kopi Senja): Budget kami 2 juta, butuh sebelum tanggal %s karena mau grand opening.
             [WA] Mbak Rina (Kopi Senja): Revisi 2x cukup kan kak? Nanti tolong kirim penawarannya juga ya, makasih!""";
 
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
@@ -110,7 +111,7 @@ public class AgentController {
         String problem = AgentSession.aiProblem();
         aiActive = problem == null;
         lblAiNotice.setText(ClaudeClientFactory.NOT_SET.equals(problem)
-                ? "AI belum aktif. Hubungkan dengan alamat proxy dan kode akses supaya agen bisa bekerja." : problem);
+                ? "AI belum aktif. Hubungkan dengan kode akses proxy atau API key Anthropic supaya agen bisa bekerja." : problem);
         aiNotice.setVisible(!aiActive);
         aiNotice.setManaged(!aiActive);
         refreshButtons();
@@ -126,8 +127,13 @@ public class AgentController {
 
     @FXML
     private void handleExample() {
-        txtBrief.setText(EXAMPLE_BRIEF);
+        txtBrief.setText(exampleBrief(LocalDate.now()));
         txtBrief.requestFocus();
+    }
+
+    /** Deadline klien selalu tiga minggu lagi, supaya contohnya tidak pernah basi. */
+    static String exampleBrief(LocalDate today) {
+        return EXAMPLE_BRIEF.formatted(DateText.dayAndMonth(today.plusWeeks(3)));
     }
 
     @FXML

@@ -21,6 +21,7 @@ public final class DateText {
     public static final Locale LOCALE = new Locale("id", "ID");
     private static final DateTimeFormatter DAY_MONTH = DateTimeFormatter.ofPattern("d MMM", LOCALE);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", LOCALE);
+    private static final DateTimeFormatter CHAT = DateTimeFormatter.ofPattern("d MMMM", LOCALE);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", LOCALE);
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", LOCALE);
     private static final DateTimeFormatter FULL = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", LOCALE);
@@ -37,6 +38,9 @@ public final class DateText {
 
     /** "3 Jan 2027". */
     public static String date(LocalDate date) { return DATE.format(date); }
+
+    /** "3 Januari", seperti ditulis di chat. */
+    public static String dayAndMonth(LocalDate date) { return CHAT.format(date); }
 
     /** "Senin, 4 Jan 2027". */
     public static String fullDate(LocalDate date) { return FULL.format(date); }

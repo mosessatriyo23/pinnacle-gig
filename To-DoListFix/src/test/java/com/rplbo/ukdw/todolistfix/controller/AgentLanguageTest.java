@@ -53,6 +53,13 @@ class AgentLanguageTest {
         AgentSession.configure(null, this::executor);
     }
 
+    /** N-28: deadline di contoh brief selalu di masa depan. */
+    @Test
+    void theExampleBriefNeverGoesStale() {
+        assertTrue(AgentController.exampleBrief(LocalDate.of(2026, 12, 29)).contains("sebelum tanggal 19 Januari karena"));
+        assertTrue(AgentController.exampleBrief(LocalDate.of(2027, 7, 20)).contains("sebelum tanggal 10 Agustus karena"));
+    }
+
     @AfterEach
     void tearDown() {
         Locale.setDefault(original);
