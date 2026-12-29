@@ -1,6 +1,8 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.ClickableHBox;
+import com.rplbo.ukdw.todolistfix.ClickableVBox;
 import com.rplbo.ukdw.todolistfix.ShellChrome;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
@@ -22,6 +24,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -247,7 +250,7 @@ public class ToDoListController implements Initializable {
         int column = firstDayColumn;
         int row = 1;
         for (int day = 1; day <= daysInMonth; day++) {
-            VBox dayCell = new VBox();
+            VBox dayCell = new ClickableVBox();
             dayCell.setPrefSize(40, 40);
             dayCell.setAlignment(Pos.CENTER);
             dayCell.setPadding(new Insets(2));
@@ -297,6 +300,8 @@ public class ToDoListController implements Initializable {
             } else {
                 // Tanggal kosong tidak ikut urutan Tab, supaya tidak perlu melewati 30 sel.
                 dayCell.addEventHandler(MouseEvent.MOUSE_CLICKED, e -> pilih.run());
+                dayCell.setAccessibleRole(AccessibleRole.BUTTON);
+                dayCell.setAccessibleText(DateText.date(currentDateOfCell) + ", tidak ada tugas");
             }
             calenderGrid.add(dayCell, column, row);
             column++;
@@ -309,7 +314,8 @@ public class ToDoListController implements Initializable {
   
     /** @param nomor 0 untuk baris tanpa nomor dan bintang, misalnya di kartu Prioritas yang semuanya prioritas. */
     private HBox buatBarisTugas(Task tugas, int nomor) {
-        HBox hboxBaris = new HBox(8);
+        HBox hboxBaris = new ClickableHBox();
+        hboxBaris.setSpacing(8);
         hboxBaris.setAlignment(Pos.CENTER_LEFT);
         hboxBaris.getStyleClass().add("list-row");
         if (tugas.isPrioritas()) hboxBaris.getStyleClass().add("priority");
@@ -387,7 +393,8 @@ public class ToDoListController implements Initializable {
     }
 
     private HBox buatBarisKategori(Kategori kategori, int nomor) {
-        HBox hboxBaris = new HBox(10);
+        HBox hboxBaris = new ClickableHBox();
+        hboxBaris.setSpacing(10);
         hboxBaris.setAlignment(Pos.CENTER_LEFT);
         hboxBaris.getStyleClass().add("list-row");
         Region dot = new Region();
