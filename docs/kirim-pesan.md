@@ -12,7 +12,7 @@ Agen hanya menulis pesannya. Kamu yang memeriksa, mengedit, dan menentukan kapan
 | Yang diisi | Yang terjadi setelah PIN |
 |---|---|
 | Email penerima, dan Gmail sudah terhubung | Email langsung terkirim dari akun Gmail-mu. Salinannya disimpan di folder `output`. |
-| Email penerima kosong | Pesan disimpan sebagai draf di folder `output`. |
+| Email penerima kosong | Email **belum terkirim**. Pesannya disimpan sebagai draf di folder `output`, dan kartunya bertanda **DRAF**. |
 | Tombol **Buka di WhatsApp** | WhatsApp terbuka dengan pesan yang sudah terisi. Kamu sendiri yang menekan kirim. |
 
 - Email yang sudah terkirim tidak bisa ditarik, juga tidak lewat **Batalkan**.

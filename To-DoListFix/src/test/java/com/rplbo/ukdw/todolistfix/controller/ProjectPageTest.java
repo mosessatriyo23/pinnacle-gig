@@ -386,7 +386,7 @@ class ProjectPageTest {
 
         submitLater(message);
         enterPin("Draf email ke Kopi Senja");
-        waitFor("tersimpan", () -> find("Tulis pesan") == null && "Draf email disimpan.".equals(((Label) node("lblNotice")).getText()));
+        waitFor("tersimpan", () -> find("Tulis pesan") == null && "Email belum terkirim, baru disimpan sebagai draf.".equals(((Label) node("lblNotice")).getText()));
         assertEquals("Buka file", text("btnNotice"));
     }
 

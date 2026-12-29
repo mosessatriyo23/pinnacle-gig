@@ -20,6 +20,7 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
@@ -187,6 +188,8 @@ class EmailScreensTest {
         waitFor("terkirim", () -> email.status() == PendingAction.Status.EXECUTED && find("Coba kirim lagi") == null);
         assertEquals(1, google.emails().size());
         assertEquals("Rencana berhasil dijalankan", fx(() -> page.<Label>node("lblResultTitle").getText()));
+        assertTrue(fx(() -> page.<Region>node("resultBox").getStyleClass().contains("result-ok")));
+        assertTrue(List.of(texts().split("\n")).contains("DIJALANKAN"), texts());
 
         // Gmail diputus di antara dua percobaan: tetap gagal dengan jelas, dan masih bisa dicoba lagi.
         PendingAction second = review("Halo lagi");
@@ -210,7 +213,13 @@ class EmailScreensTest {
         Platform.runLater(() -> page.<Button>node("btnExecute").fire());
         enterPin(null);
         waitFor("tersimpan", () -> email.status() == PendingAction.Status.EXECUTED);
-        assertTrue(email.result().startsWith("Draf email disimpan: "), email.result());
+        assertTrue(email.result().startsWith("Email belum terkirim, baru disimpan sebagai draf: "), email.result());
+        waitFor("hasil tampil", () -> find("Buka di WhatsApp") != null);
+        assertEquals("Rencana dijalankan, tapi email belum terkirim", fx(() -> page.<Label>node("lblResultTitle").getText()));
+        assertTrue(fx(() -> page.<Label>node("lblResultText").getText()).contains("Email ke Mbak Rina baru disimpan sebagai draf"), texts());
+        assertFalse(fx(() -> page.<Region>node("resultBox").getStyleClass().contains("result-ok")), "hijau berarti semuanya beres");
+        List<String> badges = List.of(texts().split("\n"));
+        assertTrue(badges.contains("DRAF") && !badges.contains("DIJALANKAN"), badges.toString());
         press("Buka di WhatsApp");
         waitFor("tautan", () -> !opened.isEmpty());
         assertEquals(List.of("https://wa.me/?text=Halo"), opened);
