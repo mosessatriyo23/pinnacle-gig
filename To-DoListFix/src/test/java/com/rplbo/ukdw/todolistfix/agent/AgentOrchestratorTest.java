@@ -114,6 +114,41 @@ class AgentOrchestratorTest {
         assertEquals(9, sender.requests.get(4).messages().size());
     }
 
+    /** N-27: tugas baru dan jadwal yang digeser di rencana yang sama ikut dihitung, padahal belum tersimpan. */
+    @Test
+    void capacityIncludesThePlanItself() throws Exception {
+        sql("INSERT INTO task (id, judul, idUser, deadline, progress) VALUES (3, 'Tanpa deadline', 1, NULL, 'Belum Selesai')");
+        sql("INSERT INTO task (id, judul, idUser, deadline, progress) VALUES (4, 'Deadline kosong', 1, '', 'Belum Selesai')");
+        String check = "{\"start_date\":\"2027-01-11\",\"end_date\":\"2027-01-27\"}";
+        String task = "{\"title\":\"%s\",\"deadline\":\"%s\",\"estimated_hours\":%s}";
+        ScriptedSender sender = new ScriptedSender()
+                .reply("tool_use", "[" + toolUse("t1", "check_capacity", check) + "]")
+                .reply("tool_use", "[" + toolUse("t2", "create_task", task.formatted("Katalog", "2027-01-26", 30)) + ","
+                        + toolUse("t3", "create_task", task.formatted("Foto", "2027-01-31T09:00", 30.5)) + ","
+                        + toolUse("t4", "create_task", task.formatted("Nanti", "2027-02-01", 8)) + ","
+                        + toolUse("t5", "reschedule_task", "{\"task_id\":2,\"new_deadline\":\"2027-01-20\",\"reason\":\"penuh\"}") + "]")
+                .reply("tool_use", "[" + toolUse("t6", "check_capacity", check) + "]")
+                .reply("end_turn", "[{\"type\":\"text\",\"text\":\"Selesai.\"}]");
+        List<AgentEvent> events = new ArrayList<>();
+        orchestrator(sender).run("brief", 1, LocalDate.of(2027, 1, 4), events::add);
+
+        List<AgentEvent> checks = events.stream().filter(e -> "check_capacity".equals(e.toolName())).toList();
+        assertEquals(List.of("42.0 true 2", "0.0 false 0", "0.0 false 0"), weeks(checks.get(0)));
+        assertEquals(List.of("30.0 false 1", "12.0 false 1", "60.5 true 2"), weeks(checks.get(1)));
+        assertTrue(checks.get(1).message().contains("(60,5 dari 40 jam)"), checks.get(1).message());
+        assertEquals(4, count("SELECT COUNT(*) FROM task"), "tidak ada yang tersimpan");
+    }
+
+    /** Jam, kelebihan beban, dan jumlah tugas setiap minggu. */
+    private static List<String> weeks(AgentEvent check) throws Exception {
+        List<String> weeks = new ArrayList<>();
+        String json = check.detail().substring(check.detail().indexOf("Jawaban aplikasi: ") + "Jawaban aplikasi: ".length());
+        for (JsonNode w : ObjectMappers.jsonMapper().readTree(json)) {
+            weeks.add(w.get("hours").asText() + " " + w.get("overload").asText() + " " + w.get("tasks").asText());
+        }
+        return weeks;
+    }
+
     /** Pengguna membaca "22 Jan 2027", tetapi hasil tool untuk Claude tetap YYYY-MM-DD. */
     @Test
     void claudeStillReceivesIsoDates() throws Exception {

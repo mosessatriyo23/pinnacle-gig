@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -183,7 +184,8 @@ public final class PinnacleTools {
     static SimpleTool checkCapacity() {
         return SimpleTool.read("check_capacity",
                         "Hitung beban jam per minggu (Senin-Minggu) dari task yang belum selesai, dikelompokkan menurut "
-                                + "minggu deadline-nya. Minggu di atas batas ditandai overload.")
+                                + "minggu deadline-nya. Usulan create_task dan reschedule_task di rencana ini sudah ikut "
+                                + "dihitung. Minggu di atas batas ditandai overload.")
                 .prop("start_date", "string", "Awal rentang, YYYY-MM-DD.", true)
                 .prop("end_date", "string", "Akhir rentang, YYYY-MM-DD (maksimal 12 minggu).", true)
                 .prop("weekly_limit_hours", "number", "Batas jam kerja per minggu. Default 40.", false)
@@ -197,20 +199,25 @@ public final class PinnacleTools {
                     TreeMap<LocalDate, double[]> weeks = new TreeMap<>(); // [jam, jumlah task, task tanpa estimasi]
                     for (LocalDate w = startWeek; !w.isAfter(end); w = w.plusWeeks(1)) weeks.put(w, new double[3]);
 
-                    String sql = "SELECT t.deadline, t.estimasi_jam FROM task t WHERE t.idUser = ? AND " + NOT_DONE
-                            + " AND t.deadline >= ? AND t.deadline <= ?";
+                    Map<Integer, LocalDate> moved = new HashMap<>();
+                    for (PendingAction p : ctx.planned()) {
+                        if (p.status() == PendingAction.Status.REJECTED) continue;
+                        if (p.tool().name().equals("reschedule_task")) {
+                            moved.put(integer(p.input(), "task_id"), deadline(p.input(), "new_deadline").toLocalDate());
+                        } else if (p.tool().name().equals("create_task")) {
+                            addLoad(weeks, deadline(p.input(), "deadline").toLocalDate(), num(p.input(), "estimated_hours"));
+                        }
+                    }
+                    String sql = "SELECT t.id, t.deadline, t.estimasi_jam FROM task t WHERE t.idUser = ? AND " + NOT_DONE;
                     try (PreparedStatement ps = ctx.connection().prepareStatement(sql)) {
                         ps.setInt(1, ctx.userId());
-                        ps.setString(2, startWeek.toString());
-                        ps.setString(3, end + "T23:59:59");
                         try (ResultSet rs = ps.executeQuery()) {
                             while (rs.next()) {
-                                LocalDate d = LocalDate.parse(rs.getString("deadline").substring(0, 10));
-                                double[] w = weeks.get(d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)));
-                                if (w == null) continue;
+                                LocalDate d = moved.get(rs.getInt("id"));
+                                String saved = rs.getString("deadline");
+                                if (d == null && saved != null && !saved.isBlank()) d = storedDeadline(saved).toLocalDate();
                                 double h = rs.getDouble("estimasi_jam");
-                                if (rs.wasNull()) w[2]++; else w[0] += h;
-                                w[1]++;
+                                if (d != null) addLoad(weeks, d, rs.wasNull() ? null : h);
                             }
                         }
                     }
@@ -472,6 +479,14 @@ public final class PinnacleTools {
             }
         }
         return false;
+    }
+
+    /** Menambah satu tugas ke minggu deadline-nya; di luar rentang diabaikan. {@code hours} null berarti tanpa estimasi. */
+    private static void addLoad(Map<LocalDate, double[]> weeks, LocalDate deadline, Double hours) {
+        double[] week = weeks.get(deadline.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)));
+        if (week == null) return;
+        if (hours == null) week[2]++; else week[0] += hours;
+        week[1]++;
     }
 
     /** Data lama bisa berupa tanggal saja, atau memakai spasi di antara tanggal dan jam. */
