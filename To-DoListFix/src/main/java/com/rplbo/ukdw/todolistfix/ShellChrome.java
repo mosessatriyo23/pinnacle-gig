@@ -3,7 +3,10 @@ package com.rplbo.ukdw.todolistfix;
 import com.rplbo.ukdw.todolistfix.controller.SettingsController;
 import com.rplbo.ukdw.todolistfix.controller.UserCard;
 import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
+import javafx.event.ActionEvent;
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -20,7 +23,9 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.SVGPath;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 /**
  * Perlengkapan bersama untuk setiap layar, dipasang saat root layar diganti:
@@ -29,6 +34,7 @@ import javafx.stage.Stage;
  *       dengan Tab dan dijalankan dengan Enter/Spasi, lengkap dengan nama untuk pembaca layar.
  *       Elemennya harus {@link ClickableHBox}, {@link ClickableStackPane}, atau {@link ClickableVBox},
  *       supaya pembaca layar juga bisa menjalankannya;</li>
+ *   <li>aksi yang dijalankan pembaca layar tidak menahan pembaca layarnya saat membuka dialog;</li>
  *   <li>kartu pengguna di sidebar terisi dan membuka profilnya, dan menu "Pengaturan" ada di setiap halaman;</li>
  *   <li>fokus awal ada di menu halaman yang terbuka, bukan di menu pertama;</li>
  *   <li>tombol minimize di topbar layar aplikasi (jendelanya tanpa bingkai Windows).</li>
@@ -91,16 +97,49 @@ public final class ShellChrome {
     }
 
     /**
-     * Perintah "Invoke" dari pembaca layar. Kliknya dijalankan setelah perintah ini selesai: bila aksinya membuka dialog
-     * modal, menunggu di sini membuat pembaca layar ikut berhenti sampai dialognya ditutup.
+     * JavaFX menjalankan aksi tombol di dalam perintah "Invoke" dari pembaca layar. Bila aksinya membuka dialog, perintah
+     * itu baru selesai setelah dialognya ditutup, dan selama itu pembaca layar tidak bisa membaca apa pun. Hampir semua
+     * tombol bisa berujung ke dialog (minimal dialog kesalahan), jadi penundaannya dipasang di setiap jendela.
      */
-    static void invoke(Node node) {
-        Platform.runLater(() -> click(node));
+    static void deferScreenReaderActions() {
+        Window.getWindows().addListener((ListChangeListener<Window>) change -> {
+            while (change.next()) change.getAddedSubList().forEach(w -> w.addEventFilter(ActionEvent.ACTION, DEFER));
+        });
     }
 
-    /** Seperti tombol biasa, elemen yang dinonaktifkan tidak bereaksi. */
+    /** Satu objek untuk semua jendela, karena JavaFX tidak memasang filter yang sama dua kali. */
+    private static final EventHandler<ActionEvent> DEFER = e -> {
+        if (e instanceof DeferredAction || !(e.getTarget() instanceof Node node) || !fromScreenReader()) return;
+        e.consume();
+        afterCommand(node, () -> Event.fireEvent(node, new DeferredAction()));
+    };
+
+    /** Aksi yang sudah ditunda, supaya tidak ditunda lagi. */
+    private static final class DeferredAction extends ActionEvent {}
+
+    /** JavaFX tidak memberi tahu asal sebuah aksi, jadi dilihat dari pemanggilnya. */
+    private static boolean fromScreenReader() {
+        return StackWalker.getInstance().walk(calls -> calls.anyMatch(c -> c.getMethodName().equals("executeAccessibleAction")));
+    }
+
+    /** Perintah "Invoke" untuk {@link ClickableHBox} dan sejenisnya. */
+    static void invoke(Node node) {
+        afterCommand(node, () -> click(node));
+    }
+
+    /** Seperti mouse, tidak berlaku untuk elemen yang sudah hilang, dinonaktifkan, atau tertutup dialog modal. */
+    private static void afterCommand(Node node, Runnable action) {
+        Platform.runLater(() -> {
+            if (node.getScene() != null && !node.isDisabled() && !behindDialog(node.getScene().getWindow())) action.run();
+        });
+    }
+
+    private static boolean behindDialog(Window window) {
+        return window != null && Window.getWindows().stream().anyMatch(w ->
+                w instanceof Stage dialog && dialog.getOwner() == window && dialog.getModality() != Modality.NONE);
+    }
+
     private static void click(Node node) {
-        if (node.isDisabled()) return;
         Event.fireEvent(node, new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, null));
     }

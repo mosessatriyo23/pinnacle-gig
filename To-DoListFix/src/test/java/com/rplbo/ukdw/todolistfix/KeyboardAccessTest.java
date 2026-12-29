@@ -2,6 +2,8 @@ package com.rplbo.ukdw.todolistfix;
 
 import com.rplbo.ukdw.todolistfix.controller.ProjectController;
 import com.rplbo.ukdw.todolistfix.FxTestSupport.Screen;
+import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
@@ -23,6 +25,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -30,6 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -137,6 +141,71 @@ class KeyboardAccessTest {
         } finally {
             fx(() -> { FxTestSupport.useMainWindow(null); return null; });
         }
+    }
+
+    /** Selama perintah "Invoke" belum selesai, pembaca layar tidak bisa membaca apa pun, termasuk dialog yang baru dibuka. */
+    @Test
+    void screenReaderInvokeDoesNotWaitForTheDialog() throws Exception {
+        ShellChrome.deferScreenReaderActions();
+        Stage window = fx(() -> show(FxTestSupport.load("kategori")));
+        AtomicInteger finished = new AtomicInteger();
+        try {
+            for (int i = 0; i < 2; i++) { // perintah kedua tiba saat dialognya sudah terbuka
+                Platform.runLater(() -> {
+                    window.getScene().lookup(".btn-success").executeAccessibleAction(AccessibleAction.FIRE);
+                    finished.incrementAndGet();
+                });
+            }
+            FxTestSupport.waitFor("dialog tambah proyek", () -> dialogs(window).size() > 0);
+            assertEquals(2, fx(finished::get), "Invoke tertahan sampai dialognya ditutup");
+            assertEquals(1, fx(() -> dialogs(window).size()), "jendela di belakang dialog modal ikut bereaksi");
+        } finally {
+            fx(() -> { dialogs(window).forEach(Window::hide); window.hide(); return null; });
+        }
+    }
+
+    /** Aksi tombol dihentikan sebelum jalan; yang diperiksa hanya kapan dan berapa kali ia dipanggil. */
+    @Test
+    void screenReaderRunsEveryButtonOnceAfterTheCommand() throws Exception {
+        ShellChrome.deferScreenReaderActions();
+        ShellChrome.deferScreenReaderActions(); // dipasang dua kali pun aksinya tetap sekali
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        for (String name : SCREENS) {
+            Screen screen = fx(() -> FxTestSupport.load(name));
+            Stage window = fx(() -> show(screen));
+            List<Node> nodes = new ArrayList<>(fx(() -> nodesOf(screen)));
+            nodes.sort(Comparator.comparing(n -> n instanceof ToggleButton)); // pilihan menggambar ulang isi layar, jadi terakhir
+            for (Node node : nodes) {
+                if (!(node instanceof ButtonBase button) || fx(button::isDisabled)) continue;
+                checked++;
+                AtomicInteger runs = new AtomicInteger();
+                int during = fx(() -> {
+                    button.addEventFilter(ActionEvent.ACTION, e -> { runs.incrementAndGet(); e.consume(); });
+                    button.executeAccessibleAction(AccessibleAction.FIRE);
+                    return runs.get();
+                });
+                int after = fx(runs::get);
+                if (during != 0 || after != 1) {
+                    problems.add(name + ": " + button.getId() + " \"" + button.getText() + "\" jalan " + during + " kali di dalam perintah, " + after + " kali seluruhnya");
+                }
+            }
+            fx(() -> { window.hide(); return null; });
+        }
+        assertEquals(List.of(), problems);
+        assertTrue(checked > 50, "hanya " + checked + " tombol diperiksa");
+    }
+
+    private static Stage show(Screen screen) {
+        Stage stage = new Stage();
+        stage.setOpacity(0);
+        stage.setScene(screen.root().getScene());
+        stage.show();
+        return stage;
+    }
+
+    private static List<Window> dialogs(Stage owner) {
+        return Window.getWindows().stream().filter(w -> w instanceof Stage s && s.getOwner() == owner).toList();
     }
 
     /** Klik dicatat lalu dihentikan sebelum sampai ke aksinya, supaya "Tutup aplikasi" pun bisa ikut diperiksa. */

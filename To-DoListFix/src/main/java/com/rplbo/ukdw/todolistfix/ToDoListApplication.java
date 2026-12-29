@@ -40,6 +40,7 @@ public class ToDoListApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         useIndonesianFormats();
+        ShellChrome.deferScreenReaderActions(); // sebelum jendela pertama tampil
         Platform.setImplicitExit(false);
         stage.initStyle(StageStyle.UNDECORATED);
 
