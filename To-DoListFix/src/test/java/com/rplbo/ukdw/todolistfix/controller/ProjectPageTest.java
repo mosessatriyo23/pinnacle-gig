@@ -93,7 +93,8 @@ class ProjectPageTest {
     void tearDown() throws Exception {
         Browser.openWithForTests(null);
         SessionHelper.setCurrentUser(-1);
-        if (google != null) google.close();
+        if (google == null) return; // tanpa layar, setUp dilewati tetapi tearDown tetap berjalan
+        google.close();
         fx(() -> {
             mainWindow(null);
             List.copyOf(Window.getWindows()).forEach(Window::hide);
