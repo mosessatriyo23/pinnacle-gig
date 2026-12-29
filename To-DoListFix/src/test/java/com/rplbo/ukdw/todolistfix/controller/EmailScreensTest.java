@@ -68,7 +68,8 @@ class EmailScreensTest {
         Browser.openWithForTests(null);
         System.clearProperty("pinnacle.prefs.node");
         SessionHelper.setCurrentUser(-1);
-        if (google != null) google.close();
+        if (google == null) return; // tanpa layar, setUp dilewati tetapi tearDown tetap berjalan
+        google.close();
         fx(() -> {
             List.copyOf(Window.getWindows()).forEach(Window::hide);
             AgentSession.configure(null, null);
