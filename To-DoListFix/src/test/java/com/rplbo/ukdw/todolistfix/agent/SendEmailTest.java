@@ -101,7 +101,7 @@ class SendEmailTest {
         rejected.reject();
         assertTrue(run(rejected, draft));
         assertEquals(0, google.requests("/token").size() + google.requests(SEND).size());
-        assertTrue(draft.result().startsWith("Draf email disimpan: "), draft.result());
+        assertTrue(draft.result().startsWith("Email belum terkirim, baru disimpan sebagai draf: "), draft.result());
         assertEquals(1, files().size());
     }
 

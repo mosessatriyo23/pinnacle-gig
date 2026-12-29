@@ -328,8 +328,9 @@ public class ReviewPlanController {
         String badgeText;
         switch (a.status()) {
             case EXECUTED -> {
-                badgeText = undone && a.risk() == RiskLevel.WRITE ? "DIBATALKAN" : "DIJALANKAN";
-                badgeClass = undone && a.risk() == RiskLevel.WRITE ? "badge-slate" : "badge-emerald";
+                boolean reverted = undone && a.risk() == RiskLevel.WRITE;
+                badgeText = reverted ? "DIBATALKAN" : isDraft(a) ? "DRAF" : "DIJALANKAN";
+                badgeClass = reverted ? "badge-slate" : isDraft(a) ? "badge-amber" : "badge-emerald";
                 text = a.result();
             }
             case FAILED -> { badgeText = "GAGAL"; badgeClass = "badge-rose"; text = a.result(); }
@@ -345,6 +346,11 @@ public class ReviewPlanController {
         line.setAlignment(Pos.CENTER_LEFT);
         line.setPadding(new Insets(4, 0, 0, 0));
         return line;
+    }
+
+    /** Email yang penerimanya kosong: aksinya berhasil, tetapi pesannya hanya disimpan dan belum sampai ke klien. */
+    private static boolean isDraft(PendingAction a) {
+        return a.status() == PendingAction.Status.EXECUTED && a.input().get("body") != null && !a.tool().sends(a.input());
     }
 
     // ------------------------------------------------------------------ validation
@@ -448,22 +454,26 @@ public class ReviewPlanController {
         long failed = actions.stream().filter(a -> a.status() == PendingAction.Status.FAILED).count();
         long rejected = actions.stream().filter(a -> a.status() == PendingAction.Status.REJECTED).count();
         boolean success = failed == 0;
+        List<String> drafts = actions.stream().filter(ReviewPlanController::isDraft)
+                .map(a -> ToolInputs.optStr(a.input(), "to_name")).toList();
 
         resultBox.setVisible(true);
         resultBox.setManaged(true);
         resultBox.getStyleClass().removeAll("result-ok", "result-fail");
-        resultBox.getStyleClass().add(success ? "result-ok" : "result-fail");
+        resultBox.getStyleClass().add(success && (undone || drafts.isEmpty()) ? "result-ok" : "result-fail");
         boolean dataSaved = actions.stream().anyMatch(a ->
                 a.status() == PendingAction.Status.EXECUTED && a.risk() == RiskLevel.WRITE);
         boolean onlySending = actions.stream().filter(a -> a.status() == PendingAction.Status.FAILED).allMatch(a -> a.tool().sends(a.input()));
         lblResultTitle.setText(undone ? "Perubahan sudah dibatalkan"
-                : success ? "Rencana berhasil dijalankan"
+                : success ? (drafts.isEmpty() ? "Rencana berhasil dijalankan" : "Rencana dijalankan, tapi email belum terkirim")
                 : onlySending ? (dataSaved ? "Perubahan tersimpan, tapi email belum terkirim" : "Email belum terkirim")
                 : dataSaved ? "Perubahan tersimpan, tapi dokumen gagal dibuat"
                 : executed == 0 ? "Rencana gagal dijalankan" : "Sebagian rencana gagal");
         lblResultText.setText(executed + " dijalankan · " + failed + " gagal · " + rejected + " ditolak. "
                 + (undone ? "Data dikembalikan seperti sebelum agen dijalankan."
-                : success ? "Semua keputusan tercatat di log aktivitas agen."
+                : success ? (drafts.isEmpty() ? "Semua keputusan tercatat di log aktivitas agen."
+                        : "Email ke " + String.join(", ", drafts) + " baru disimpan sebagai draf, karena email penerimanya kosong. "
+                        + "Untuk mengirimnya, buka proyeknya di menu Proyek, lalu klik Tulis pesan.")
                 : (dataSaved ? "" : "Tidak ada data yang berubah. ") + "Penyebabnya tertulis di aksi yang gagal."));
 
         problemBox.setVisible(false);

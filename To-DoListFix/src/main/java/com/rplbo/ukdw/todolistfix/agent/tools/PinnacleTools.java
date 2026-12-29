@@ -468,7 +468,7 @@ public final class PinnacleTools {
                     String text = "Kepada: " + str(in, "to_name") + (email == null ? "" : " <" + email + ">")
                             + "\nSubjek: " + str(in, "subject") + "\n\n" + str(in, "body") + "\n";
                     Path file = writeOutput(ctx, "email-" + slug(str(in, "to_name")) + ".txt", text);
-                    if (email == null) return "Draf email disimpan: " + file;
+                    if (email == null) return "Email belum terkirim, baru disimpan sebagai draf: " + file;
                     GmailAccount sender = gmail(ctx);
                     try {
                         Gmail.send(sender, email, str(in, "subject"), str(in, "body"));
