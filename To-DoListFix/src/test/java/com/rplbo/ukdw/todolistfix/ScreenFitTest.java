@@ -1,8 +1,10 @@
 package com.rplbo.ukdw.todolistfix;
 
+import com.rplbo.ukdw.todolistfix.controller.ProjectController;
 import com.rplbo.ukdw.todolistfix.FxTestSupport.Screen;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.geometry.Orientation;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ComboBoxBase;
@@ -26,9 +28,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class ScreenFitTest {
 
     private static final List<String> SHELL_SCREENS = List.of("todolist", "agent", "reviewplan", "semuatugas",
-            "prioritas", "kategori", "activitylog", "akun", "tambahtugas");
+            "prioritas", "kategori", "proyek", "activitylog", "pengaturan", "pengaturan#tabAi", "pengaturan#tabMail", "pengaturan#tabData", "tambahtugas");
     private static final List<String> WINDOW_SCREENS = List.of("login", "register", "edittugas", "formkategori",
-            "pengaturanai");
+            "pengaturanai", "pengaturangmail");
     private static final double[][] SIZES = {{1093, 576}, {1536, 816}};
 
     @TempDir Path dir;
@@ -87,6 +89,9 @@ class ScreenFitTest {
             sql("INSERT INTO task (judul, deskripsi, prioritas, deadline, idUser, kategori_id) VALUES ('Judul tugas yang cukup panjang nomor " + i
                     + "', 'Keterangan', " + (i % 2) + ", '" + LocalDate.now().plusDays(i) + "T17:00', 1, " + (1 + i % 8) + ")");
         }
+        sql("UPDATE kategori SET deskripsi = 'Keterangan', client_name = 'Klien dengan nama yang cukup panjang', revisi_kuota = 2, revisi_terpakai = 2, "
+                + "client_email = 'alamat@contoh.com', client_whatsapp = '0812-3456-7890' WHERE id = 1");
+        fx(() -> { ProjectController.open(1); return null; });
         sql("INSERT INTO task (judul, prioritas, deadline, idUser) VALUES ('Tugas terlambat', 0, '" + LocalDate.now().minusDays(2) + "T17:00', 1)");
     }
 
@@ -105,7 +110,8 @@ class ScreenFitTest {
         for (String name : WINDOW_SCREENS) {
             fx(() -> {
                 Region probe = (Region) FxTestSupport.load(name).root();
-                double width = probe.prefWidth(-1), height = probe.prefHeight(-1);
+                // Seperti Scene: tinggi teks yang melipat dihitung dari lebar jendelanya.
+                double width = probe.prefWidth(-1), height = probe.prefHeight(probe.getContentBias() == Orientation.HORIZONTAL ? width : -1);
                 if (height > 576) problems.add(name + " tingginya " + height);
                 collectUnreachable(name, FxTestSupport.load(name, width, height).root(), width, height, problems);
                 return null;

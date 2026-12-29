@@ -61,6 +61,6 @@ class ScreenFilesTest {
             assertNotNull(fx(() -> load(screen)).controller(), screen);
             opened.add(screen);
         }
-        assertEquals(15, opened.size(), opened.toString());
+        assertEquals(17, opened.size(), opened.toString());
     }
 }

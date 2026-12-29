@@ -11,9 +11,18 @@ public final class ToolInputs {
 
     private ToolInputs() {}
 
-    /** @return null bila valid, atau masalahnya. */
-    @SuppressWarnings("unchecked")
+    /** Memeriksa usulan agen. @return null bila valid, atau masalahnya. */
     public static InputProblem validate(AgentTool tool, Map<String, Object> input) {
+        return validate(tool, input, Map.of());
+    }
+
+    /** Memeriksa usulan yang sudah ditinjau pengguna, termasuk isian yang hanya boleh diisi pengguna. */
+    static InputProblem validateReviewed(AgentTool tool, Map<String, Object> input) {
+        return validate(tool, input, tool.userProperties());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static InputProblem validate(AgentTool tool, Map<String, Object> input, Map<String, Object> userProperties) {
         for (String key : tool.required()) {
             Object v = input.get(key);
             if (v == null || (v instanceof String s && s.isBlank())) {
@@ -21,7 +30,7 @@ public final class ToolInputs {
             }
         }
         for (Map.Entry<String, Object> e : input.entrySet()) {
-            Object schema = tool.properties().get(e.getKey());
+            Object schema = tool.properties().getOrDefault(e.getKey(), userProperties.get(e.getKey()));
             if (schema == null) {
                 return new InputProblem("Argumen '" + e.getKey() + "' tidak dikenal untuk tool " + tool.name() + ".",
                         "Usulan ini berisi data yang tidak dikenal. Hapus centangnya.");

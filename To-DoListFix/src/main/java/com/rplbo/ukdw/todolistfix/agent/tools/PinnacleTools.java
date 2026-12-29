@@ -7,7 +7,10 @@ import com.rplbo.ukdw.todolistfix.agent.SimpleTool;
 import com.rplbo.ukdw.todolistfix.agent.ToolContext;
 import com.rplbo.ukdw.todolistfix.agent.ToolRegistry;
 import com.rplbo.ukdw.todolistfix.util.DateText;
+import com.rplbo.ukdw.todolistfix.util.Gmail;
+import com.rplbo.ukdw.todolistfix.util.GmailAccount;
 import com.rplbo.ukdw.todolistfix.util.QuotationProfile;
+import com.rplbo.ukdw.todolistfix.util.WhatsApp;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
@@ -448,13 +451,60 @@ public final class PinnacleTools {
                 .prop("to_name", "string", "Nama penerima.", true)
                 .prop("subject", "string", "Subjek email.", true)
                 .prop("body", "string", "Isi email.", true)
-                .summary((ctx, in) -> "Draf email ke " + str(in, "to_name") + ": \"" + str(in, "subject") + "\"")
+                .userProp("to_email", "Kosong = disimpan sebagai draf")
+                .userProp("to_whatsapp", "Misalnya 0812-3456-7890")
+                .sends(in -> optStr(in, "to_email") != null)
+                .summary((ctx, in) -> {
+                    String email = email(in);
+                    whatsApp(in);
+                    return (email == null ? "Draf email ke " + str(in, "to_name") : "Kirim email ke " + str(in, "to_name") + " (" + email + ")")
+                            + ": \"" + str(in, "subject") + "\"";
+                })
+                .ready((ctx, in) -> {
+                    if (email(in) != null) gmail(ctx);
+                })
                 .handler((ctx, in) -> {
-                    String text = "Kepada: " + str(in, "to_name") + "\nSubjek: " + str(in, "subject") + "\n\n" + str(in, "body") + "\n";
+                    String email = email(in);
+                    String text = "Kepada: " + str(in, "to_name") + (email == null ? "" : " <" + email + ">")
+                            + "\nSubjek: " + str(in, "subject") + "\n\n" + str(in, "body") + "\n";
                     Path file = writeOutput(ctx, "email-" + slug(str(in, "to_name")) + ".txt", text);
-                    return "Draf email disimpan: " + file;
+                    if (email == null) return "Draf email disimpan: " + file;
+                    GmailAccount sender = gmail(ctx);
+                    try {
+                        Gmail.send(sender, email, str(in, "subject"), str(in, "body"));
+                    } catch (IllegalStateException e) {
+                        throw new IllegalStateException(e.getMessage() + " Isinya tersimpan sebagai draf di folder " + ctx.outputDir() + ".", e);
+                    }
+                    return "Email terkirim ke " + email + " dari " + sender.email() + ". Salinannya: " + file;
                 })
                 .build();
+    }
+
+    private static GmailAccount gmail(ToolContext ctx) throws SQLException {
+        GmailAccount account = GmailAccount.find(ctx.connection(), ctx.userId());
+        if (account == null) {
+            throw new IllegalStateException("Gmail belum terhubung. Hubungkan di Pengaturan, tab Email, "
+                    + "atau kosongkan email penerima supaya pesannya disimpan sebagai draf.");
+        }
+        return account;
+    }
+
+    /** Alamat tujuan yang diisi pengguna, atau null bila pesannya hanya disimpan. */
+    private static String email(Map<String, Object> in) {
+        String address = optStr(in, "to_email");
+        if (address == null || Gmail.isAddress(address)) return address;
+        String problem = "Email penerima tidak sah. Isi satu alamat, misalnya nama@contoh.com.";
+        throw new InputProblem(problem, problem);
+    }
+
+    /** Nomor WhatsApp yang diisi pengguna, dalam format internasional, atau null. */
+    public static String whatsApp(Map<String, Object> in) {
+        String typed = optStr(in, "to_whatsapp");
+        if (typed == null) return null;
+        String number = WhatsApp.number(typed);
+        String problem = "Nomor WhatsApp penerima tidak sah. Contohnya 0812-3456-7890.";
+        if (number == null) throw new InputProblem(problem, problem);
+        return number;
     }
 
     // ===================== helper =====================
@@ -515,7 +565,8 @@ public final class PinnacleTools {
     private static final String TASK_STATE =
             "SELECT judul, deskripsi, kategori_id, prioritas, deadline, progress, estimasi_jam FROM task WHERE id = ? AND idUser = ?";
     private static final String PROJECT_STATE =
-            "SELECT nama_kategori, deskripsi, client_name, fee, revisi_kuota, scope_json FROM kategori WHERE id = ? AND user_id = ?";
+            "SELECT nama_kategori, deskripsi, client_name, fee, revisi_kuota, scope_json, "
+                    + "status, revisi_terpakai, client_email, client_whatsapp FROM kategori WHERE id = ? AND user_id = ?";
 
     /** Isi baris saat ini sebagai teks, untuk mendeteksi perubahan oleh pengguna; null bila barisnya tidak ada. */
     private static Map<String, String> rowState(ToolContext ctx, String sql, int id) throws SQLException {
@@ -538,7 +589,10 @@ public final class PinnacleTools {
     private static void requireUnchanged(Map<String, Object> undo, Map<String, String> now, String label, String nameColumn, String page) {
         Object created = undo.get("created");
         // Log dari versi lama belum menyimpan kondisi awal, jadi tidak bisa dibandingkan.
-        if (created == null || now == null || created.equals(now)) return;
+        if (!(created instanceof Map<?, ?> before) || now == null) return;
+        // Kolom yang belum ada saat log ditulis dan masih kosong bukan perubahan oleh pengguna.
+        now.entrySet().removeIf(e -> e.getValue().isEmpty() && !before.containsKey(e.getKey()));
+        if (before.equals(now)) return;
         throw new IllegalStateException(label + " \"" + now.get(nameColumn) + "\" sudah diubah sejak dibuat agen, "
                 + "jadi tidak dihapus. Hapus sendiri di halaman " + page + " bila tidak diperlukan.");
     }

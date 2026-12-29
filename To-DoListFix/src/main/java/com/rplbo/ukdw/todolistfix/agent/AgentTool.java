@@ -17,6 +17,19 @@ public interface AgentTool {
     List<String> required();
 
     /**
+     * Isian yang hanya boleh diisi pengguna di layar Tinjau Rencana, misalnya alamat tujuan. Tidak dikirim ke Claude,
+     * dan usulan agen yang mengisinya ditolak: teks dari klien tidak boleh menentukan ke mana sebuah pesan dikirim.
+     */
+    default Map<String, Object> userProperties() {
+        return Map.of();
+    }
+
+    /** Aksi ini langsung sampai ke orang lain dan tidak bisa ditarik. */
+    default boolean sends(Map<String, Object> input) {
+        return false;
+    }
+
+    /**
      * Kalimat singkat untuk layar Review Plan. Dipanggil saat agen mengusulkan aksi,
      * jadi kesalahan input (tanggal salah, task tidak ada) langsung dikembalikan ke agen.
      */

@@ -5,7 +5,6 @@ import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
-import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 
@@ -27,9 +26,6 @@ import javafx.event.ActionEvent;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
@@ -58,7 +54,6 @@ public class SemuaTugasController implements Initializable, SearchableController
     @FXML private HBox btnHome;
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
-    @FXML private Label lblname;
     @FXML private ToggleButton btnAktif;
     @FXML private ToggleButton btnArsip;
     @FXML private HBox undoBar;
@@ -110,12 +105,9 @@ public class SemuaTugasController implements Initializable, SearchableController
 
         this.currentidUser = SessionHelper.getUserId();
         if (this.currentidUser != -1) {
-            String username = getUsernameFromDatabase(this.currentidUser);
-            if (lblname != null) lblname.setText(username != null ? username : "Pengguna");
             tabell.setDisable(false);
             loadTugas();
         } else {
-            if (lblname != null) lblname.setText("Tamu");
             tabell.setDisable(true);
             loadTugas();
         }
@@ -389,24 +381,6 @@ public class SemuaTugasController implements Initializable, SearchableController
     private void editTask(Task task) {
         EditTugasController.open(task, this.currentidUser, tabell.getScene().getWindow());
         loadTugas();
-    }
-
-    private String getUsernameFromDatabase(int userId) {
-        if (userId == -1) return "Tamu";
-        String username = "Pengguna";
-        String query = "SELECT username FROM users WHERE id = ?";
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(query)) {
-            stmt.setInt(1, userId);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    username = rs.getString("username");
-                }
-            }
-        } catch (SQLException e) {
-            AppLog.error("Gagal membaca nama pengguna", e);
-        }
-        return username;
     }
 
     private void loadScene(String fxmlPath) {

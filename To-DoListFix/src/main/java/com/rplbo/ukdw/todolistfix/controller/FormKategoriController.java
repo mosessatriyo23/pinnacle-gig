@@ -1,6 +1,8 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.ToDoListApplication;
+import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
 import com.rplbo.ukdw.todolistfix.util.AiService;
@@ -9,10 +11,15 @@ import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.stage.Window;
 
 import java.sql.SQLException;
 
@@ -31,15 +38,33 @@ public class FormKategoriController {
     @FXML private Label lblAiKategori;
     @FXML private Button btnAiKategori;
 
-    private KategoriController kategoriControllerParent;
+    private Runnable onSaved;
     private KategoriDao kategoriDao;
     private Kategori kategoriEdit;
     private boolean isEditMode = false;
     private int currentUserId;
 
-    public void initData(KategoriDao dao, KategoriController parent, Kategori kategoriToEdit) {
+    /** Menampilkan form proyek dan menunggu sampai ditutup. {@code project} null berarti proyek baru. */
+    static void open(Window owner, Kategori project, Runnable onSaved) {
+        try {
+            FXMLLoader loader = new FXMLLoader(ToDoListApplication.class.getResource("formkategori.fxml"));
+            Parent root = loader.load();
+            loader.<FormKategoriController>getController().initData(new KategoriDAOManager(), onSaved, project);
+            Stage stage = new Stage(StageStyle.UNDECORATED);
+            stage.setTitle(project == null ? "Tambah Proyek Baru" : "Edit Proyek");
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.initOwner(owner);
+            stage.setScene(new Scene(root));
+            stage.showAndWait();
+        } catch (Exception e) {
+            AppLog.error("Gagal membuka form proyek", e);
+            DialogUtil.showFailure("Form proyek tidak bisa dibuka");
+        }
+    }
+
+    public void initData(KategoriDao dao, Runnable onSaved, Kategori kategoriToEdit) {
         this.kategoriDao = dao;
-        this.kategoriControllerParent = parent;
+        this.onSaved = onSaved;
         this.kategoriEdit = kategoriToEdit;
         this.currentUserId = SessionHelper.getUserId();
 
@@ -165,7 +190,7 @@ public class FormKategoriController {
 
             if (sukses) {
                 DialogUtil.showSuccess("Proyek " + pesanAksi, "\"" + namaKategori + "\" sudah tersimpan.");
-                if (kategoriControllerParent != null) kategoriControllerParent.refreshTampilanKategori();
+                if (onSaved != null) onSaved.run();
                 closeForm();
             } else {
                 DialogUtil.showError("Proyek tidak tersimpan", "Proyek ini mungkin sudah dihapus.");

@@ -26,7 +26,7 @@ import static com.rplbo.ukdw.todolistfix.FxTestSupport.*;
 import static com.rplbo.ukdw.todolistfix.controller.FormDialogs.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** F-27: mengisi profil penawaran dari Tinjau Rencana dan dari halaman Akun & privasi. */
+/** F-27: mengisi profil penawaran dari Tinjau Rencana dan dari halaman Pengaturan. */
 class QuotationProfileDialogTest {
 
     @TempDir
@@ -98,9 +98,9 @@ class QuotationProfileDialogTest {
     }
 
     @Test
-    void theAccountPageShowsAndChangesTheProfile() throws Exception {
+    void theSettingsPageShowsAndChangesTheProfile() throws Exception {
         fillQuotationProfile();
-        Screen page = show("akun");
+        Screen page = show("pengaturan");
         assertTrue(fx(() -> DashboardTest.text(page.root())).contains("atas nama Studio Rina (rina@example.com), berlaku 14 hari, dengan Pajak Uji 2,5%"));
 
         Platform.runLater(() -> page.<Button>node("btnQuotation").fire());

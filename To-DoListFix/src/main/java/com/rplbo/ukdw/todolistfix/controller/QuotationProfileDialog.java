@@ -10,7 +10,7 @@ import javafx.stage.Window;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-/** Form profil penawaran, dibuka dari halaman Akun & privasi dan dari Tinjau Rencana. */
+/** Form profil penawaran, dibuka dari halaman Pengaturan dan dari Tinjau Rencana. */
 final class QuotationProfileDialog {
 
     static final String TITLE = "Profil penawaran";

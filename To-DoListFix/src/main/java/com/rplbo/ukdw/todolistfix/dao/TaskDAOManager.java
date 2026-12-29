@@ -165,7 +165,9 @@ public class TaskDAOManager implements TaskDao {
         String sql = "SELECT t.id, t.judul, t.deskripsi, t.kategori_id, k.nama_kategori AS namaKategoriDisplay, " +
                 "t.prioritas, t.idUser, t.deadline, t.progress, t.estimasi_jam " +
                 "FROM task t LEFT JOIN kategori k ON t.kategori_id = k.id " +
-                "WHERE t.kategori_id = ? AND t.idUser = ?";
+                "WHERE t.kategori_id = ? AND t.idUser = ? " +
+                // Yang belum selesai dulu, dari deadline terdekat; yang tanpa deadline paling akhir.
+                "ORDER BY COALESCE(t.progress, '') = 'Selesai', COALESCE(t.deadline, '') = '', t.deadline, t.id";
         try (Connection conn = DatabaseUtil.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, kategoriId);

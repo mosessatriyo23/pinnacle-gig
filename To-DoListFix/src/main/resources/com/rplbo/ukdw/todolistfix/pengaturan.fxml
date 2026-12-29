@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<BorderPane prefHeight="700.0" prefWidth="1180.0" styleClass="app-shell, settings-page" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.SettingsController">
+   <left>
+      <VBox styleClass="sidebar">
+         <children>
+            <HBox styleClass="brand">
+               <children>
+                  <StackPane styleClass="brand-logo">
+                     <children>
+                        <SVGPath content="M2 20L9.5 6.5l4.5 7.5 2.8-3.8L22 20z" styleClass="brand-logo-shape"/>
+                     </children>
+                  </StackPane>
+                  <VBox spacing="1">
+                     <children>
+                        <Label text="Pinnacle" styleClass="brand-name"/>
+                        <Label text="Gig Workspace" styleClass="brand-tag"/>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <Label text="MENU UTAMA" styleClass="nav-section"/>
+            <HBox fx:id="btnHome" styleClass="nav-item" onMouseClicked="#handleHomeClick">
+               <children>
+                  <SVGPath fx:id="lgHome" content="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9" styleClass="nav-icon"/>
+                  <Label fx:id="lblHome" text="Dashboard" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnAgent" styleClass="nav-item" onMouseClicked="#handleAgentClick">
+               <children>
+                  <SVGPath fx:id="lgAgent" content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="nav-icon"/>
+                  <Label fx:id="lblAgent" text="Agen AI" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnLog" styleClass="nav-item" onMouseClicked="#handleLogClick">
+               <children>
+                  <SVGPath fx:id="lgLog" content="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" styleClass="nav-icon"/>
+                  <Label fx:id="lblLog" text="Log Aktivitas" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnSemuaTugas" styleClass="nav-item" onMouseClicked="#handleSemuaTugasClick">
+               <children>
+                  <SVGPath fx:id="lgSemuaTugas" content="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" styleClass="nav-icon"/>
+                  <Label fx:id="lblSemuaTugas1" text="Semua Tugas" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnKategori" styleClass="nav-item" onMouseClicked="#handleKategoriClick">
+               <children>
+                  <SVGPath fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="nav-icon"/>
+                  <Label fx:id="lblKategori1" text="Proyek" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnPrioritas" styleClass="nav-item" onMouseClicked="#handlePrioritasClick">
+               <children>
+                  <SVGPath fx:id="lgPrioritas" content="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" styleClass="nav-icon"/>
+                  <Label fx:id="lblPrioritas1" text="Prioritas" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <Region VBox.vgrow="ALWAYS"/>
+            <HBox styleClass="user-card">
+               <children>
+                  <StackPane styleClass="avatar">
+                     <children>
+                        <SVGPath content="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 20.5a7.5 7.5 0 0 1 15 0" styleClass="avatar-icon" scaleX="0.75" scaleY="0.75"/>
+                     </children>
+                  </StackPane>
+                  <VBox spacing="1">
+                     <children>
+                        <Label fx:id="lblname" text="Pengguna" styleClass="user-name"/>
+                        <Label text="Lihat profil" styleClass="user-role"/>
+                     </children>
+                  </VBox>
+               </children>
+               <VBox.margin>
+                  <Insets bottom="6.0" top="6.0"/>
+               </VBox.margin>
+            </HBox>
+            <HBox fx:id="btnLogOut" styleClass="nav-item" onMouseClicked="#handleLogoutClick">
+               <children>
+                  <SVGPath fx:id="lgLogOut" content="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4" styleClass="nav-icon"/>
+                  <Label fx:id="lblLogOut" text="Keluar akun" styleClass="nav-label"/>
+               </children>
+            </HBox>
+            <HBox fx:id="btnExit" styleClass="nav-item, danger" onMouseClicked="#handleExitClick">
+               <children>
+                  <SVGPath fx:id="lgLogOut1" content="M12 3v8M6.5 6.5a8 8 0 1 0 11 0" styleClass="nav-icon"/>
+                  <Label fx:id="lblLogOut1" text="Tutup aplikasi" styleClass="nav-label"/>
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+   </left>
+   <center>
+      <VBox>
+         <children>
+         <HBox styleClass="topbar">
+            <children>
+               <VBox spacing="2">
+                  <children>
+                     <Label text="Pengaturan" styleClass="page-title"/>
+                     <Label text="Profil, koneksi AI, keamanan, dan datamu" styleClass="page-subtitle"/>
+                  </children>
+               </VBox>
+               <Region HBox.hgrow="ALWAYS"/>
+               <HBox styleClass="clock-pill">
+                  <children>
+                     <SVGPath content="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5V12l3 2" styleClass="clock-icon"/>
+                     <VBox>
+                        <children>
+                           <Label fx:id="lblJmMntDtk" text="00:00:00" styleClass="clock-time"/>
+                           <Label fx:id="lblTglBlnThn" text="-" styleClass="clock-date"/>
+                        </children>
+                     </VBox>
+                  </children>
+               </HBox>
+            </children>
+         </HBox>
+         <HBox styleClass="settings-tabs">
+            <children>
+               <ToggleButton fx:id="tabProfile" text="Profil" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
+               <ToggleButton fx:id="tabAi" text="AI" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
+               <ToggleButton fx:id="tabMail" text="Email" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
+               <ToggleButton fx:id="tabData" text="Keamanan &amp; data" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
+            </children>
+         </HBox>
+         <ScrollPane fx:id="pageScroll" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="page-scroll" VBox.vgrow="ALWAYS">
+         <content>
+         <VBox styleClass="page-content">
+         <children>
+         <VBox fx:id="paneProfile" spacing="18">
+            <children>
+               <VBox styleClass="card, tone-indigo">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 20.5a7.5 7.5 0 0 1 15 0" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Profil" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <HBox spacing="20" alignment="CENTER_LEFT">
+                        <children>
+                           <StackPane fx:id="photoBox" styleClass="avatar, avatar-large">
+                              <children><SVGPath content="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 20.5a7.5 7.5 0 0 1 15 0" styleClass="avatar-icon" scaleX="1.9" scaleY="1.9"/></children>
+                           </StackPane>
+                           <VBox spacing="3" HBox.hgrow="ALWAYS">
+                              <children>
+                                 <Label fx:id="lblDisplayName" styleClass="profile-name"/>
+                                 <Label fx:id="lblJob" styleClass="body-text"/>
+                                 <Label fx:id="lblUsername" styleClass="field-hint"/>
+                              </children>
+                           </VBox>
+                        </children>
+                     </HBox>
+                     <HBox spacing="10">
+                        <children>
+                           <Button fx:id="btnProfile" text="Ubah profil" styleClass="btn-primary" onAction="#handleProfile" mnemonicParsing="false" minWidth="-Infinity"/>
+                           <Button fx:id="btnPhoto" text="Pilih foto" styleClass="btn-soft-sky" onAction="#handlePhoto" mnemonicParsing="false" minWidth="-Infinity"/>
+                           <Button fx:id="btnRemovePhoto" text="Hapus foto" styleClass="btn-soft-rose" onAction="#handleRemovePhoto" mnemonicParsing="false" minWidth="-Infinity"/>
+                        </children>
+                     </HBox>
+                     <Label text="Foto JPG atau PNG, dipotong persegi dari tengah. Profil hanya tersimpan di komputer ini." wrapText="true" minHeight="-Infinity" styleClass="field-hint"/>
+                  </children>
+               </VBox>
+               <VBox styleClass="card, tone-emerald">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Profil penawaran" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label fx:id="lblQuotation" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Button fx:id="btnQuotation" text="Ubah profil penawaran" styleClass="btn-primary" onAction="#handleQuotation" mnemonicParsing="false" minWidth="-Infinity"/>
+                  </children>
+               </VBox>
+            </children>
+         </VBox>
+         <VBox fx:id="paneAi" spacing="18">
+            <children>
+               <VBox styleClass="card, tone-indigo">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Koneksi AI" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label fx:id="lblAi" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Button fx:id="btnAi" text="Ubah koneksi AI" styleClass="btn-primary" onAction="#handleAi" mnemonicParsing="false" minWidth="-Infinity"/>
+                  </children>
+               </VBox>
+               <VBox styleClass="card, tone-sky">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2 2 4-4" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Yang dikirim ke Claude (Anthropic)" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label text="Hanya saat kamu memakai fitur AI. Bila memakai proxy, datanya lewat server proxy itu dulu." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Label text="Agen AI: brief yang kamu tempel, daftar proyek (nama, klien, fee, revisi), tugas yang belum selesai (judul, deadline, estimasi), serta nama dan tarif pajak di profil penawaran." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Label text="Tombol AI lain: judul, deskripsi, dan deadline yang sedang kamu buka." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Label text="Tidak pernah dikirim: username, password, dan PIN, begitu juga profil dan fotomu, serta nama, kontak, dan rekening di profil penawaran. Alamat dan nomor penerima yang kamu isi di Tinjau Rencana juga tidak dikirim. Hapus nomor telepon atau alamat dari brief bila tidak diperlukan." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                  </children>
+               </VBox>
+            </children>
+         </VBox>
+         <VBox fx:id="paneMail" spacing="18">
+            <children>
+               <VBox styleClass="card, tone-indigo">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M4 6h16v12H4zM4 7l8 6 8-6" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Kirim email lewat Gmail" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label fx:id="lblGmail" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <HBox spacing="10">
+                        <children>
+                           <Button fx:id="btnGmail" text="Hubungkan Gmail" styleClass="btn-primary" onAction="#handleGmail" mnemonicParsing="false" minWidth="-Infinity"/>
+                           <Button fx:id="btnGmailOff" text="Putuskan Gmail" styleClass="btn-soft-rose" onAction="#handleGmailOff" mnemonicParsing="false" minWidth="-Infinity"/>
+                        </children>
+                     </HBox>
+                  </children>
+               </VBox>
+               <VBox styleClass="card, tone-sky">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2 2 4-4" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Kamu yang menentukan kapan pesan terkirim" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label text="Agen hanya menulis pesannya. Di Tinjau Rencana kamu bisa mengedit isinya dan mengisi penerimanya. Email baru terkirim setelah kamu menekan Jalankan dan memasukkan PIN." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Label text="Alamat penerima hanya bisa diisi olehmu, bukan oleh agen. Aplikasi ini tidak bisa membaca inbox-mu." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Label text="WhatsApp tidak perlu dihubungkan. Setelah rencana dijalankan, tombol Buka di WhatsApp membuka chat dengan pesan yang sudah terisi, dan kamu sendiri yang menekan kirim." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                  </children>
+               </VBox>
+            </children>
+         </VBox>
+         <VBox fx:id="paneData" spacing="18">
+            <children>
+               <VBox styleClass="card, tone-indigo">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="PIN persetujuan" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label fx:id="lblPin" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Button fx:id="btnPin" text="Ganti PIN" styleClass="btn-primary" onAction="#handlePin" mnemonicParsing="false" minWidth="-Infinity"/>
+                  </children>
+               </VBox>
+               <VBox styleClass="card, tone-sky">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M4 5h16v6H4zM4 13h16v6H4zM7.5 8h.01M7.5 16h.01" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Tersimpan di komputer ini" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label text="Akun, profil dan foto, proyek, tugas, profil penawaran, izin Gmail, dan log aktivitas agen. Password dan PIN hanya disimpan sebagai hash." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Label fx:id="lblFolder" wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <Label text="File di sana, termasuk API key, kode akses AI, dan izin Gmail, tidak dienkripsi. Siapa pun yang bisa membuka akun Windows-mu bisa membacanya." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                  </children>
+               </VBox>
+               <VBox styleClass="card, tone-pink">
+                  <children>
+                     <HBox styleClass="card-header">
+                        <children>
+                           <StackPane styleClass="chip-icon">
+                              <children><SVGPath content="M12 4v10M8 10.5l4 4 4-4M5 19h14" styleClass="chip-glyph"/></children>
+                           </StackPane>
+                           <Label text="Datamu di aplikasi ini" styleClass="card-title"/>
+                        </children>
+                     </HBox>
+                     <Label text="Ekspor menyimpan akun, profil dan foto, profil penawaran, proyek, tugas, dan log aktivitasmu ke satu file JSON. Hapus akun menghilangkan semuanya dari aplikasi secara permanen." wrapText="true" minHeight="-Infinity" styleClass="body-text"/>
+                     <HBox spacing="10">
+                        <children>
+                           <Button fx:id="btnExport" text="Ekspor data" styleClass="btn-soft-sky" onAction="#handleExport" mnemonicParsing="false" minWidth="-Infinity"/>
+                           <Button fx:id="btnDelete" text="Hapus akun" styleClass="btn-soft-rose" onAction="#handleDelete" mnemonicParsing="false" minWidth="-Infinity"/>
+                        </children>
+                     </HBox>
+                  </children>
+               </VBox>
+            </children>
+         </VBox>
+         </children>
+         </VBox>
+         </content>
+         </ScrollPane>
+         </children>
+      </VBox>
+   </center>
+</BorderPane>

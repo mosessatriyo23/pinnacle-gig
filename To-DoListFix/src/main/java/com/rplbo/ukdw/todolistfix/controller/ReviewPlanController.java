@@ -7,10 +7,12 @@ import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.PlanExecutor;
 import com.rplbo.ukdw.todolistfix.agent.PlanValidationException;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
+import com.rplbo.ukdw.todolistfix.agent.ToolInputs;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import com.rplbo.ukdw.todolistfix.agent.tools.Quotation;
 import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
+import com.rplbo.ukdw.todolistfix.util.GmailAccount;
 import com.rplbo.ukdw.todolistfix.util.QuotationProfile;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.beans.value.ChangeListener;
@@ -45,7 +47,6 @@ import java.util.Map;
  */
 public class ReviewPlanController {
 
-    @FXML private Label lblname;
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
     @FXML private Label lblCountTotal;
@@ -71,7 +72,7 @@ public class ReviewPlanController {
 
     @FXML
     public void initialize() {
-        ShellSupport.init(lblname, lblJmMntDtk, lblTglBlnThn);
+        ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
         run = AgentSession.lastResult();
         if (run == null || !run.hasPendingActions()) {
             showEmpty();
@@ -191,9 +192,66 @@ public class ReviewPlanController {
         if (a.input().get("items") != null) {
             quotationPreview(box, a.input(), locked);
         } else if (a.input().get("body") != null) {
-            box.getChildren().add(docText(String.valueOf(a.input().get("body"))));
+            emailPreview(box, a, locked);
         }
         return box;
+    }
+
+    private void emailPreview(VBox box, PendingAction a, boolean locked) {
+        String address = ToolInputs.optStr(a.input(), "to_email");
+        String name = ToolInputs.optStr(a.input(), "to_name");
+        docLine(box, "Kepada", address == null ? name : name + " (" + address + ")");
+        docLine(box, "Subjek", ToolInputs.optStr(a.input(), "subject"));
+        box.getChildren().add(docText(String.valueOf(a.input().get("body"))));
+        if (locked) {
+            if (a.status() == PendingAction.Status.EXECUTED || a.status() == PendingAction.Status.FAILED) box.getChildren().add(afterRun(a));
+            return;
+        }
+        Label delivery = new Label(delivery(address));
+        delivery.setWrapText(true);
+        delivery.setMinHeight(Control.USE_PREF_SIZE);
+        delivery.getStyleClass().add("doc-total");
+        Button edit = new Button("Edit pesan");
+        edit.getStyleClass().add("btn-ghost");
+        edit.setMinWidth(Region.USE_PREF_SIZE);
+        edit.setOnAction(e -> editAction(a));
+        box.getChildren().addAll(delivery, edit);
+    }
+
+    /** Apa yang terjadi dengan email ini bila rencananya dijalankan. */
+    private String delivery(String address) {
+        GmailAccount gmail = ClientMessage.gmail();
+        String whatsApp = " Setelah dijalankan, pesannya juga bisa dibuka di WhatsApp.";
+        if (address == null) {
+            return (gmail != null ? "Disimpan sebagai draf. Isi email penerima lewat Edit pesan bila ingin langsung dikirim."
+                    : "Disimpan sebagai draf. Untuk mengirimnya langsung dari sini, hubungkan Gmail di Pengaturan, tab Email.") + whatsApp;
+        }
+        if (gmail == null) return ClientMessage.sending(null);
+        boolean quotation = actions.stream().anyMatch(x -> x.status() == PendingAction.Status.APPROVED && x.input().get("items") != null);
+        return ClientMessage.sending(gmail)
+                + (quotation ? " File penawaran tidak ikut terlampir." : "") + whatsApp;
+    }
+
+    private Node afterRun(PendingAction a) {
+        HBox buttons = new HBox(8);
+        if (a.status() == PendingAction.Status.FAILED && a.tool().sends(a.input())) {
+            Button again = new Button("Coba kirim lagi");
+            again.getStyleClass().add("btn-primary");
+            again.setMinWidth(Region.USE_PREF_SIZE);
+            again.setOnAction(e -> {
+                int userId = SessionHelper.getUserId();
+                if (userId == -1 || !askPin(userId, List.of(a))) return;
+                a.approve();
+                execute(userId, true, List.of(a));
+            });
+            buttons.getChildren().add(again);
+        }
+        Button whatsApp = new Button("Buka di WhatsApp");
+        whatsApp.getStyleClass().add("btn-ghost");
+        whatsApp.setMinWidth(Region.USE_PREF_SIZE);
+        whatsApp.setOnAction(e -> ClientMessage.openWhatsApp(a.input()));
+        buttons.getChildren().add(whatsApp);
+        return buttons;
     }
 
     private void quotationPreview(VBox box, Map<String, Object> input, boolean locked) {
@@ -342,7 +400,7 @@ public class ReviewPlanController {
         boolean needsPin = actions.stream().anyMatch(a -> a.status() == PendingAction.Status.APPROVED && a.risk().needsPin());
         boolean pinVerified = false;
         if (needsPin) {
-            pinVerified = askPin(userId);
+            pinVerified = askPin(userId, actions);
             if (!pinVerified) return;
         } else if (!DialogUtil.showConfirm("Jalankan " + approved + " aksi?",
                 "Perubahan disimpan sekaligus: bila satu gagal, semuanya dibatalkan. Kamu masih bisa membatalkannya setelah itu.", "Jalankan")) {
@@ -352,11 +410,13 @@ public class ReviewPlanController {
         execute(userId, pinVerified);
     }
 
+    void execute(int userId, boolean pinVerified) { execute(userId, pinVerified, actions); }
+
     /** Menjalankan rencana di background thread; layar terkunci lewat {@link #refresh()} sampai selesai. */
-    void execute(int userId, boolean pinVerified) {
+    private void execute(int userId, boolean pinVerified, List<PendingAction> plan) {
         PlanExecutor executor = AgentSession.executor();
         String runId = run.runId();
-        List<PendingAction> plan = actions;
+        boolean again = AgentSession.isExecuted();
         Task<Boolean> task = new Task<>() {
             @Override
             protected Boolean call() throws Exception {
@@ -368,8 +428,13 @@ public class ReviewPlanController {
         task.setOnFailed(e -> {
             boolean validation = task.getException() instanceof PlanValidationException;
             if (!validation) AppLog.error("Gagal menjalankan rencana", task.getException());
+            if (again) plan.forEach(a -> a.setStatus(PendingAction.Status.FAILED));
             // Tidak ada yang dijalankan; masalah validasi tampil lagi di layar lewat refresh().
-            if (AgentSession.finishExecution(execution, false) && !validation) {
+            if (!AgentSession.finishExecution(execution, false)) return;
+            if (again) {
+                DialogUtil.showError("Email belum terkirim", task.getException() instanceof PlanValidationException p
+                        ? String.join("\n", p.problems()) : AgentUi.problemText(task.getException()));
+            } else if (!validation) {
                 DialogUtil.showError("Rencana tidak dijalankan", AgentUi.problemText(task.getException()));
             }
         });
@@ -390,8 +455,10 @@ public class ReviewPlanController {
         resultBox.getStyleClass().add(success ? "result-ok" : "result-fail");
         boolean dataSaved = actions.stream().anyMatch(a ->
                 a.status() == PendingAction.Status.EXECUTED && a.risk() == RiskLevel.WRITE);
+        boolean onlySending = actions.stream().filter(a -> a.status() == PendingAction.Status.FAILED).allMatch(a -> a.tool().sends(a.input()));
         lblResultTitle.setText(undone ? "Perubahan sudah dibatalkan"
                 : success ? "Rencana berhasil dijalankan"
+                : onlySending ? (dataSaved ? "Perubahan tersimpan, tapi email belum terkirim" : "Email belum terkirim")
                 : dataSaved ? "Perubahan tersimpan, tapi dokumen gagal dibuat"
                 : executed == 0 ? "Rencana gagal dijalankan" : "Sebagian rencana gagal");
         lblResultText.setText(executed + " dijalankan · " + failed + " gagal · " + rejected + " ditolak. "
@@ -419,7 +486,7 @@ public class ReviewPlanController {
     @FXML
     private void handleUndo() {
         if (!DialogUtil.showConfirm("Batalkan perubahan?",
-                "Semua perubahan data dari rencana ini dikembalikan. File penawaran atau draf email yang sudah dibuat tidak ikut terhapus.", "Batalkan perubahan")) {
+                "Semua perubahan data dari rencana ini dikembalikan. File yang sudah dibuat dan email yang sudah terkirim tidak ikut dibatalkan.", "Batalkan perubahan")) {
             return;
         }
         try {
@@ -462,9 +529,12 @@ public class ReviewPlanController {
     // ------------------------------------------------------------------ dialogs
 
     /** @return true bila PIN-nya benar. */
-    private boolean askPin(int userId) {
+    private boolean askPin(int userId, List<PendingAction> plan) {
+        List<String> recipients = plan.stream().filter(a -> a.tool().sends(a.input()))
+                .filter(a -> a.status() == PendingAction.Status.APPROVED || a.status() == PendingAction.Status.FAILED)
+                .map(a -> ToolInputs.optStr(a.input(), "to_email")).toList();
         try {
-            return PinDialog.approve(actionList.getScene().getWindow(), userId);
+            return PinDialog.approve(actionList.getScene().getWindow(), userId, recipients);
         } catch (Exception e) {
             AppLog.error("Gagal membaca PIN", e);
             DialogUtil.showFailure("PIN tidak bisa diperiksa");

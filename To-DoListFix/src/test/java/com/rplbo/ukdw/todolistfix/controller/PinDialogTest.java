@@ -42,7 +42,7 @@ class PinDialogTest {
         sql("UPDATE users SET password = '" + BCrypt.hashpw("rahasia-rina", BCrypt.gensalt(4)) + "' WHERE id = 1");
         fx(() -> {
             owner = new Stage();
-            owner.setScene(load("akun").root().getScene());
+            owner.setScene(load("pengaturan").root().getScene());
             owner.setOpacity(0);
             owner.show();
             return null;
@@ -59,7 +59,7 @@ class PinDialogTest {
         CompletableFuture<Boolean> answer = new CompletableFuture<>();
         Platform.runLater(() -> {
             try {
-                answer.complete(PinDialog.approve(owner, 1));
+                answer.complete(PinDialog.approve(owner, 1, List.of()));
             } catch (Exception e) {
                 answer.completeExceptionally(e);
             }
@@ -146,14 +146,14 @@ class PinDialogTest {
     }
 
     @Test
-    void theAccountPageIsOpenedFromTheSidebar() throws Exception {
+    void theProfileIsOpenedFromTheSidebar() throws Exception {
         Screen home = fx(() -> load("todolist"));
         Node card = fx(() -> home.root().lookup(".user-card"));
-        assertEquals("Akun dan privasi", card.getAccessibleText());
+        assertEquals("Lihat profil", card.getAccessibleText());
         assertNotNull(card.getOnMouseClicked());
         assertTrue(card.isFocusTraversable());
-        assertEquals("Buat PIN", fx(() -> load("akun").<Button>node("btnPin").getText()));
+        assertEquals("Buat PIN", fx(() -> load("pengaturan").<Button>node("btnPin").getText()));
         PinService.setPin(1, "123456");
-        assertEquals("Ganti PIN", fx(() -> load("akun").<Button>node("btnPin").getText()));
+        assertEquals("Ganti PIN", fx(() -> load("pengaturan").<Button>node("btnPin").getText()));
     }
 }

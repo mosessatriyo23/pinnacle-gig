@@ -46,7 +46,6 @@ public class AgentController {
 
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
-    @FXML private Label lblname;
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
     @FXML private TextArea txtBrief;
@@ -70,7 +69,7 @@ public class AgentController {
 
     @FXML
     public void initialize() {
-        ShellSupport.init(lblname, lblJmMntDtk, lblTglBlnThn);
+        ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
 
         txtBrief.setText(AgentSession.brief());
         txtBrief.textProperty().addListener((o, a, b) -> {

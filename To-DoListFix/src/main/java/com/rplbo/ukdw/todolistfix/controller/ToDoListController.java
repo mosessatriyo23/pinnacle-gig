@@ -8,6 +8,7 @@ import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
+import com.rplbo.ukdw.todolistfix.model.ProjectStatus;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.DateText;
@@ -68,7 +69,6 @@ public class ToDoListController implements Initializable {
     @FXML private Label lblSemuaTugas;
     @FXML private Label lblKeteranganTugas;
     @FXML private HBox kepalaDaftar;
-    @FXML private Label lblname;
     @FXML private TextField searchbox;
     @FXML private ImageView btnSearch;
 
@@ -120,11 +120,8 @@ public class ToDoListController implements Initializable {
         this.currentUserId = SessionHelper.getUserId();
 
         if (this.currentUserId != -1) {
-            String name = getUsernameFromDatabase(this.currentUserId);
-            if (lblname != null) lblname.setText(name != null ? name : "Pengguna");
             refreshAllSummariesAndCalendar();
         } else {
-            if (lblname != null) lblname.setText("Tamu");
             tampilkanPesanLogin(vboxDaftarSemuaTugas, "Masuk untuk melihat tugas.");
             if (vboxRingkasanPrioritas != null) tampilkanPesanLogin(vboxRingkasanPrioritas, "Masuk untuk melihat prioritas.");
             if (vboxRingkasanKategori != null) tampilkanPesanLogin(vboxRingkasanKategori, "Masuk untuk melihat proyek.");
@@ -401,6 +398,13 @@ public class ToDoListController implements Initializable {
         lblNama.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(lblNama, Priority.ALWAYS);
         hboxBaris.getChildren().addAll(dot, lblNama);
+        if (kategori.getStatus() != ProjectStatus.BERJALAN) {
+            Label status = new Label(kategori.getStatus().label());
+            status.getStyleClass().addAll("badge", ProjectController.badgeStyle(kategori.getStatus().label()));
+            status.setMinWidth(Region.USE_PREF_SIZE);
+            hboxBaris.getChildren().add(status);
+        }
+        ShellChrome.makeClickable(hboxBaris, "Buka proyek " + kategori.getNamaKategori(), () -> ProjectController.open(kategori.getId()));
         return hboxBaris;
     }
 
@@ -429,7 +433,7 @@ public class ToDoListController implements Initializable {
         return label;
     }
 
-    /** Isi strip KPI: beban jam minggu ini, nilai proyek aktif, deadline dekat, dan tugas terlambat. */
+    /** Isi strip KPI: beban jam minggu ini, fee yang belum dibayar, deadline dekat, dan tugas terlambat. */
     private void loadFreelancerStats() {
         if (lblKpiJam == null) return;
         LocalDate today = LocalDate.now();
@@ -468,23 +472,24 @@ public class ToDoListController implements Initializable {
             }
             setAlert(lblKpiJam, rasio > 1);
 
-            // 2. Nilai proyek aktif (proyek yang masih punya task belum selesai)
-            long fee = 0; int proyekAktif = 0, tanpaFee = 0;
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "SELECT k.fee FROM kategori k WHERE k.user_id = ? AND EXISTS ("
-                            + "SELECT 1 FROM task t WHERE t.kategori_id = k.id AND (t.progress IS NULL OR t.progress != 'Selesai'))")) {
+            // 2. Fee semua proyek yang belum lunas, juga yang tugasnya sudah selesai
+            long fee = 0; int berjalan = 0, selesai = 0, lunas = 0, tanpaFee = 0;
+            try (PreparedStatement ps = conn.prepareStatement("SELECT fee, status FROM kategori WHERE user_id = ?")) {
                 ps.setInt(1, currentUserId);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
-                        proyekAktif++;
+                        ProjectStatus status = ProjectStatus.of(rs.getString("status"));
+                        if (status == ProjectStatus.LUNAS) { lunas++; continue; }
+                        if (status == ProjectStatus.SELESAI) selesai++; else berjalan++;
                         long f = rs.getLong("fee");
                         if (rs.wasNull()) tanpaFee++; else fee += f;
                     }
                 }
             }
             lblKpiFee.setText(formatRupiahSingkat(fee, id));
-            lblKpiFeeSub.setText(proyekAktif == 0 ? "Belum ada proyek berjalan"
-                    : proyekAktif + " proyek berjalan" + (tanpaFee > 0 ? " · " + tanpaFee + " belum ada fee" : ""));
+            lblKpiFeeSub.setText(berjalan + selesai == 0 ? (lunas > 0 ? "Semua proyek sudah lunas" : "Belum ada proyek berjalan")
+                    : berjalan + " proyek berjalan" + (selesai > 0 ? " · " + selesai + " selesai" : "")
+                    + (tanpaFee > 0 ? " · " + tanpaFee + " belum ada fee" : ""));
 
             // 3. Deadline 7 hari ke depan  4. Terlambat
             int dekat = count(conn, "SELECT COUNT(*) FROM task WHERE idUser = ? AND " + NOT_DONE
@@ -572,20 +577,6 @@ public class ToDoListController implements Initializable {
             AppLog.error("Gagal memuat tampilan " + fxmlFile, e);
             DialogUtil.showFailure("Halaman tidak bisa dibuka");
         }
-    }
-
-    private String getUsernameFromDatabase(int userId) {
-        if (userId == -1) return "Tamu";
-        String username = "Pengguna";
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement("SELECT username FROM users WHERE id = ?")) {
-            stmt.setInt(1, userId);
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) username = rs.getString("username");
-        } catch (SQLException e) {
-            AppLog.error("Gagal membaca nama pengguna", e);
-        }
-        return username;
     }
 
     @FXML private void handlePrevMnthClick(MouseEvent event) { if(currentYearMonth!=null && calenderGrid != null) currentYearMonth = currentYearMonth.minusMonths(1); updateCalendar(); }

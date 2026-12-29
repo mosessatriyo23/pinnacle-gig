@@ -7,6 +7,7 @@ import javafx.scene.control.PasswordField;
 import javafx.stage.Window;
 
 import java.sql.SQLException;
+import java.util.List;
 
 /** Dialog PIN: menyetujui aksi untuk klien, membuat PIN pertama, dan mengganti PIN dengan password akun. */
 final class PinDialog {
@@ -15,18 +16,30 @@ final class PinDialog {
 
     private PinDialog() {}
 
-    /** Minta PIN, atau buat dulu bila belum ada. @return true bila disetujui. */
-    static boolean approve(Window owner, int userId) throws SQLException {
-        return PinService.hasPin(userId) ? enter(owner, userId) : create(owner, userId);
+    /**
+     * Minta PIN, atau buat dulu bila belum ada.
+     *
+     * @param recipients alamat yang langsung menerima email setelah disetujui
+     * @return true bila disetujui.
+     */
+    static boolean approve(Window owner, int userId, List<String> recipients) throws SQLException {
+        return approve(owner, userId, recipients.isEmpty() ? "" : sending(recipients));
     }
 
-    private static boolean enter(Window owner, int userId) throws SQLException {
+    static String sending(List<String> recipients) { return "Email langsung terkirim ke " + String.join(", ", recipients) + " dan tidak bisa ditarik. "; }
+
+    /** @param warning apa yang disetujui, atau kosong untuk rencana yang isinya sudah tampil di layar */
+    static boolean approve(Window owner, int userId, String warning) throws SQLException {
+        return PinService.hasPin(userId) ? enter(owner, userId, warning) : create(owner, userId, warning);
+    }
+
+    private static boolean enter(Window owner, int userId, String warning) throws SQLException {
         PasswordField pin = field("pinField", "PIN " + PinService.LENGTH + " digit");
         Hyperlink forgot = new Hyperlink("Lupa PIN?");
         forgot.setId("forgotPin");
         forgot.getStyleClass().add("link");
-        FormDialog dialog = new FormDialog(owner, "Masukkan PIN", "Rencana ini berisi aksi eksternal (dokumen untuk klien). Masukkan PIN "
-                + PinService.LENGTH + " digit untuk menyetujuinya.", FormDialog.body(pin, forgot));
+        FormDialog dialog = new FormDialog(owner, "Masukkan PIN",
+                (warning.isEmpty() ? "Rencana ini berisi aksi eksternal (dokumen untuk klien). " : warning) + "Masukkan PIN " + PinService.LENGTH + " digit untuk menyetujuinya.", FormDialog.body(pin, forgot));
         forgot.setOnAction(e -> {
             if (!change(dialog.window(), userId, "Lupa PIN")) return;
             pin.clear();
@@ -42,10 +55,10 @@ final class PinDialog {
         });
     }
 
-    private static boolean create(Window owner, int userId) {
+    private static boolean create(Window owner, int userId, String warning) {
         PasswordField pin = field("pinField", "PIN baru, " + PinService.LENGTH + " digit");
         PasswordField repeat = field("repeatField", "Ulangi PIN");
-        return new FormDialog(owner, "Buat PIN persetujuan", "PIN dipakai setiap kali agen ingin membuat dokumen untuk klien. Buat "
+        return new FormDialog(owner, "Buat PIN persetujuan", warning + "PIN diminta setiap kali dokumen dibuat atau email dikirim untuk klien. Buat "
                 + PinService.LENGTH + " digit angka.", FormDialog.body(pin, repeat))
                 .ask("Simpan PIN & jalankan", () -> save(userId, pin, repeat));
     }

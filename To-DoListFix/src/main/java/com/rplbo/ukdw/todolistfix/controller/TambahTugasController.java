@@ -10,7 +10,6 @@ import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.util.AiService;
-import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import javafx.application.Platform;
@@ -31,9 +30,6 @@ import javafx.scene.Node;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -41,7 +37,6 @@ import java.util.List;
 
 public class TambahTugasController {
 
-    @FXML private Label lblname;
     @FXML private ImageView imguser;
     @FXML private TextField txtJudulTugas;
     @FXML private TextArea txtDeskripsiTugas;
@@ -68,20 +63,24 @@ public class TambahTugasController {
     private KategoriDao kategoriDao;
     private ObservableList<Kategori> observableDaftarKategori;
 
+    /** Proyek asal untuk form yang sedang dibuka lewat {@link #open}; null bila dibuka dari Semua Tugas. */
+    private static Integer opening;
+    private Integer fromProject;
+
+    /** Membuka form dengan proyek ini sudah terpilih. Setelah disimpan atau dibatalkan, kembali ke proyeknya. */
+    static void open(int projectId) {
+        opening = projectId;
+        ShellSupport.go("tambahtugas", "Tambah Tugas Baru");
+        opening = null;
+    }
+
     @FXML
     public void initialize() {
         this.taskDao = new TaskDAOManager();
         this.loggedInUserId = SessionHelper.getUserId();
         DateInput.prepare(pickDL);
 
-        if (this.loggedInUserId == -1) {
-            lblname.setText("Tamu");
-            btnSmp1.setDisable(true);
-        } else {
-            String username = getUsernameFromDatabase(this.loggedInUserId);
-            lblname.setText(username != null ? username : "Pengguna");
-            btnSmp1.setDisable(false);
-        }
+        btnSmp1.setDisable(this.loggedInUserId == -1);
 
         startClockThread();
         kategoriDao = new KategoriDAOManager();
@@ -89,6 +88,10 @@ public class TambahTugasController {
         kategoriComboBox.setItems(observableDaftarKategori);
         configureKategoriComboBox();
         loadKategoriToComboBox();
+        fromProject = opening;
+        if (fromProject != null) {
+            observableDaftarKategori.stream().filter(k -> k.getId() == fromProject).findFirst().ifPresent(kategoriComboBox::setValue);
+        }
     }
 
     // ===== AI FEATURE =====
@@ -234,22 +237,12 @@ public class TambahTugasController {
         }
     }
 
-    private String getUsernameFromDatabase(int idUser) {
-        String query = "SELECT username FROM users WHERE id = ?";
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(query)) {
-            stmt.setInt(1, idUser);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) return rs.getString("username");
-            }
-        } catch (SQLException e) {
-            AppLog.error("Gagal membaca proyek", e);
-        }
-        return null;
-    }
-
     @FXML
     private void handleKembali(ActionEvent event) {
+        if (fromProject != null) {
+            ProjectController.open(fromProject);
+            return;
+        }
         try {
             loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/semuatugas.fxml", event);
         } catch (IOException e) {

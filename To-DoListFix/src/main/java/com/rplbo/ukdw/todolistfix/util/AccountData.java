@@ -27,6 +27,8 @@ public final class AccountData {
         OWNER_COLUMNS.put("task", "idUser");
         OWNER_COLUMNS.put("kategori", "user_id");
         OWNER_COLUMNS.put("quotation_profile", "user_id");
+        OWNER_COLUMNS.put("user_profile", "user_id");
+        OWNER_COLUMNS.put("gmail_account", "user_id");
         OWNER_COLUMNS.put("user_pin", "user_id");
         OWNER_COLUMNS.put("remember_token", "user_id");
         OWNER_COLUMNS.put("auth_attempt", "user_id");
@@ -34,7 +36,7 @@ public final class AccountData {
 
     private AccountData() {}
 
-    /** Menulis akun, profil penawaran, proyek, tugas, dan log aktivitas. Hash password, PIN, dan token masuk tidak ikut. */
+    /** Menulis akun, profil (fotonya PNG dalam base64), profil penawaran, proyek, tugas, dan log aktivitas. Hash password, PIN, token masuk, dan izin Gmail tidak ikut. */
     public static void export(int userId, Path file) throws SQLException, IOException {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("aplikasi", "Pinnacle Gig");
@@ -42,12 +44,18 @@ public final class AccountData {
         try (Connection c = DatabaseUtil.getConnection()) {
             c.setAutoCommit(false); // semua tabel dibaca dari keadaan yang sama
             data.put("akun", rows(c, "SELECT id, username FROM users WHERE id = ?", userId).get(0));
-            data.put("profil_penawaran", rows(c, "SELECT * FROM quotation_profile WHERE user_id = ?", userId).stream().findFirst().orElse(null));
+            data.put("profil", single(c, "user_profile", userId));
+            data.put("profil_penawaran", single(c, "quotation_profile", userId));
+            data.put("gmail", rows(c, "SELECT email FROM gmail_account WHERE user_id = ?", userId).stream().findFirst().orElse(null));
             data.put("proyek", owned(c, "kategori", userId));
             data.put("tugas", owned(c, "task", userId));
             data.put("log_aktivitas", owned(c, "agent_log", userId));
         }
         Files.write(file, new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsBytes(data));
+    }
+
+    private static Map<String, Object> single(Connection c, String table, int userId) throws SQLException {
+        return rows(c, "SELECT * FROM " + table + " WHERE user_id = ?", userId).stream().findFirst().orElse(null);
     }
 
     private static List<Map<String, Object>> owned(Connection c, String table, int userId) throws SQLException {

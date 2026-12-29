@@ -157,6 +157,10 @@ public class DatabaseUtil {
             addColumnIfMissing(conn, "kategori", "fee", "INTEGER");
             addColumnIfMissing(conn, "kategori", "revisi_kuota", "INTEGER");
             addColumnIfMissing(conn, "kategori", "scope_json", "TEXT");
+            addColumnIfMissing(conn, "kategori", "status", "TEXT"); // NULL = berjalan, lihat ProjectStatus
+            addColumnIfMissing(conn, "kategori", "revisi_terpakai", "INTEGER"); // NULL = belum ada
+            addColumnIfMissing(conn, "kategori", "client_email", "TEXT");
+            addColumnIfMissing(conn, "kategori", "client_whatsapp", "TEXT");
             addColumnIfMissing(conn, "task", "estimasi_jam", "REAL");
 
             // ===== Audit log semua aksi agen =====
@@ -206,6 +210,29 @@ public class DatabaseUtil {
                             "  token_hash TEXT PRIMARY KEY, " +
                             "  user_id    INTEGER NOT NULL, " +
                             "  expires_at TEXT NOT NULL, " +
+                            "  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
+                            ")"
+            );
+
+            // Izin dari Google untuk mengirim email atas nama pengguna; tidak ikut diekspor.
+            stmt.execute(
+                    "CREATE TABLE IF NOT EXISTS gmail_account (" +
+                            "  user_id       INTEGER PRIMARY KEY, " +
+                            "  email         TEXT NOT NULL, " +
+                            "  client_id     TEXT NOT NULL, " +
+                            "  client_secret TEXT NOT NULL, " +
+                            "  refresh_token TEXT NOT NULL, " +
+                            "  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
+                            ")"
+            );
+
+            // Nama tampilan, pekerjaan, dan foto (PNG kecil) pengguna di aplikasi ini.
+            stmt.execute(
+                    "CREATE TABLE IF NOT EXISTS user_profile (" +
+                            "  user_id      INTEGER PRIMARY KEY, " +
+                            "  display_name TEXT, " +
+                            "  job          TEXT, " +
+                            "  photo        BLOB, " +
                             "  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE" +
                             ")"
             );

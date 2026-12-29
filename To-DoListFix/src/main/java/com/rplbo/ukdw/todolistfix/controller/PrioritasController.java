@@ -7,7 +7,6 @@ import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.AiService;
-import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
@@ -26,9 +25,6 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
@@ -41,7 +37,6 @@ public class PrioritasController implements Initializable {
 
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
-    @FXML private Label lblname;
     @FXML private Label lblSumPrioritas;
 
     @FXML private TableView<Task> tableViewPrioritas;
@@ -69,12 +64,9 @@ public class PrioritasController implements Initializable {
         this.currentUserId = SessionHelper.getUserId();
 
         if (currentUserId == -1) {
-            if (lblname != null) lblname.setText("Tamu");
             tableViewPrioritas.setPlaceholder(new Label("Masuk dulu untuk melihat tugas prioritas."));
             if (lblSumPrioritas != null) lblSumPrioritas.setText("Semua Prioritas");
         } else {
-            String username = getUsernameFromDatabase(currentUserId);
-            if (lblname != null) lblname.setText(username != null ? username : "Pengguna");
             configureTableColumns();
             loadTugasPrioritas();
         }
@@ -223,17 +215,6 @@ public class PrioritasController implements Initializable {
 
     private void startClockThread() {
         ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
-    }
-
-    private String getUsernameFromDatabase(int userId) {
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement("SELECT username FROM users WHERE id = ?")) {
-            stmt.setInt(1, userId);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) return rs.getString("username");
-            }
-        } catch (SQLException e) { AppLog.error("Gagal membaca nama pengguna", e); }
-        return "Pengguna";
     }
 
     @FXML private void handleAgentClick(javafx.scene.input.MouseEvent event) { ShellSupport.agent(); }

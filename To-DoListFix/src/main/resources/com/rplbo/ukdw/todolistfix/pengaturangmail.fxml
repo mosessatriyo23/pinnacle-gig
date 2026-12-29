@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<VBox prefWidth="520" styleClass="modal" stylesheets="@../css/styles.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rplbo.ukdw.todolistfix.controller.GmailSettingsController">
+   <children>
+      <HBox styleClass="modal-header, tone-indigo">
+         <children>
+            <StackPane styleClass="chip-icon">
+               <children><SVGPath content="M4 6h16v12H4zM4 7l8 6 8-6" styleClass="chip-glyph"/></children>
+            </StackPane>
+            <VBox spacing="2">
+               <children>
+                  <Label text="Hubungkan Gmail" styleClass="modal-title"/>
+                  <Label text="Cukup sekali. Izinnya hanya untuk mengirim, bukan membaca inbox" styleClass="modal-subtitle"/>
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+      <VBox styleClass="modal-body" VBox.vgrow="ALWAYS">
+         <children>
+            <VBox styleClass="form-group">
+               <children>
+                  <Label text="1. Buat kunci di Google Cloud" styleClass="field-label"/>
+                  <Label text="Pilih jenis Desktop app, unduh file JSON-nya, lalu aktifkan Gmail API di proyek yang sama. Masuk dengan akun Gmail yang akan mengirim." wrapText="true" minHeight="-Infinity" styleClass="field-hint"/>
+                  <HBox spacing="8">
+                     <children>
+                        <Button text="Buat kunci" styleClass="btn-ghost, btn-sm" onAction="#handleKeyPage" mnemonicParsing="false" minWidth="-Infinity"/>
+                        <Button text="Aktifkan Gmail API" styleClass="btn-ghost, btn-sm" onAction="#handleApiPage" mnemonicParsing="false" minWidth="-Infinity"/>
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+               <children>
+                  <Label text="2. Masukkan kuncinya" styleClass="field-label" minWidth="-Infinity"/>
+                  <Button fx:id="btnFile" text="Ambil dari file JSON" styleClass="btn-ghost, btn-sm" onAction="#handleFile" mnemonicParsing="false" minWidth="-Infinity"/>
+               </children>
+            </HBox>
+            <HBox spacing="12">
+               <children>
+                  <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label text="Client ID" styleClass="field-label" labelFor="${txtClientId}"/>
+                        <TextField fx:id="txtClientId" promptText="….apps.googleusercontent.com"/>
+                     </children>
+                  </VBox>
+                  <VBox styleClass="form-group" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label text="Client secret" styleClass="field-label" labelFor="${txtClientSecret}"/>
+                        <PasswordField fx:id="txtClientSecret" promptText="Dari file yang sama"/>
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+            <Label fx:id="lblStatus" text="Kunci dan izinnya disimpan di komputer ini tanpa enkripsi." wrapText="true" minHeight="38" alignment="TOP_LEFT" styleClass="field-hint" maxWidth="Infinity"/>
+         </children>
+      </VBox>
+      <HBox styleClass="modal-footer">
+         <children>
+            <Button fx:id="btnCancel" text="Batal" styleClass="btn-ghost" cancelButton="true" onAction="#handleCancel" mnemonicParsing="false"/>
+            <Button fx:id="btnConnect" text="Masuk dengan Google" styleClass="btn-primary" defaultButton="true" onAction="#handleConnect" mnemonicParsing="false" minWidth="-Infinity"/>
+         </children>
+      </HBox>
+   </children>
+</VBox>

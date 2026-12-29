@@ -10,6 +10,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Assumptions;
@@ -95,11 +96,17 @@ public final class FxTestSupport {
         return load(fxml, 1093, 576);
     }
 
-    /** Memuat layar pada ukuran tertentu, lengkap dengan perlengkapan jendela utama (tombol minimize, akses keyboard). */
+    /**
+     * Memuat layar pada ukuran tertentu, lengkap dengan perlengkapan jendela utama (tombol minimize, akses keyboard).
+     *
+     * @param fxml nama layar, atau "layar#fx:id" untuk membukanya di salah satu tabnya
+     */
     public static Screen load(String fxml, double width, double height) throws Exception {
+        String[] screen = fxml.split("#");
         FXMLLoader loader = new FXMLLoader(ToDoListApplication.class.getResource(
-                ToDoListApplication.FXML_PATH_PREFIX + fxml + ".fxml"));
+                ToDoListApplication.FXML_PATH_PREFIX + screen[0] + ".fxml"));
         Parent root = loader.load();
+        if (screen.length > 1) ((ToggleButton) loader.getNamespace().get(screen[1])).setSelected(true);
         ShellChrome.decorate(root, new Stage());
         new Scene(root, width, height);
         root.applyCss();
