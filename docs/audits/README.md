@@ -3,7 +3,7 @@
 Audit terakhir: **2026-12-19** · Commit `50fbcbb0f685767af8bea08a7c4327aa94567bfb` · Branch audit: `audit/2026-12-19`
 
 ## Mulai dari sini
-- **[Audit setelah Fase 4, 2026-12-29](audit-2026-12-29.md)**: agen dengan API key sendiri dan pemeriksaan ulang. 11 temuan baru (N-25 sampai N-35), N-25 sampai N-28 sudah diperbaiki
+- **[Audit setelah Fase 4, 2026-12-29](audit-2026-12-29.md)**: agen dengan API key sendiri dan pemeriksaan ulang. 11 temuan baru (N-25 sampai N-35), N-25 sampai N-34 sudah diperbaiki
 - **[Audit lanjutan 2026-12-27](audit-2026-12-27.md)**: UI, sistem, keamanan, dan kemudahan pakai. 24 temuan baru dan status temuan lama
 - **[Prompt perbaikan 2026-12-27](prompt-perbaikan-2026-12-27.md)**: instruksi siap pakai untuk memperbaikinya, dibagi 4 fase
 - **[Findings & Risk Register](findings-2026-12-19.md)**: 32 risiko (0 Critical, 2 High, 10 Medium, 20 Low)

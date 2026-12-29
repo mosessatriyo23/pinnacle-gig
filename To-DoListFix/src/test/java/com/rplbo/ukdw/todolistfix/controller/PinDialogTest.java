@@ -49,6 +49,32 @@ class PinDialogTest {
         });
     }
 
+    /** N-33: sama dengan dialog lain; urutan bawaan Windows menaruh tombol utama di kiri. */
+    @Test
+    void theMainButtonIsOnTheRight() throws Exception {
+        for (String action : List.of("Simpan", "Hapus")) {
+            Platform.runLater(() -> {
+                FormDialog form = new FormDialog(owner, "Urutan tombol", "", FormDialog.body());
+                if (action.equals("Hapus")) form.askDanger(action, () -> null); else form.ask(action, () -> null);
+            });
+            DialogPane dialog = dialog("Urutan tombol");
+            fx(() -> {
+                Button cancel = button(dialog, ButtonBar.ButtonData.CANCEL_CLOSE);
+                Button main = button(dialog, ButtonBar.ButtonData.OK_DONE);
+                dialog.layout();
+                assertEquals("Batal", cancel.getText());
+                assertEquals(action, main.getText());
+                double cancelEnd = cancel.localToScene(cancel.getBoundsInLocal()).getMaxX();
+                double mainStart = main.localToScene(main.getBoundsInLocal()).getMinX();
+                assertTrue(cancelEnd <= mainStart, "Batal sampai " + cancelEnd + ", " + action + " mulai " + mainStart);
+                assertTrue(main.localToScene(main.getBoundsInLocal()).getMaxX() > dialog.getWidth() / 2, "tombol tetap di sisi kanan");
+                cancel.fire();
+                return null;
+            });
+            waitFor("dialog tertutup", () -> find("Urutan tombol") == null);
+        }
+    }
+
     @AfterEach
     void tearDown() throws Exception {
         SessionHelper.setCurrentUser(-1);

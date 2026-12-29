@@ -13,18 +13,14 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.stage.Stage;
 import javafx.event.ActionEvent;
 
-import java.io.IOException;
 import java.net.URL;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
@@ -130,13 +126,7 @@ public class SemuaTugasController implements Initializable, SearchableController
     }
 
     @FXML private void handleLogoutClick(MouseEvent event) {
-        SessionHelper.clearUserId(); AgentSession.clear();
-        try {
-            ToDoListApplication.setRoot("login", "Masuk", false);
-        } catch (IOException e) {
-            AppLog.error("Gagal kembali ke halaman login", e);
-            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
-        }
+        ShellSupport.logout();
     }
 
     private void setupActionButtons() {
@@ -383,59 +373,17 @@ public class SemuaTugasController implements Initializable, SearchableController
         loadTugas();
     }
 
-    private void loadScene(String fxmlPath) {
-        try {
-            URL fxmlUrl = getClass().getResource(fxmlPath);
-            if (fxmlUrl == null) throw new IOException("Tampilan tidak ditemukan");
-            Parent root = FXMLLoader.load(fxmlUrl);
-            Stage stage = (Stage) btnHome.getScene().getWindow();
-            stage.getScene().setRoot(root);
-        } catch (IOException e) {
-            AppLog.error("Gagal memuat tampilan " + fxmlPath, e);
-            DialogUtil.showFailure("Halaman tidak bisa dibuka");
-        }
-    }
+
     private void startClockThread() {
         ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
 
-    @FXML private void handleSemuaTugasClick(MouseEvent event) {
-        try {
-            ToDoListApplication.navigateToViewAndPassQuery(
-                    "semuatugas.fxml",
-                    "Semua Tugas",
-                    true,
-                    "",
-                    SemuaTugasController.class
-            );
-        } catch (IOException e) {
-            AppLog.error("Gagal memuat ulang halaman Semua Tugas", e);
-            DialogUtil.showFailure("Halaman tidak bisa dibuka");
-        }
-    }
-    @FXML private void handleHomeClick(MouseEvent event) { loadScene("/com/rplbo/ukdw/todolistfix/todolist.fxml"); }
-    @FXML private void handleKategoriClick(MouseEvent event) { loadScene("/com/rplbo/ukdw/todolistfix/kategori.fxml"); }
-    @FXML private void handlePrioritasClick(MouseEvent event) { loadScene("/com/rplbo/ukdw/todolistfix/prioritas.fxml"); }
+    @FXML private void handleSemuaTugasClick(MouseEvent event) { ShellSupport.tasks(); }
+    @FXML private void handleHomeClick(MouseEvent event) { ShellSupport.home(); }
+    @FXML private void handleKategoriClick(MouseEvent event) { ShellSupport.categories(); }
+    @FXML private void handlePrioritasClick(MouseEvent event) { ShellSupport.priorities(); }
 
-    @FXML
-    private void actionTambahTugas(ActionEvent event) {
-
-        try {
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/com/rplbo/ukdw/todolistfix/tambahtugas.fxml")
-            );
-
-            Parent root = loader.load();
-
-            Stage stage = (Stage) btnTambahTugas.getScene().getWindow();
-            stage.getScene().setRoot(root);
-            stage.setTitle("Tambah Tugas Baru");
-
-        } catch (IOException e) {
-            AppLog.error("Gagal membuka form tambah tugas", e);
-            DialogUtil.showFailure("Form tambah tugas tidak bisa dibuka");
-        }
-    }
+    @FXML private void actionTambahTugas(ActionEvent event) { ShellSupport.newTask(); }
 
     @FXML private void handleAgentClick(javafx.scene.input.MouseEvent event) { ShellSupport.agent(); }
 

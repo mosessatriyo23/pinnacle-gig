@@ -8,6 +8,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,7 @@ class SignInTest {
 
     @AfterEach
     void tearDown() throws Exception {
+        useMainWindow(null);
         SessionHelper.clearUserId();
         java.util.prefs.Preferences.userRoot().node(System.getProperty("pinnacle.prefs.node")).removeNode();
         System.clearProperty("pinnacle.prefs.node");
@@ -50,6 +52,9 @@ class SignInTest {
     private static Scene submit(Screen s, String button, String... fields) throws Exception {
         Scene scene = fx(() -> s.root().getScene());
         fx(() -> {
+            Stage window = new Stage();
+            window.setScene(scene);
+            useMainWindow(window);
             for (int i = 0; i < fields.length; i += 2) s.<TextField>node(fields[i]).setText(fields[i + 1]);
             s.<Button>node(button).fire();
             return null;

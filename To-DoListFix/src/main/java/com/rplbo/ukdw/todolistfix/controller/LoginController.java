@@ -4,13 +4,10 @@ import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.model.User;
 import com.rplbo.ukdw.todolistfix.util.Accounts;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
-import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Hyperlink;
@@ -32,7 +29,7 @@ public class LoginController {
 
     @FXML
     private void navigateToRegister() {
-        open("register.fxml", "Halaman daftar tidak bisa dibuka");
+        ShellSupport.register();
     }
 
     /** Dipanggil halaman daftar setelah akun dibuat. */
@@ -67,7 +64,7 @@ public class LoginController {
                 return;
             }
             SessionHelper.login(user.getId(), remember);
-            open("todolist.fxml", "Dashboard tidak bisa dibuka");
+            ShellSupport.home();
         });
         check.setOnFailed(e -> {
             setBusy(false);
@@ -91,16 +88,6 @@ public class LoginController {
         errorLabel.getStyleClass().removeAll("auth-error", "auth-success");
         errorLabel.getStyleClass().add(success ? "auth-success" : "auth-error");
         errorLabel.setText(text);
-    }
-
-    private void open(String fxml, String failure) {
-        try {
-            Parent root = FXMLLoader.load(ToDoListApplication.class.getResource(fxml));
-            loginButton.getScene().setRoot(root);
-        } catch (Exception e) {
-            AppLog.error("Gagal membuka " + fxml, e);
-            DialogUtil.showFailure(failure);
-        }
     }
 
     public void onCloseLogin(MouseEvent mouseEvent) {

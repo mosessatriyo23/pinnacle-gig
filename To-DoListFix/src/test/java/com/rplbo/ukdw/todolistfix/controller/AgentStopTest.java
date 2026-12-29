@@ -36,6 +36,7 @@ class AgentStopTest {
     @TempDir
     Path tmp;
     private final AtomicInteger calls = new AtomicInteger();
+    private final AtomicInteger closed = new AtomicInteger();
     private final Semaphore replies = new Semaphore(0);
     private boolean ready;
 
@@ -51,7 +52,7 @@ class AgentStopTest {
             return listProjects();
         };
         AgentSession.configure(
-                () -> new AgentOrchestrator(sender, PinnacleTools.registry(), DatabaseUtil::getConnection, "claude-opus-5-5", tmp),
+                () -> new AgentOrchestrator(sender, PinnacleTools.registry(), DatabaseUtil::getConnection, "claude-opus-5-5", tmp, closed::incrementAndGet),
                 () -> new PlanExecutor(DatabaseUtil::getConnection, tmp, PinnacleTools.registry()));
     }
 
@@ -92,6 +93,7 @@ class AgentStopTest {
         while (Thread.getAllStackTraces().keySet().stream().anyMatch(t -> t.getName().equals("pinnacle-agent"))
                 && System.currentTimeMillis() < end) Thread.sleep(20);
         assertEquals(1, calls.get(), "tidak ada panggilan Claude baru setelah dihentikan");
+        assertEquals(1, closed.get(), "N-29: koneksi ke Claude dilepas setelah run selesai");
     }
 
     @Test

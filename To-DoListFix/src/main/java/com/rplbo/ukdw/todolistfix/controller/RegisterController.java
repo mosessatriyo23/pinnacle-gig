@@ -93,7 +93,7 @@ public class RegisterController {
             FXMLLoader loader = new FXMLLoader(ToDoListApplication.class.getResource("login.fxml"));
             Parent root = loader.load();
             if (registered != null) loader.<LoginController>getController().showRegistered(registered);
-            registerButton.getScene().setRoot(root);
+            ToDoListApplication.show(root, "Pinnacle - Masuk");
         } catch (Exception e) {
             AppLog.error("Gagal membuka halaman login", e);
             DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");

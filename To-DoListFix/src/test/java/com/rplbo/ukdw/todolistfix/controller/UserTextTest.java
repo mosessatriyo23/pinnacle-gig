@@ -45,6 +45,12 @@ class UserTextTest {
                 matches("DialogUtil\\.show\\w+\\([^;]*?getMessage\\(\\)").stream().sorted().toList());
     }
 
+    /** N-32: JavaFX menggambar pemilih gaya emoji (U+FE0F) sebagai kotak kosong di samping ikonnya. */
+    @Test
+    void iconsHaveNoHiddenCharacters() throws IOException {
+        assertEquals(List.of(), matches(".{0,20}\\x{FE0F}"));
+    }
+
     @Test
     void confirmationsDoNotUseYesOrNo() throws IOException {
         assertEquals(List.of(), matches("\"(Ya|Tidak|Yes|No|OK)\""));

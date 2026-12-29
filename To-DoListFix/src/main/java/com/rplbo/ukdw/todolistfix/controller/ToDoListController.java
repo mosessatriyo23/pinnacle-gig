@@ -378,7 +378,7 @@ public class ToDoListController implements Initializable {
         String searchQuery = searchbox.getText().trim();
         try {
             ToDoListApplication.navigateToViewAndPassQuery(
-                    "semuatugas.fxml", "Hasil Pencarian Tugas", true, searchQuery,
+                    "semuatugas.fxml", "Pinnacle - Hasil Pencarian", true, searchQuery,
                     com.rplbo.ukdw.todolistfix.controller.SemuaTugasController.class);
         } catch (IOException e) {
             AppLog.error("Gagal membuka hasil pencarian", e);
@@ -565,44 +565,20 @@ public class ToDoListController implements Initializable {
         }
     }
 
-    private void loadScene(String fxmlFile) {
-        String fxmlPath = FXML_PATH_PREFIX + fxmlFile;
-        try {
-            URL fxmlUrl = getClass().getResource(fxmlPath);
-            if (fxmlUrl == null) throw new IOException("File FXML tidak ditemukan: " + fxmlPath);
-            Parent root = FXMLLoader.load(fxmlUrl);
-            Stage stage = (Stage) btnHome.getScene().getWindow();
-            stage.getScene().setRoot(root);
-        } catch (IOException e) {
-            AppLog.error("Gagal memuat tampilan " + fxmlFile, e);
-            DialogUtil.showFailure("Halaman tidak bisa dibuka");
-        }
-    }
-
     @FXML private void handlePrevMnthClick(MouseEvent event) { if(currentYearMonth!=null && calenderGrid != null) currentYearMonth = currentYearMonth.minusMonths(1); updateCalendar(); }
     @FXML private void handleNextMnthClick(MouseEvent event) { if(currentYearMonth!=null && calenderGrid != null) currentYearMonth = currentYearMonth.plusMonths(1); updateCalendar(); }
     @FXML private void handleCalClick(ActionEvent event) { lblMnthYrCal.setVisited(false); if(calenderGrid != null) currentYearMonth = YearMonth.now(); updateCalendar(); }
-    @FXML private void handleHomeClick(MouseEvent event) { loadScene("todolist.fxml"); }
+    @FXML private void handleHomeClick(MouseEvent event) { ShellSupport.home(); }
     @FXML private void handleExitClick(MouseEvent event) {
         ToDoListApplication.requestExit(); }
-    @FXML private void handleSemuaTugasClick(MouseEvent event) {
-        try {
-            ToDoListApplication.navigateToViewAndPassQuery("semuatugas.fxml", "Semua Tugas", true, "", SemuaTugasController.class);
-        } catch (IOException e) { AppLog.error("Gagal membuka Semua Tugas", e); DialogUtil.showFailure("Halaman tidak bisa dibuka"); }
-    }
+    @FXML private void handleSemuaTugasClick(MouseEvent event) { ShellSupport.tasks(); }
     @FXML private void handleLihatSemua(ActionEvent event) { handleSemuaTugasClick(null); }
-    @FXML private void handleKategoriClick(MouseEvent event) { loadScene("kategori.fxml"); }
-    @FXML private void handlePrioritasClick(MouseEvent event) { loadScene("prioritas.fxml"); }
+    @FXML private void handleKategoriClick(MouseEvent event) { ShellSupport.categories(); }
+    @FXML private void handlePrioritasClick(MouseEvent event) { ShellSupport.priorities(); }
     @FXML private void handleLogoutClick(MouseEvent event) {
-        SessionHelper.clearUserId(); AgentSession.clear();
-        try {
-            ToDoListApplication.setRoot("login", "Masuk", false);
-        } catch (IOException e) {
-            AppLog.error("Gagal kembali ke halaman login", e);
-            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
-        }
+        ShellSupport.logout();
     }
-    @FXML private void handleTambahTugasClick(ActionEvent event) { loadScene("tambahtugas.fxml"); }
+    @FXML private void handleTambahTugasClick(ActionEvent event) { ShellSupport.newTask(); }
     @FXML private void handleTambahKategoriClick(ActionEvent event) { tambahProyek(); }
 
     private void tambahProyek() {

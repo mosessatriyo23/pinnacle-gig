@@ -42,8 +42,9 @@ import java.util.function.BooleanSupplier;
  * di layar Review Plan, lalu PlanExecutor menjalankannya.
  *
  * Jalankan run() di background thread (javafx.concurrent.Task), bukan di UI thread.
+ * Tutup setelah selesai supaya koneksi ke Claude ikut dilepas.
  */
-public final class AgentOrchestrator {
+public final class AgentOrchestrator implements AutoCloseable {
 
     public static final int MAX_ITERATIONS = 10;
     private static final long MAX_TOKENS = 16000L;
@@ -95,14 +96,22 @@ public final class AgentOrchestrator {
     private final ConnectionProvider db;
     private final String model;
     private final Path outputDir;
+    private final Runnable onClose;
 
     public AgentOrchestrator(MessageSender sender, ToolRegistry registry, ConnectionProvider db,
                              String model, Path outputDir) {
+        this(sender, registry, db, model, outputDir, () -> {});
+    }
+
+    /** @param onClose melepas yang dipakai {@code sender}, dijalankan oleh {@link #close()} */
+    public AgentOrchestrator(MessageSender sender, ToolRegistry registry, ConnectionProvider db,
+                             String model, Path outputDir, Runnable onClose) {
         this.sender = sender;
         this.registry = registry;
         this.db = db;
         this.model = model;
         this.outputDir = outputDir;
+        this.onClose = onClose;
     }
 
     /** Konfigurasi standar aplikasi: Claude asli, tool Pinnacle, database SQLite aplikasi. */
@@ -113,7 +122,13 @@ public final class AgentOrchestrator {
                 PinnacleTools.registry(),
                 DatabaseUtil::getConnection,
                 ClaudeClientFactory.model(),
-                PinnacleTools.defaultOutputDir());
+                PinnacleTools.defaultOutputDir(),
+                client::close);
+    }
+
+    @Override
+    public void close() {
+        onClose.run();
     }
 
     public ToolRegistry registry() {

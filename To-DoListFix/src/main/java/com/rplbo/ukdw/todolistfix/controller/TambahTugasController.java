@@ -1,7 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.util.AppLog;
-import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
@@ -16,20 +15,14 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.event.ActionEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
-import javafx.stage.Stage;
-import javafx.scene.Node;
 
 
-import java.io.IOException;
-import java.net.URL;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -70,7 +63,7 @@ public class TambahTugasController {
     /** Membuka form dengan proyek ini sudah terpilih. Setelah disimpan atau dibatalkan, kembali ke proyeknya. */
     static void open(int projectId) {
         opening = projectId;
-        ShellSupport.go("tambahtugas", "Tambah Tugas Baru");
+        ShellSupport.newTask();
         opening = null;
     }
 
@@ -102,7 +95,7 @@ public class TambahTugasController {
         String deskripsi = txtDeskripsiTugas.getText().trim();
 
         if (judul.isEmpty()) {
-            if (lblAiResult != null) lblAiResult.setText("⚠️ Isi judul tugas terlebih dahulu agar AI bisa memberi saran.");
+            if (lblAiResult != null) lblAiResult.setText("⚠ Isi judul tugas terlebih dahulu agar AI bisa memberi saran.");
             return;
         }
 
@@ -135,7 +128,7 @@ public class TambahTugasController {
         });
 
         aiTask.setOnFailed(e -> {
-            if (lblAiResult != null) lblAiResult.setText("⚠️ " + AiService.errorMessage(aiTask.getException()));
+            if (lblAiResult != null) lblAiResult.setText("⚠ " + AiService.errorMessage(aiTask.getException()));
             if (lblAiPriority != null) lblAiPriority.setText("Belum ada saran prioritas.");
             if (btnAiSuggest != null) btnAiSuggest.setDisable(false);
         });
@@ -243,37 +236,15 @@ public class TambahTugasController {
             ProjectController.open(fromProject);
             return;
         }
-        try {
-            loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/semuatugas.fxml", event);
-        } catch (IOException e) {
-            AppLog.error("Gagal kembali ke Semua Tugas", e);
-            DialogUtil.showFailure("Halaman tidak bisa dibuka");
-        }
+        ShellSupport.tasks();
     }
 
-    private void loadSceneFromEvent(String fxmlPath, ActionEvent event) throws IOException {
-        loadSceneFromNode(fxmlPath, (Node) event.getSource());
-    }
-    private void loadSceneFromEvent(String fxmlPath, MouseEvent event) throws IOException {
-        loadSceneFromNode(fxmlPath, (Node) event.getSource());
-    }
-
-    private void loadSceneFromNode(String fxmlPath, Node node) throws IOException {
-        URL fxmlUrl = getClass().getResource(fxmlPath);
-        if (fxmlUrl == null) throw new IOException("Tampilan tidak ditemukan: " + fxmlPath);
-        Parent root = FXMLLoader.load(fxmlUrl);
-        Stage stage = (Stage) node.getScene().getWindow();
-        if (stage != null) stage.getScene().setRoot(root);
-    }
-
-    @FXML private void handleHomeClick(MouseEvent event) throws IOException { loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/todolist.fxml", event); }
-    @FXML private void handleSemuaTugasClick(MouseEvent event) throws IOException { loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/semuatugas.fxml", event); }
-    @FXML private void handleKategoriClick(MouseEvent event) throws IOException { loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/kategori.fxml", event); }
-    @FXML private void handlePrioritasClick(MouseEvent event) throws IOException { loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/prioritas.fxml", event); }
-    @FXML private void handleLogoutClick(MouseEvent event) throws IOException {
-        SessionHelper.clearUserId(); AgentSession.clear();
-        loadSceneFromEvent("/com/rplbo/ukdw/todolistfix/login.fxml", event);
-    }
+    @FXML private void handleHomeClick(MouseEvent event) { ShellSupport.home(); }
+    @FXML private void handleSemuaTugasClick(MouseEvent event) { ShellSupport.tasks(); }
+    @FXML private void handleKategoriClick(MouseEvent event) { ShellSupport.categories(); }
+    @FXML private void handlePrioritasClick(MouseEvent event) { ShellSupport.priorities(); }
+    @FXML private void handleLogoutClick(MouseEvent event) { ShellSupport.logout(); }
+    @FXML private void handleExitClick(MouseEvent event) { ShellSupport.exit(); }
 
     @FXML private void handleAgentClick(javafx.scene.input.MouseEvent event) { ShellSupport.agent(); }
 
