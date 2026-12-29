@@ -12,19 +12,15 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
-import javafx.stage.Stage;
 
 
-import java.io.IOException;
 import java.net.URL;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
@@ -57,7 +53,6 @@ public class KategoriController implements Initializable {
 
     private int currentUserId;
 
-    private static final String FXML_PATH_PREFIX = "/com/rplbo/ukdw/todolistfix/";
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
@@ -150,13 +145,7 @@ public class KategoriController implements Initializable {
     }
 
     @FXML private void handleLogoutClick(MouseEvent event) {
-        SessionHelper.clearUserId(); AgentSession.clear();
-        try {
-            ToDoListApplication.setRoot("login", "Masuk", false);
-        } catch (IOException e) {
-            AppLog.error("Gagal kembali ke halaman login", e);
-            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
-        }
+        ShellSupport.logout();
     }
 
     private void loadKategoriData() {
@@ -191,23 +180,10 @@ public class KategoriController implements Initializable {
         ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
 
-    private void loadSceneFromEvent(String fxmlFile, MouseEvent event) throws IOException {
-        String fxmlPath = FXML_PATH_PREFIX + fxmlFile;
-        URL fxmlUrl = getClass().getResource(fxmlPath);
-        if (fxmlUrl == null) throw new IOException("Tampilan tidak ditemukan: " + fxmlPath);
-        Parent root = FXMLLoader.load(fxmlUrl);
-        Stage stage = (Stage) ((javafx.scene.Node) event.getSource()).getScene().getWindow();
-        if (stage != null) {
-            stage.getScene().setRoot(root);
-        } else {
-            AppLog.warn("Jendela untuk navigasi tidak ditemukan");
-        }
-    }
-
-    @FXML private void handleSemuaTugasClick(MouseEvent event) throws IOException { loadSceneFromEvent("semuatugas.fxml", event); }
-    @FXML private void handleHomeClick(MouseEvent event) throws IOException { loadSceneFromEvent("todolist.fxml", event); }
-    @FXML private void handleKategoriClick(MouseEvent event) throws IOException { loadKategoriData(); }
-    @FXML private void handlePrioritasClick(MouseEvent event) throws IOException { loadSceneFromEvent("prioritas.fxml", event); }
+    @FXML private void handleSemuaTugasClick(MouseEvent event) { ShellSupport.tasks(); }
+    @FXML private void handleHomeClick(MouseEvent event) { ShellSupport.home(); }
+    @FXML private void handleKategoriClick(MouseEvent event) { loadKategoriData(); }
+    @FXML private void handlePrioritasClick(MouseEvent event) { ShellSupport.priorities(); }
 
 
     @FXML

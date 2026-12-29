@@ -12,6 +12,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -66,6 +70,56 @@ class ConnectionSafetyTest {
             assertNull(ClaudeClientFactory.problem(), url);
             assertTrue(ClaudeClientFactory.isActive(), url);
             ClaudeClientFactory.create().close();
+        }
+    }
+
+    /** N-29: tanpa ditutup, koneksi dan thread klien lama menganggur sampai lima menit. */
+    @Test
+    void closingTheAgentReleasesItsConnection() throws Exception {
+        Assumptions.assumeFalse(ClaudeClientFactory.proxySetByEnvironment(), "PINNACLE_* di environment menang atas file");
+        try (FakeProxy proxy = FakeProxy.answering("Selesai.")) {
+            proxy.holdConnections = true;
+            Files.writeString(config, "api.base_url=" + proxy.url() + "\naccess_code=kode-juri\n");
+            try (AgentOrchestrator agent = AgentOrchestrator.createDefault()) {
+                AgentRunResult result = agent.run("Logo", 1, null, () -> false);
+                assertEquals("Selesai.", result.finalText());
+                assertFalse(proxy.released.await(300, TimeUnit.MILLISECONDS), "koneksinya dipakai lagi selama run berjalan");
+            }
+            assertTrue(proxy.released.await(5, TimeUnit.SECONDS), "koneksi masih terbuka setelah agen ditutup");
+        }
+    }
+
+    @Test
+    void changingTheSettingsReleasesTheOldConnection() throws Exception {
+        Assumptions.assumeFalse(ClaudeClientFactory.proxySetByEnvironment(), "PINNACLE_* di environment menang atas file");
+        try (FakeProxy proxy = FakeProxy.answering("Jawaban")) {
+            proxy.holdConnections = true;
+            Files.writeString(config, "api.base_url=" + proxy.url() + "\naccess_code=kode-juri\n");
+            assertEquals("Jawaban", AiService.suggestTask("Logo", ""));
+            assertFalse(proxy.released.await(300, TimeUnit.MILLISECONDS), "koneksinya dipakai lagi oleh permintaan berikutnya");
+            AiService.reconnect();
+            assertTrue(proxy.released.await(5, TimeUnit.SECONDS), "koneksi lama masih terbuka");
+        }
+    }
+
+    @Test
+    void changingTheSettingsDoesNotBreakARunningRequest() throws Exception {
+        Assumptions.assumeFalse(ClaudeClientFactory.proxySetByEnvironment(), "PINNACLE_* di environment menang atas file");
+        CountDownLatch asked = new CountDownLatch(1);
+        CountDownLatch answer = new CountDownLatch(1);
+        AtomicInteger requests = new AtomicInteger();
+        try (FakeProxy proxy = new FakeProxy(request -> {
+            asked.countDown();
+            try { answer.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { return new FakeProxy.Reply(0, ""); }
+            // Jawaban pertama gagal, jadi SDK harus mencoba lagi dengan klien yang sudah ditutup.
+            return requests.incrementAndGet() == 1 ? new FakeProxy.Reply(500, "{}") : new FakeProxy.Reply(200, FakeProxy.message("Jawaban"));
+        }, "")) {
+            Files.writeString(config, "api.base_url=" + proxy.url() + "\naccess_code=kode-juri\n");
+            CompletableFuture<String> request = CompletableFuture.supplyAsync(() -> AiService.suggestTask("Logo", ""));
+            assertTrue(asked.await(10, TimeUnit.SECONDS));
+            AiService.reconnect();
+            answer.countDown();
+            assertEquals("Jawaban", request.get(10, TimeUnit.SECONDS));
         }
     }
 

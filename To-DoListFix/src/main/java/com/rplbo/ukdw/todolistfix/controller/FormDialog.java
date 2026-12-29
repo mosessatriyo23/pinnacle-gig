@@ -36,6 +36,15 @@ final class FormDialog {
 
     FormDialog(Window owner, String title, String subtitle, Node body) {
         this.body = body;
+        dialog.setDialogPane(new DialogPane() {
+            /** "Batal" di kiri dan tombol utama di kanan seperti dialog lain; urutan bawaan Windows kebalikannya. */
+            @Override
+            protected Node createButtonBar() {
+                ButtonBar bar = (ButtonBar) super.createButtonBar();
+                bar.setButtonOrder(ButtonBar.BUTTON_ORDER_NONE);
+                return bar;
+            }
+        });
         dialog.initOwner(owner);
         dialog.setTitle(title);
         DialogPane pane = dialog.getDialogPane();

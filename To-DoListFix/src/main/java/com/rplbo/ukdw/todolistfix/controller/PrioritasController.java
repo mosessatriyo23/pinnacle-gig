@@ -7,23 +7,17 @@ import com.rplbo.ukdw.todolistfix.dao.TaskDAOManager;
 import com.rplbo.ukdw.todolistfix.dao.TaskDao;
 import com.rplbo.ukdw.todolistfix.model.Task;
 import com.rplbo.ukdw.todolistfix.util.AiService;
-import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
-import javafx.stage.Stage;
 
-import java.io.IOException;
 import java.net.URL;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
@@ -79,7 +73,7 @@ public class PrioritasController implements Initializable {
     private void handleAiAnalyzePrioritas(ActionEvent event) {
         if (prioritasTaskList == null || prioritasTaskList.isEmpty()) {
             if (lblAiPrioritasSummary != null)
-                lblAiPrioritasSummary.setText("⚠️ Belum ada tugas prioritas untuk dianalisis.");
+                lblAiPrioritasSummary.setText("⚠ Belum ada tugas prioritas untuk dianalisis.");
             return;
         }
 
@@ -115,7 +109,7 @@ public class PrioritasController implements Initializable {
         });
 
         aiTask.setOnFailed(e -> {
-            if (lblAiPrioritasSummary != null) lblAiPrioritasSummary.setText("⚠️ " + AiService.errorMessage(aiTask.getException()));
+            if (lblAiPrioritasSummary != null) lblAiPrioritasSummary.setText("⚠ " + AiService.errorMessage(aiTask.getException()));
             if (btnAiAnalyze != null) btnAiAnalyze.setDisable(false);
         });
 
@@ -129,13 +123,7 @@ public class PrioritasController implements Initializable {
     }
 
     @FXML private void handleLogoutClick(MouseEvent event) {
-        SessionHelper.clearUserId(); AgentSession.clear();
-        try {
-            ToDoListApplication.setRoot("login", "Masuk", false);
-        } catch (IOException e) {
-            AppLog.error("Gagal kembali ke halaman login", e);
-            DialogUtil.showFailure("Halaman masuk tidak bisa dibuka");
-        }
+        ShellSupport.logout();
     }
 
     // ===== TABLE SETUP =====
@@ -197,19 +185,11 @@ public class PrioritasController implements Initializable {
 
     // ===== NAVIGATION =====
 
-    @FXML private void handleHomeClick(MouseEvent event)       throws IOException { loadScene("/com/rplbo/ukdw/todolistfix/todolist.fxml",    event); }
-    @FXML private void handleSemuaTugasClick(MouseEvent event) throws IOException { loadScene("/com/rplbo/ukdw/todolistfix/semuatugas.fxml",  event); }
-    @FXML private void handleKategoriClick(MouseEvent event)   throws IOException { loadScene("/com/rplbo/ukdw/todolistfix/kategori.fxml",    event); }
-    @FXML private void handlePrioritasClick(MouseEvent event)  throws IOException { loadScene("/com/rplbo/ukdw/todolistfix/prioritas.fxml",   event); }
+    @FXML private void handleHomeClick(MouseEvent event) { ShellSupport.home(); }
+    @FXML private void handleSemuaTugasClick(MouseEvent event) { ShellSupport.tasks(); }
+    @FXML private void handleKategoriClick(MouseEvent event) { ShellSupport.categories(); }
+    @FXML private void handlePrioritasClick(MouseEvent event) { ShellSupport.priorities(); }
 
-
-    private void loadScene(String fxmlPath, MouseEvent event) throws IOException {
-        URL url = getClass().getResource(fxmlPath);
-        if (url == null) throw new IOException("Tampilan tidak ditemukan: " + fxmlPath);
-        Parent root = FXMLLoader.load(url);
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.getScene().setRoot(root);
-    }
 
     // ===== UTIL =====
 

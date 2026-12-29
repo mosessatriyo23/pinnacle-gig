@@ -1,7 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.FakeGoogle;
-import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.PlanExecutor;
@@ -40,7 +39,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -84,7 +82,7 @@ class ProjectPageTest {
             stage.setScene(new Scene(new StackPane(), 1093, 576));
             stage.setOpacity(0);
             stage.show();
-            mainWindow(stage);
+            useMainWindow(stage);
             return stage;
         });
     }
@@ -96,19 +94,12 @@ class ProjectPageTest {
         if (google == null) return; // tanpa layar, setUp dilewati tetapi tearDown tetap berjalan
         google.close();
         fx(() -> {
-            mainWindow(null);
+            useMainWindow(null);
             List.copyOf(Window.getWindows()).forEach(Window::hide);
             AgentSession.configure(null, null);
             AgentSession.clear();
             return null;
         });
-    }
-
-    /** Navigasi di aplikasi mengganti isi jendela utama, jadi test ini memakai jendela utamanya sendiri. */
-    private static void mainWindow(Stage stage) throws Exception {
-        Field field = ToDoListApplication.class.getDeclaredField("primaryStage");
-        field.setAccessible(true);
-        field.set(null, stage);
     }
 
     // ---- membaca dan menekan seperti pengguna

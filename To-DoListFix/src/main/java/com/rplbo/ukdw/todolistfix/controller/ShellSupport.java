@@ -45,15 +45,17 @@ final class ShellSupport {
         }
     }
 
-    static void home()       { go("todolist", "Pinnacle"); }
+    static void home()       { go("todolist", "Pinnacle - Dashboard"); }
     static void tasks()      { go("semuatugas", "Pinnacle - Semua Tugas"); }
     static void categories() { go("kategori", "Pinnacle - Proyek"); }
     static void priorities() { go("prioritas", "Pinnacle - Prioritas"); }
     static void agent()      { go("agent", "Pinnacle - Agen AI"); }
     static void review()     { go("reviewplan", "Pinnacle - Tinjau Rencana"); }
     static void activity()   { go("activitylog", "Pinnacle - Log Aktivitas"); }
-
+    static void newTask()    { go("tambahtugas", "Pinnacle - Tambah Tugas"); }
     static void settings()   { go("pengaturan", "Pinnacle - Pengaturan"); }
+
+    static void register()   { go("register", "Pinnacle - Daftar"); }
 
     static void logout() {
         SessionHelper.clearUserId();

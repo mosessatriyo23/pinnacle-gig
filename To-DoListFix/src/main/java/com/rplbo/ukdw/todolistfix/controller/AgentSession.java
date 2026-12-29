@@ -27,7 +27,6 @@ public final class AgentSession {
             DatabaseUtil::getConnection, PinnacleTools.defaultOutputDir(), PinnacleTools.registry());
     private static Supplier<PlanExecutor> executorFactory = DATABASE;
 
-    private static AgentOrchestrator orchestrator;
     private static PlanExecutor executor;
 
     private static final ObservableList<AgentEvent> trace = FXCollections.observableArrayList();
@@ -43,14 +42,15 @@ public final class AgentSession {
     public static void configure(Supplier<AgentOrchestrator> orchestrators, Supplier<PlanExecutor> executors) {
         orchestratorFactory = orchestrators != null ? orchestrators : CLAUDE;
         executorFactory = executors != null ? executors : DATABASE;
-        orchestrator = null;
         executor = null;
     }
 
-    /** Membuat klien Claude saat pertama dipakai. Melempar exception bila kredensial belum diatur. */
-    static synchronized AgentOrchestrator orchestrator() {
-        if (orchestrator == null) orchestrator = orchestratorFactory.get();
-        return orchestrator;
+    /**
+     * Agen untuk satu run, memakai pengaturan AI yang terbaru. Tutup setelah run-nya selesai.
+     * Melempar exception bila kredensial belum diatur.
+     */
+    static AgentOrchestrator newOrchestrator() {
+        return orchestratorFactory.get();
     }
 
     /** Agen bisa dijalankan: kredensial Claude sudah diatur, atau agennya diganti pengujian. */
@@ -61,11 +61,6 @@ public final class AgentSession {
     /** Penyebab agen belum bisa dijalankan, untuk pengguna; null bila siap. */
     static String aiProblem() {
         return orchestratorFactory != CLAUDE ? null : ClaudeClientFactory.problem();
-    }
-
-    /** Run berikutnya memakai pengaturan AI terbaru. Run yang sedang berjalan tidak terganggu. */
-    static synchronized void reconnect() {
-        orchestrator = null;
     }
 
     static synchronized PlanExecutor executor() {

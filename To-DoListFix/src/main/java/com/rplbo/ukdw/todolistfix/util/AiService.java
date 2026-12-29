@@ -104,8 +104,12 @@ public class AiService {
                 + PromptData.wrap("data_pengguna", lines.toString());
     }
 
-    /** Permintaan berikutnya memakai pengaturan terbaru, tanpa membuka ulang aplikasi. */
+    /**
+     * Permintaan berikutnya memakai pengaturan terbaru, tanpa membuka ulang aplikasi. Permintaan yang sedang
+     * berjalan tetap mendapat jawabannya; menutup klien hanya melepas koneksi yang menganggur.
+     */
     public static synchronized void reconnect() {
+        if (client != null) client.close();
         client = null;
     }
 

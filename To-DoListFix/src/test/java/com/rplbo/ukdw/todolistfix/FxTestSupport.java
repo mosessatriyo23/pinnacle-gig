@@ -15,6 +15,7 @@ import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Assumptions;
 
+import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -112,6 +113,13 @@ public final class FxTestSupport {
         root.applyCss();
         root.layout();
         return new Screen(loader, root);
+    }
+
+    /** Navigasi di aplikasi mengganti isi jendela utama. Test yang berpindah halaman memakai jendelanya sendiri; null melepasnya. */
+    public static void useMainWindow(Stage stage) throws Exception {
+        Field field = ToDoListApplication.class.getDeclaredField("primaryStage");
+        field.setAccessible(true);
+        field.set(null, stage);
     }
 
     /** Database dan file pengaturan sementara, dengan satu pengguna (id 1) yang sudah masuk. */

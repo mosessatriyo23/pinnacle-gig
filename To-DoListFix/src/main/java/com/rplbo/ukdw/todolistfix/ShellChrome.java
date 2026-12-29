@@ -27,6 +27,7 @@ import javafx.stage.Stage;
  *   <li>elemen yang hanya punya handler klik mouse (item sidebar, tombol ikon) bisa dijangkau
  *       dengan Tab dan dijalankan dengan Enter/Spasi, lengkap dengan nama untuk pembaca layar;</li>
  *   <li>kartu pengguna di sidebar terisi dan membuka profilnya, dan menu "Pengaturan" ada di setiap halaman;</li>
+ *   <li>fokus awal ada di menu halaman yang terbuka, bukan di menu pertama;</li>
  *   <li>tombol minimize di topbar layar aplikasi (jendelanya tanpa bingkai Windows).</li>
  * </ul>
  */
@@ -49,6 +50,9 @@ public final class ShellChrome {
         }
         makeKeyboardReachable(root);
         if (root.getStyleClass().contains("app-shell")) addMinimizeButton(root, stage);
+        // Tanpa ini JavaFX memilih elemen pertama, jadi bingkai fokusnya selalu ada di "Dashboard".
+        Node page = root.lookup(".nav-item.active");
+        if (page != null) page.requestFocus();
     }
 
     /** Untuk baris atau sel yang dibuat lewat kode: bisa diklik, dijangkau dengan Tab, dan punya nama untuk pembaca layar. */

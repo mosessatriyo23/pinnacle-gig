@@ -154,7 +154,6 @@ public class AiSettingsController {
             return;
         }
         AiService.reconnect();
-        AgentSession.reconnect();
         close();
     }
 

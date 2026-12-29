@@ -117,7 +117,7 @@ public class EditTugasController implements Initializable {
 
         if (judul.isEmpty()) {
             if (lblAiResultEdit != null) {
-                lblAiResultEdit.setText("⚠️ Isi judul tugas terlebih dahulu.");
+                lblAiResultEdit.setText("⚠ Isi judul tugas terlebih dahulu.");
             }
             return;
         }
@@ -153,7 +153,7 @@ public class EditTugasController implements Initializable {
 
         aiTask.setOnFailed(e -> {
             if (lblAiResultEdit != null) {
-                lblAiResultEdit.setText("⚠️ " + AiService.errorMessage(aiTask.getException()));
+                lblAiResultEdit.setText("⚠ " + AiService.errorMessage(aiTask.getException()));
             }
 
             if (btnAiSuggestEdit != null) {

@@ -3,6 +3,7 @@ package com.rplbo.ukdw.todolistfix.controller;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.agent.AgentEvent;
+import com.rplbo.ukdw.todolistfix.agent.AgentOrchestrator;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.ClaudeClientFactory;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
@@ -147,8 +148,10 @@ public class AgentController {
         Task<AgentRunResult> task = new Task<>() {
             @Override
             protected AgentRunResult call() {
-                return AgentSession.orchestrator().run(brief, userId,
-                        event -> Platform.runLater(() -> AgentSession.addTrace(run, event)), cancelled);
+                try (AgentOrchestrator agent = AgentSession.newOrchestrator()) {
+                    return agent.run(brief, userId,
+                            event -> Platform.runLater(() -> AgentSession.addTrace(run, event)), cancelled);
+                }
             }
         };
         long started = System.currentTimeMillis();

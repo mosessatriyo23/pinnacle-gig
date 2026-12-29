@@ -86,6 +86,12 @@
                   <Label fx:id="lblLogOut" text="Keluar akun" styleClass="nav-label"/>
                </children>
             </HBox>
+            <HBox fx:id="btnExit" styleClass="nav-item, danger" onMouseClicked="#handleExitClick">
+               <children>
+                  <SVGPath fx:id="lgLogOut1" content="M12 3v8M6.5 6.5a8 8 0 1 0 11 0" styleClass="nav-icon"/>
+                  <Label fx:id="lblLogOut1" text="Tutup aplikasi" styleClass="nav-label"/>
+               </children>
+            </HBox>
          </children>
       </VBox>
    </left>

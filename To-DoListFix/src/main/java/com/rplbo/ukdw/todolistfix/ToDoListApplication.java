@@ -74,7 +74,7 @@ public class ToDoListApplication extends Application {
         try {
             DatabaseUtil.initializeDatabase();
             boolean loggedIn = SessionHelper.restoreRememberedUser() != -1;
-            primaryStage.setTitle(loggedIn ? "Pinnacle" : "Pinnacle - Masuk");
+            primaryStage.setTitle(loggedIn ? "Pinnacle - Dashboard" : "Pinnacle - Masuk");
             root = loadFXML(loggedIn ? "todolist" : "login");
         } catch (Exception e) {
             AppLog.error("Aplikasi gagal dibuka", e);
@@ -201,18 +201,12 @@ public class ToDoListApplication extends Application {
                     + " bukan " + expectedControllerClass.getSimpleName());
         }
 
-        if (primaryStage == null) { return; }
-        primaryStage.getScene().setRoot(root);
-
-        if (primaryStage.getStyle() == StageStyle.UNDECORATED && root != null) {
-            makeDraggable(root, primaryStage);
-        }
-        if (title != null) primaryStage.setTitle(title);
+        show(root, title);
     }
 
     /** Layar aplikasi (root ber-styleClass "app-shell") mengisi seluruh area kerja layar;
      *  layar lain (login, register) tetap seukuran isinya dan berada di tengah. */
-    private static void installWindowSizing(Stage stage) {
+    static void installWindowSizing(Stage stage) {
         // Ukuran diatur sendiri; jangan bolak-balik setResizable tiap ganti layar,
         // karena di Windows hal itu bisa membuat jendela undecorated meluber dari layar.
         stage.setResizable(false);
@@ -304,8 +298,14 @@ public class ToDoListApplication extends Application {
     }
 
     public static void setRoot(String fxmlBaseName, String title, boolean isResizable) throws IOException {
-        Parent root = loadFXML(fxmlBaseName);
+        show(loadFXML(fxmlBaseName), title);
+    }
 
+    /**
+     * Mengganti halaman di jendela utama. Semua perpindahan halaman lewat sini, supaya judul jendela
+     * (yang tampil di taskbar dan dibaca pembaca layar) selalu sama dengan halamannya.
+     */
+    public static void show(Parent root, String title) {
         if (primaryStage == null) {
             return;
         }
@@ -315,10 +315,10 @@ public class ToDoListApplication extends Application {
             primaryStage.getScene().setRoot(root);
         }
 
-        if (primaryStage.getStyle() == StageStyle.UNDECORATED && root != null) {
+        if (primaryStage.getStyle() == StageStyle.UNDECORATED) {
             makeDraggable(root, primaryStage);
         }
-        if (title != null) primaryStage.setTitle(title);
+        primaryStage.setTitle(title);
     }
 
     public static void openViewWithModal(String fxmlBaseName, boolean isResizeable) throws IOException {

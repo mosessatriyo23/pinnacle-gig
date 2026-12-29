@@ -10,6 +10,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Function;
 
 /** Server lokal pengganti proxy: menjawab setiap permintaan dengan isi yang sama. Tidak pernah memanggil Claude. */
@@ -18,6 +19,10 @@ public final class FakeProxy implements Closeable {
     /** Header dan body setiap permintaan yang diterima. */
     public final List<String> requests = new CopyOnWriteArrayList<>();
     private final ServerSocket server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+    /** Selesai saat klien melepas koneksinya; hanya dipakai bila {@link #holdConnections} aktif. */
+    public final CountDownLatch released = new CountDownLatch(1);
+    /** Koneksi dibiarkan terbuka setelah menjawab, seperti server sungguhan, sampai klien melepasnya. */
+    public volatile boolean holdConnections;
     private final Function<String, Reply> answers;
     private final String headers;
 
@@ -40,10 +45,13 @@ public final class FakeProxy implements Closeable {
         worker.start();
     }
 
-    public static FakeProxy answering(String text) throws IOException {
-        return new FakeProxy(200, "{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-opus-5-5\","
+    public static FakeProxy answering(String text) throws IOException { return new FakeProxy(200, message(text)); }
+
+    /** Isi jawaban Claude yang hanya berisi teks ini. */
+    public static String message(String text) {
+        return "{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-opus-5-5\","
                 + "\"content\":[{\"type\":\"text\",\"text\":\"" + text + "\"}],\"stop_reason\":\"end_turn\",\"stop_sequence\":null,"
-                + "\"usage\":{\"input_tokens\":1,\"output_tokens\":1}}");
+                + "\"usage\":{\"input_tokens\":1,\"output_tokens\":1}}";
     }
 
     public static FakeProxy failing(int status, String type) throws IOException {
@@ -61,9 +69,10 @@ public final class FakeProxy implements Closeable {
                 if (reply.status() == 0) continue;
                 byte[] content = reply.body().getBytes(StandardCharsets.UTF_8);
                 socket.getOutputStream().write(("HTTP/1.1 " + reply.status() + " x\r\n" + headers + "Content-Type: application/json\r\nContent-Length: "
-                        + content.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        + content.length + (holdConnections ? "" : "\r\nConnection: close") + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
                 socket.getOutputStream().write(content);
                 socket.getOutputStream().flush();
+                if (holdConnections && socket.getInputStream().read() < 0) released.countDown();
             } catch (IOException e) {
                 // koneksi ditutup klien, atau server dihentikan
             }
