@@ -5,8 +5,6 @@ import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
-import com.rplbo.ukdw.todolistfix.model.Task;
-import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
@@ -17,37 +15,35 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.scene.text.Text;
-import javafx.stage.StageStyle;
 
 
 import java.io.IOException;
 import java.net.URL;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.ResourceBundle;
-import java.util.stream.Collectors;
 
 public class KategoriController implements Initializable {
+
+    /** Lebar tabel yang cukup untuk kolom deskripsi tanpa memotong nama proyek. */
+    private static final double DESCRIPTION_WIDTH = 1000;
 
     @FXML private TableView<Kategori> tabell;
     @FXML private TableColumn<Kategori, Void> no;
     @FXML private TableColumn<Kategori, String> namaKategori;
     @FXML private TableColumn<Kategori, String> deskripsi;
-    @FXML private TableColumn<Kategori, String> daftarTugasKolom;
+    @FXML private TableColumn<Kategori, String> statusKolom;
+    @FXML private TableColumn<Kategori, String> tugasKolom;
     @FXML private TableColumn<Kategori, String> klienKolom;
     @FXML private TableColumn<Kategori, String> feeKolom;
 
@@ -57,7 +53,6 @@ public class KategoriController implements Initializable {
     @FXML private HBox btnHome;
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
-    @FXML private Label lblname;
     @FXML private Label lblJumlahKategori;
 
     private int currentUserId;
@@ -75,15 +70,6 @@ public class KategoriController implements Initializable {
         }
 
         this.currentUserId = SessionHelper.getUserId();
-
-        if (lblname != null) {
-            if (currentUserId != -1) {
-                String name = getUsernameFromDatabase(currentUserId);
-                lblname.setText(name != null ? name : "Pengguna");
-            } else {
-                lblname.setText("Tamu");
-            }
-        }
 
         configureTableColumns();
         loadKategoriData();
@@ -128,32 +114,35 @@ public class KategoriController implements Initializable {
                     c.getValue().getFee() == null ? "-" : String.format(java.util.Locale.forLanguageTag("id-ID"), "Rp %,d", c.getValue().getFee())));
         }
 
-        if (daftarTugasKolom != null) {
-            daftarTugasKolom.setCellValueFactory(cellData -> {
-                Kategori kategori = cellData.getValue();
-                if (kategori == null || kategori.getDaftarTugas() == null || kategori.getDaftarTugas().isEmpty()) {
-                    return new SimpleStringProperty("-");
-                }
-                String daftarJudulTugas = kategori.getDaftarTugas().stream()
-                        .map(Task::getJudul)
-                        .limit(3)
-                        .collect(Collectors.joining(", "));
-                if (kategori.getDaftarTugas().size() > 3) {
-                    daftarJudulTugas += ", ...";
-                }
-                return new SimpleStringProperty(daftarJudulTugas);
-            });
+        namaKategori.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String name, boolean empty) {
+                super.updateItem(name, empty);
+                Kategori project = empty || getTableRow() == null ? null : getTableRow().getItem();
+                setText(empty ? null : name);
+                String description = project == null || project.getDeskripsi() == null ? "" : project.getDeskripsi().trim();
+                setTooltip(project == null ? null : new Tooltip(description.isEmpty() ? name : name + "\n" + description));
+            }
+        });
+        // Di layar sempit ruangnya diberikan ke nama proyek; deskripsinya tetap ada di tooltip nama.
+        deskripsi.setVisible(false);
+        tabell.widthProperty().addListener((o, was, width) -> deskripsi.setVisible(width.doubleValue() >= DESCRIPTION_WIDTH));
+        ProjectController.badge(statusKolom, k -> k.getStatus().label(), ProjectController::badgeStyle);
+        tugasKolom.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getJumlahTugas() == 0 ? "-"
+                : c.getValue().getJumlahTugasSelesai() + " dari " + c.getValue().getJumlahTugas()));
 
-            daftarTugasKolom.setCellFactory(tc -> {
-                TableCell<Kategori, String> cell = new TableCell<>();
-                Text text = new Text();
-                cell.setGraphic(text);
-                cell.setPrefHeight(Control.USE_COMPUTED_SIZE);
-                text.wrappingWidthProperty().bind(daftarTugasKolom.widthProperty().subtract(10));
-                text.textProperty().bind(cell.itemProperty());
-                return cell;
+        tabell.setRowFactory(table -> {
+            TableRow<Kategori> row = new TableRow<>();
+            row.addEventHandler(MouseEvent.MOUSE_CLICKED, e -> {
+                if (e.getClickCount() == 2 && !row.isEmpty()) ProjectController.open(row.getItem().getId());
             });
-        }
+            return row;
+        });
+        tabell.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() != KeyCode.ENTER || tabell.getSelectionModel().getSelectedItem() == null) return;
+            e.consume();
+            handleBukaKategori();
+        });
     }
 
     @FXML private void handleExitClick(MouseEvent event) {
@@ -198,22 +187,6 @@ public class KategoriController implements Initializable {
         }
     }
 
-    private String getUsernameFromDatabase(int userId) {
-        String query = "SELECT username FROM users WHERE id = ?";
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(query)) {
-            stmt.setInt(1, userId);
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getString("username");
-                }
-            }
-        } catch (SQLException e) {
-            AppLog.error("Gagal membaca nama pengguna", e);
-        }
-        return "Pengguna";
-    }
-
     private void startClock() {
         ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
     }
@@ -243,7 +216,7 @@ public class KategoriController implements Initializable {
             DialogUtil.showWarning("Masuk dulu", "Kamu harus masuk untuk menambah proyek.");
             return;
         }
-        bukaFormKategori(null, "Tambah Proyek Baru");
+        FormKategoriController.open(btnHome.getScene().getWindow(), null, this::loadKategoriData);
     }
 
     @FXML
@@ -259,35 +232,17 @@ public class KategoriController implements Initializable {
                 DialogUtil.showError("Tidak bisa mengedit proyek", "Proyek ini milik akun lain.");
                 return;
             }
-            bukaFormKategori(selectedKategori, "Edit Proyek");
+            FormKategoriController.open(btnHome.getScene().getWindow(), selectedKategori, this::loadKategoriData);
         } else {
             DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin diedit di tabel, lalu tekan Edit.");
         }
     }
 
-    private void bukaFormKategori(Kategori kategoriToEdit, String windowTitle) {
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(FXML_PATH_PREFIX + "formkategori.fxml"));
-            Parent root = loader.load();
-
-            FormKategoriController controller = loader.getController();
-            controller.initData(kategoriDao, this, kategoriToEdit);
-
-            Stage stage = new Stage();
-            stage.initStyle(StageStyle.UNDECORATED);
-            stage.setTitle(windowTitle);
-            stage.initModality(Modality.APPLICATION_MODAL);
-            if (tabell != null && tabell.getScene() != null && tabell.getScene().getWindow() != null) {
-                stage.initOwner(tabell.getScene().getWindow());
-            } else if (btnHome != null && btnHome.getScene() != null && btnHome.getScene().getWindow() != null){
-                stage.initOwner(btnHome.getScene().getWindow());
-            }
-            stage.setScene(new Scene(root));
-            stage.showAndWait();
-        } catch (Exception e) {
-            AppLog.error("Gagal membuka form proyek", e);
-            DialogUtil.showFailure("Form proyek tidak bisa dibuka");
-        }
+    @FXML
+    private void handleBukaKategori() {
+        Kategori selected = tabell.getSelectionModel().getSelectedItem();
+        if (selected == null) DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin dibuka di tabel, lalu tekan Buka proyek.");
+        else ProjectController.open(selected.getId());
     }
 
     @FXML
@@ -328,10 +283,6 @@ public class KategoriController implements Initializable {
         } else {
             DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin dihapus di tabel, lalu tekan Hapus.");
         }
-    }
-
-    public void refreshTampilanKategori() {
-        loadKategoriData();
     }
 
     @FXML private void handleAgentClick(javafx.scene.input.MouseEvent event) { ShellSupport.agent(); }

@@ -27,7 +27,7 @@ Pinnacle Gig adalah aplikasi desktop dengan **agen AI (Claude)** yang mengerjaka
 
 1. **Tempel brief.** Agen membaca chat klien dan mencatat klien, pekerjaan, fee, deadline, dan kuota revisi.
 2. **Agen merencanakan dan memeriksa.** Agen membuat rencana langkah, lalu membaca proyek, tugas, dan kapasitas mingguanmu lewat tool calling.
-3. **Agen mengusulkan.** Usulannya berupa proyek baru, tugas dengan estimasi jam dan jeda sebelum deadline, pergeseran tugas yang bentrok, penawaran harga, dan draf email klien.
+3. **Agen mengusulkan.** Usulannya berupa proyek baru, tugas dengan estimasi jam dan jeda sebelum deadline, pergeseran tugas yang bentrok, penawaran harga, dan pesan untuk klien.
 4. **Kamu meninjau.** Setiap usulan tampil sebagai *diff* (baru / digeser / eksternal) yang bisa disetujui, diedit, atau ditolak.
 5. **Eksekusi aman.** Perubahan data dijalankan dalam satu transaksi. Dokumen untuk klien butuh PIN. Semua tercatat di Log Aktivitas dan bisa **dibatalkan**.
 
@@ -43,7 +43,7 @@ Semua gambar memakai akun demo dengan klien fiktif. Jawaban agen di gambar adala
 
 | Kriteria | Implementasi |
 |---|---|
-| Lebih dari text generation | Agen mengubah data nyata (proyek, tugas, jadwal) dan membuat dokumen (penawaran HTML, draf email). |
+| Lebih dari text generation | Agen mengubah data nyata (proyek, tugas, jadwal) dan membuat dokumen (penawaran HTML, draf email). Bila Gmail terhubung, email terkirim setelah kamu menyetujuinya dengan PIN. |
 | Tool calling | 10 tool: `extract_brief`, `submit_plan`, `list_projects`, `list_tasks`, `check_capacity`, `create_project`, `create_task`, `reschedule_task`, `generate_quotation`, `draft_client_email`. |
 | Task decomposition & otonomi | Loop agen hingga 10 iterasi: rencana → baca kondisi → pecah pekerjaan → atasi bentrok kapasitas → ringkasan. |
 | Human-in-the-loop | 3 tingkat risiko: **READ** jalan otomatis, **WRITE** butuh persetujuan, **EXTERNAL** butuh persetujuan + PIN. Ada layar Tinjau Rencana, Log Aktivitas, dan tombol batalkan per aksi atau per rencana. |
@@ -55,6 +55,7 @@ Semua gambar memakai akun demo dengan klien fiktif. Jawaban agen di gambar adala
 - **Penawaran siap kirim**: nomor urut, masa berlaku, termin, dan rekening diisi dari profil penawaranmu. Pajak hanya muncul bila kamu sendiri yang mengisi nama dan tarifnya. Buka filenya di browser, lalu cetak ke PDF.
 - **Log Aktivitas**: riwayat per rencana dengan filter status, tombol batalkan per aksi atau per rencana, dan tombol buka file penawaran/email.
 - **Manajemen tugas**: dashboard dengan kalender deadline, daftar semua tugas, proyek, dan prioritas.
+- **Halaman proyek**: klik satu proyek untuk melihat kemajuan tugasnya, mengubah statusnya (Berjalan, Selesai, Lunas), menghitung revisi terhadap kuota, dan menulis pesan atau membuat penawaran tanpa menjalankan agen.
 - **Bantuan AI satu langkah**: saran cara mengerjakan tugas, deteksi prioritas, dan penulisan deskripsi proyek.
 
 ## Coba dalam 3 menit
@@ -75,7 +76,7 @@ Untuk juri. Tidak perlu memasang Java; cukup Windows 10 atau 11.
 
 **Menit 3: setujui, lalu batalkan**
 
-7. Klik **Tinjau rencana**. Hapus centang satu usulan atau ubah isinya, lalu klik **Jalankan**. Penawaran dan email meminta PIN; pada pemakaian pertama kamu membuatnya sendiri, 6 digit.
+7. Klik **Tinjau rencana**. Hapus centang satu usulan atau ubah isinya, lalu klik **Jalankan**. Penawaran dan email meminta PIN; pada pemakaian pertama kamu membuatnya sendiri, 6 digit. Pesan bisa kamu edit lewat **Edit pesan**. Bila Gmail sudah terhubung dan email penerima diisi, pesannya langsung terkirim; bila tidak, pesannya disimpan sebagai draf. Tombol **Buka di WhatsApp** membuka chat dengan pesan yang sudah terisi. Caranya ada di [panduan kirim pesan](docs/kirim-pesan.md).
 8. Buka **Log Aktivitas**. Klik ikon file di baris penawaran untuk membukanya di browser, lalu **Batalkan semua** untuk mengembalikan proyek, tugas, dan jadwal seperti semula.
 
 Tanpa kode akses, dashboard, tugas, proyek, dan prioritas tetap bisa dicoba. Hanya fitur AI yang tidak aktif.
@@ -102,12 +103,12 @@ mvn clean javafx:run
 
 | Perintah | Fungsi |
 |---|---|
-| `mvn test` | Test aplikasi dan agen dengan Claude tiruan (tanpa jaringan) |
+| `mvn test` | Test aplikasi dan agen dengan Claude dan Google tiruan (tanpa internet) |
 | `node --test` (di folder `proxy`) | Test proxy |
 | [Evaluasi agen](docs/evals/README.md) | 13 brief fiktif dengan Claude sungguhan. **Berbiaya**, jadi tidak ikut `mvn test` |
 | `powershell -File packaging\build-windows.ps1` | Paket Windows portable (zip); tambah `-Installer` untuk `.exe` (butuh WiX 3) |
 
-Pengaturan bisa lewat tombol **Pengaturan AI** di halaman Agen AI, file `~/PinnacleGig/config.properties` (ditulis juga oleh tombol itu), atau environment variable. Bila keduanya diisi, environment variable yang dipakai. Bila ada proxy dan API key, proxy yang dipakai.
+Koneksi AI diatur di **Pengaturan**, tab **AI**, atau lewat tombol **Pengaturan AI** di halaman Agen AI. Isinya disimpan di `~/PinnacleGig/config.properties`. Environment variable juga bisa dipakai. Bila keduanya diisi, environment variable yang dipakai. Bila ada proxy dan API key, proxy yang dipakai.
 
 | Env | Properti | Isi |
 |---|---|---|
@@ -145,7 +146,7 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 
 ## Privasi
 
-**Tersimpan di komputermu.** Akun, proyek, tugas, profil penawaran, dan log aktivitas agen ada di `%USERPROFILE%\PinnacleGig\pinnacle.sqlite`. Dokumen untuk klien ada di folder `output` di sebelahnya. Password dan PIN hanya disimpan sebagai hash bcrypt. API key atau kode akses AI yang kamu simpan ada di `config.properties` di folder yang sama. Semua file itu tidak dienkripsi, jadi pakai akun Windows yang terkunci, dan BitLocker bila perlu.
+**Tersimpan di komputermu.** Akun, profil dan foto, proyek, tugas, profil penawaran, dan log aktivitas agen ada di `%USERPROFILE%\PinnacleGig\pinnacle.sqlite`. Dokumen untuk klien ada di folder `output` di sebelahnya. Password dan PIN hanya disimpan sebagai hash bcrypt. API key atau kode akses AI yang kamu simpan ada di `config.properties` di folder yang sama. Semua file itu tidak dienkripsi, jadi pakai akun Windows yang terkunci, dan BitLocker bila perlu.
 
 **Dikirim ke Claude (Anthropic), hanya saat kamu memakai fitur AI:**
 
@@ -155,9 +156,11 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 | Saran di formulir | Judul, deskripsi, dan deadline tugas, atau nama proyek, yang sedang dibuka |
 | Analisis prioritas | Judul dan deadline paling banyak 8 tugas prioritas |
 
-Dalam mode proxy, permintaannya lewat Cloudflare Worker milik pengelola proxy. Worker itu tidak mencatat isinya. Username, password, PIN, serta nama, kontak, dan rekening di profil penawaran tidak pernah dikirim. Hapus nomor telepon atau alamat klien dari brief bila tidak diperlukan.
+Dalam mode proxy, permintaannya lewat Cloudflare Worker milik pengelola proxy. Worker itu tidak mencatat isinya. Username, password, PIN, profil dan foto, serta nama, kontak, dan rekening di profil penawaran tidak pernah dikirim. Alamat email dan nomor WhatsApp klien yang kamu isi di Tinjau Rencana atau di halaman proyek juga tidak. Hapus nomor telepon atau alamat klien dari brief bila tidak diperlukan.
 
-**Kendalimu.** Klik nama akunmu di sidebar untuk membuka **Akun & privasi**. Di sana kamu bisa mengekspor data akun ke JSON atau menghapus akun. Keduanya meminta password. Penghapusan bersifat permanen dan hanya mengenai data akun itu. Dokumen di folder `output` tidak ikut dihapus.
+**Yang dikirim ke Google dan WhatsApp.** Email dikirim lewat Gmail milikmu hanya setelah kamu mengisi penerimanya dan memasukkan PIN. Aplikasi hanya meminta izin mengirim, jadi inbox-mu tidak bisa dibaca. Izin itu disimpan di database lokal tanpa enkripsi, tidak ikut diekspor, dan dicabut saat kamu memilih **Putuskan Gmail**. Isi pesan untuk WhatsApp dibuka lewat tautan `wa.me` saat kamu menekan tombolnya.
+
+**Kendalimu.** Buka **Pengaturan**, tab **Keamanan & data**. Di sana kamu bisa mengganti PIN, mengekspor data akun ke JSON, atau menghapus akun. Ekspor dan hapus akun meminta password. Penghapusan bersifat permanen dan hanya mengenai data akun itu. Dokumen di folder `output` tidak ikut dihapus.
 
 ## Asal proyek (deklarasi)
 

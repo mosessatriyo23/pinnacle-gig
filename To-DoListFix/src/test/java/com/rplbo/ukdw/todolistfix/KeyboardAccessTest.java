@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix;
 
+import com.rplbo.ukdw.todolistfix.controller.ProjectController;
 import com.rplbo.ukdw.todolistfix.FxTestSupport.Screen;
 import javafx.event.Event;
 import javafx.scene.Node;
@@ -35,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class KeyboardAccessTest {
 
     private static final List<String> SCREENS = List.of("todolist", "agent", "reviewplan", "semuatugas", "prioritas",
-            "kategori", "activitylog", "akun", "tambahtugas", "edittugas", "formkategori", "pengaturanai", "login", "register");
+            "kategori", "proyek", "activitylog", "pengaturan", "tambahtugas", "edittugas", "formkategori", "pengaturanai", "pengaturangmail", "login", "register");
 
     @TempDir Path dir;
 
@@ -45,6 +46,7 @@ class KeyboardAccessTest {
         FxTestSupport.useTemporaryDatabase(dir);
         sql("INSERT INTO kategori (id, nama_kategori, user_id) VALUES (1, 'Logo', 1)");
         sql("INSERT INTO task (judul, deskripsi, prioritas, deadline, idUser, kategori_id) VALUES ('Sketsa', '', 1, '2027-01-04T17:00', 1, 1)");
+        fx(() -> { ProjectController.open(1); return null; });
     }
 
     @Test

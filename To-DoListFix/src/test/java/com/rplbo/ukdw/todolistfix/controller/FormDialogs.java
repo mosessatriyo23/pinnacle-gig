@@ -1,5 +1,10 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.ScrollPane;
+import java.util.ArrayList;
+import java.util.List;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.DialogPane;
@@ -41,4 +46,13 @@ final class FormDialogs {
     }
 
     static String message(DialogPane dialog) { return ((Label) dialog.lookup("#formMessage")).getText(); }
+
+    /** Semua node jenis ini, juga yang ada di dalam ScrollPane yang belum tampil. */
+    static <T extends Node> List<T> all(Node root, Class<T> type) {
+        List<T> found = new ArrayList<>();
+        if (type.isInstance(root)) found.add(type.cast(root));
+        if (root instanceof ScrollPane scroll) found.addAll(all(scroll.getContent(), type));
+        else if (root instanceof Parent p) p.getChildrenUnmodifiable().forEach(n -> found.addAll(all(n, type)));
+        return found;
+    }
 }

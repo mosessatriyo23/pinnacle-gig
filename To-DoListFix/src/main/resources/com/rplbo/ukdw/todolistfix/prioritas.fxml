@@ -72,7 +72,7 @@
                   <VBox spacing="1">
                      <children>
                         <Label fx:id="lblname" text="Pengguna" styleClass="user-name"/>
-                        <Label text="Akun &amp; privasi" styleClass="user-role"/>
+                        <Label text="Lihat profil" styleClass="user-role"/>
                      </children>
                   </VBox>
                </children>

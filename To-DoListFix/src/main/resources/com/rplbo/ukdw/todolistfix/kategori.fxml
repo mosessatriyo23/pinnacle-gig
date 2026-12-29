@@ -72,7 +72,7 @@
                   <VBox spacing="1">
                      <children>
                         <Label fx:id="lblname" text="Pengguna" styleClass="user-name"/>
-                        <Label text="Akun &amp; privasi" styleClass="user-role"/>
+                        <Label text="Lihat profil" styleClass="user-role"/>
                      </children>
                   </VBox>
                </children>
@@ -103,7 +103,7 @@
                <VBox spacing="2">
                   <children>
                      <Label text="Proyek" styleClass="page-title"/>
-                     <Label text="Proyek klien beserta fee dan tugasnya" styleClass="page-subtitle"/>
+                     <Label text="Buka proyek untuk mengatur tugas, status, dan pesan ke klien" styleClass="page-subtitle"/>
                   </children>
                </VBox>
                <Region HBox.hgrow="ALWAYS"/>
@@ -135,6 +135,7 @@
                   </children>
                </HBox>
                   <Region HBox.hgrow="ALWAYS"/>
+                  <Button fx:id="btnBukaKategori" text="Buka proyek" styleClass="btn-primary" onAction="#handleBukaKategori" mnemonicParsing="false"/>
                   <Button fx:id="btnEditKategori" text="Edit" styleClass="btn-soft-sky" onAction="#handleEditKategori" mnemonicParsing="false">
                      <graphic><SVGPath content="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" styleClass="btn-glyph" scaleX="0.72" scaleY="0.72"/></graphic>
                   </Button>
@@ -149,18 +150,19 @@
             <TableView fx:id="tabell" VBox.vgrow="ALWAYS">
                <columns>
                   <TableColumn fx:id="no" text="NO" prefWidth="46" minWidth="46.0" maxWidth="46.0" styleClass="col-center"/>
-                  <TableColumn fx:id="namaKategori" text="PROYEK" prefWidth="180"/>
-                  <TableColumn fx:id="klienKolom" text="KLIEN" prefWidth="130"/>
+                  <TableColumn fx:id="namaKategori" text="PROYEK" prefWidth="210"/>
+                  <TableColumn fx:id="klienKolom" text="KLIEN" prefWidth="140"/>
                   <TableColumn fx:id="feeKolom" text="FEE" prefWidth="110"/>
+                  <TableColumn fx:id="statusKolom" text="STATUS" prefWidth="96" minWidth="96.0" maxWidth="110.0"/>
+                  <TableColumn fx:id="tugasKolom" text="TUGAS SELESAI" prefWidth="112" minWidth="112.0" maxWidth="130.0"/>
                   <TableColumn fx:id="deskripsi" text="DESKRIPSI" prefWidth="180"/>
-                  <TableColumn fx:id="daftarTugasKolom" text="TUGAS" prefWidth="230"/>
                </columns>
                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
                <placeholder>
                   <Label text="Belum ada proyek. Klik 'Tambah proyek'."/>
                </placeholder>
             </TableView>
-            <Label text="Pilih satu baris lalu klik Edit atau Hapus." styleClass="field-hint"/>
+            <Label text="Klik dua kali untuk membuka proyek, atau pilih satu baris lalu klik tombol di atas." styleClass="field-hint"/>
             </children>
          </VBox>
          </children>

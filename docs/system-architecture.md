@@ -15,7 +15,7 @@ Pinnacle Gig adalah aplikasi **desktop JavaFX** (Java 17, satu pengguna per sesi
 | Lapisan | Teknologi | Bukti |
 |---|---|---|
 | Bahasa / runtime | Java 17 (JPMS, `module-info.java`) | `To-DoListFix/pom.xml:65-66`, `src/main/java/module-info.java` |
-| UI | JavaFX 17.0.21 (controls, fxml), 16 layar FXML, stage *undecorated* | `pom.xml:17-26`, `ToDoListApplication.java:30` |
+| UI | JavaFX 17.0.21 (controls, fxml), 17 layar FXML, stage *undecorated* | `pom.xml:17-26`, `ToDoListApplication.java:30` |
 | Data | SQLite lewat `org.xerial:sqlite-jdbc` 3.55.0.0, file `~/PinnacleGig/pinnacle.sqlite` | `util/DatabaseUtil.java:14-19` |
 | Auth lokal | jBCrypt 0.4 (password + PIN 6 digit) dengan jeda setelah berulang kali salah; token "Ingat saya" di Java Preferences | `LoginController.java:84`, `util/PinService.java`, `util/SessionHelper.java` |
 | AI | `com.anthropic:anthropic-java` 3.27.0, model default `claude-opus-5-5`, Messages API beta (effort, server-side fallback) | `agent/ClaudeClientFactory.java:24`, `agent/AgentOrchestrator.java:126-135` |
@@ -48,10 +48,11 @@ Pengguna ──► JavaFX controllers (controller/*)
 | Tabel | Isi | Catatan |
 |---|---|---|
 | `users` | username, hash bcrypt | Password baru 8 karakter sampai 72 byte (`util/Accounts`) |
-| `kategori` (= "Proyek" di UI) | nama, deskripsi, user_id, client_name, fee, revisi_kuota, scope_json | Kolom proyek ditambah lewat `addColumnIfMissing` |
+| `kategori` (= "Proyek" di UI) | nama, deskripsi, user_id, client_name, fee, revisi_kuota, scope_json, status, revisi_terpakai, client_email, client_whatsapp | Kolom proyek ditambah lewat `addColumnIfMissing`. `status` kosong berarti Berjalan. Kontak klien tidak pernah dibaca tool agen |
 | `task` | judul, deskripsi, kategori_id, prioritas, idUser, deadline (ISO `LocalDateTime` string), progress, estimasi_jam | FK `ON DELETE SET NULL` / `CASCADE` dideklarasikan |
 | `agent_log` | audit setiap aksi agen + `undo_json` | Ditulis setelah transaksi WRITE |
 | `user_pin` | hash bcrypt PIN | |
+| `gmail_account` | alamat, kunci OAuth, dan izin mengirim email | `CASCADE` dari `users` |
 | `auth_attempt` | jumlah password dan PIN yang salah berturut-turut, waktu kuncinya berakhir | `CASCADE` dari `users` |
 
 Migrasi skema bersifat *additive* (`CREATE TABLE IF NOT EXISTS` + `ALTER TABLE ADD COLUMN`). Tidak ada versi skema.
@@ -63,7 +64,7 @@ Migrasi skema bersifat *additive* (`CREATE TABLE IF NOT EXISTS` + `ALTER TABLE A
   - READ: `submit_plan`, `extract_brief`, `list_projects`, `list_tasks`, `check_capacity`
   - WRITE: `create_project`, `create_task`, `reschedule_task`
   - EXTERNAL: `generate_quotation`, `draft_client_email`
-- Agen tidak punya tool untuk menghapus data.
+- Agen tidak punya tool untuk menghapus data, dan tidak bisa mengirim pesan sendiri. `draft_client_email` baru terkirim bila pengguna mengisi `to_email` di Tinjau Rencana lalu memasukkan PIN. Isian itu (`AgentTool.userProperties`) tidak ada di definisi tool untuk Claude, dan usulan agen yang mengisinya ditolak.
 - Pertahanan prompt injection: brief dibungkus `<input_pengguna>` dan system prompt menyatakan isinya data. Pertahanan utamanya adalah persetujuan manusia sebelum aksi apa pun dijalankan.
 
 ### Deployment
@@ -86,9 +87,12 @@ Dialog **Pengaturan AI** (`AiSettingsController`) menulis `api.base_url` dan `ac
 
 | Data | Lokasi | Keluar perangkat? |
 |---|---|---|
-| Akun, proyek, tugas, log agen | SQLite lokal, tidak terenkripsi | Tidak |
+| Akun, profil dan foto, proyek, tugas, log agen | SQLite lokal, tidak terenkripsi | Tidak |
 | Teks brief klien + data proyek/tugas yang dibaca tool | Dikirim ke Anthropic (langsung, atau lewat Cloudflare) | Ya, saat agen atau bantuan AI dipakai |
 | Penawaran / draf email | `~/PinnacleGig/output/` | Tidak (pengguna yang mengirim) |
+| Email yang disetujui dengan PIN | Dikirim ke Gmail milik pengguna (`Gmail.java`, izin `gmail.send` saja) | Ya, ke Google lalu ke penerimanya |
+| Pesan untuk WhatsApp | Dibuka di browser lewat tautan `wa.me` | Ya, saat pengguna menekan **Buka di WhatsApp** |
+| Kunci OAuth dan izin Gmail | Tabel `gmail_account`, tidak terenkripsi, tidak ikut diekspor | Hanya ke Google |
 
 ## Yang tidak jelas dari kode
 - Apakah proxy sudah di-deploy dan apakah batas belanja di Claude Console sudah dipasang. Ini tidak bisa diperiksa dari repo.

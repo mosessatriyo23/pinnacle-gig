@@ -72,7 +72,7 @@
                   <VBox spacing="1">
                      <children>
                         <Label fx:id="lblname" text="Pengguna" styleClass="user-name"/>
-                        <Label text="Akun &amp; privasi" styleClass="user-role"/>
+                        <Label text="Lihat profil" styleClass="user-role"/>
                      </children>
                   </VBox>
                </children>
@@ -169,7 +169,7 @@
                         <HBox spacing="10" alignment="CENTER_LEFT">
                            <children>
                               <Label text="PERSETUJUAN + PIN" styleClass="badge, badge-pink" minWidth="-Infinity" prefWidth="140.0" alignment="CENTER"/>
-                              <Label text="Penawaran &amp; draf email klien" wrapText="true" minHeight="-Infinity" styleClass="hitl-text"/>
+                              <Label text="Penawaran &amp; email klien" wrapText="true" minHeight="-Infinity" styleClass="hitl-text"/>
                            </children>
                         </HBox>
                      </children>

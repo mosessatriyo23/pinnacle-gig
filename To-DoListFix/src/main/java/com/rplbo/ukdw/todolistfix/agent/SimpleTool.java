@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /** Implementasi AgentTool berbasis builder, supaya definisi tool ringkas. */
 public final class SimpleTool implements AgentTool {
@@ -24,6 +25,8 @@ public final class SimpleTool implements AgentTool {
     private final RiskLevel risk;
     private final Map<String, Object> properties;
     private final List<String> required;
+    private final Map<String, Object> userProperties;
+    private final Predicate<Map<String, Object>> sends;
     private final Handler summarizer;
     private final Check readyCheck;
     private final Handler handler;
@@ -35,6 +38,8 @@ public final class SimpleTool implements AgentTool {
         this.risk = b.risk;
         this.properties = Collections.unmodifiableMap(new LinkedHashMap<>(b.properties));
         this.required = List.copyOf(b.required);
+        this.userProperties = Collections.unmodifiableMap(new LinkedHashMap<>(b.userProperties));
+        this.sends = b.sends;
         this.summarizer = b.summarizer;
         this.readyCheck = b.readyCheck;
         this.handler = b.handler;
@@ -68,6 +73,8 @@ public final class SimpleTool implements AgentTool {
     @Override public RiskLevel risk() { return risk; }
     @Override public Map<String, Object> properties() { return properties; }
     @Override public List<String> required() { return required; }
+    @Override public Map<String, Object> userProperties() { return userProperties; }
+    @Override public boolean sends(Map<String, Object> input) { return sends.test(input); }
 
     @Override
     public String summarize(ToolContext ctx, Map<String, Object> input) throws Exception {
@@ -101,6 +108,8 @@ public final class SimpleTool implements AgentTool {
         private final RiskLevel risk;
         private final Map<String, Object> properties = new LinkedHashMap<>();
         private final List<String> required = new ArrayList<>();
+        private final Map<String, Object> userProperties = new LinkedHashMap<>();
+        private Predicate<Map<String, Object>> sends = input -> false;
         private Handler summarizer;
         private Check readyCheck;
         private Handler handler;
@@ -115,6 +124,18 @@ public final class SimpleTool implements AgentTool {
         /** Properti sederhana: type = string / number / integer / boolean. */
         public Builder prop(String key, String type, String desc, boolean isRequired) {
             return schema(key, ordered("type", type, "description", desc), isRequired);
+        }
+
+        /** Lihat {@link AgentTool#userProperties}. */
+        public Builder userProp(String key, String desc) {
+            userProperties.put(key, ordered("type", "string", "description", desc));
+            return this;
+        }
+
+        /** Lihat {@link AgentTool#sends}. */
+        public Builder sends(Predicate<Map<String, Object>> sends) {
+            this.sends = sends;
+            return this;
         }
 
         /** Array berisi string. */

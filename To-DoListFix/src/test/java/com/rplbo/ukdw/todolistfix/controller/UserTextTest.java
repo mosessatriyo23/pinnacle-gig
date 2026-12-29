@@ -38,8 +38,9 @@ class UserTextTest {
 
     @Test
     void dialogsNeverShowRawExceptionMessages() throws IOException {
-        // Pesan InvalidException ditulis untuk pengguna, jadi boleh.
+        // Pesan InvalidException dan ProfilePhoto.Unusable ditulis untuk pengguna, jadi boleh.
         assertEquals(List.of("EditTugasController.java: DialogUtil.showWarning(\"Periksa isian\", e.getMessage()",
+                        "SettingsController.java: DialogUtil.showError(\"Foto tidak bisa dipakai\", e.getMessage()",
                         "TambahTugasController.java: DialogUtil.showWarning(\"Periksa isian\", e.getMessage()"),
                 matches("DialogUtil\\.show\\w+\\([^;]*?getMessage\\(\\)").stream().sorted().toList());
     }

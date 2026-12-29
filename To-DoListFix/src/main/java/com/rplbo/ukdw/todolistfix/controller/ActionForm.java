@@ -30,6 +30,8 @@ final class ActionForm extends VBox {
     private static final Set<String> HIDDEN = Set.of("task_id");
 
     private final AgentTool tool;
+    /** Isian yang diusulkan agen dan yang hanya boleh diisi pengguna. */
+    private final Map<String, Object> schemas = new LinkedHashMap<>();
     private final Map<String, Object> original;
     private final Map<String, Node> controls = new LinkedHashMap<>();
 
@@ -40,11 +42,14 @@ final class ActionForm extends VBox {
         setPadding(new Insets(6, 20, 6, 20));
         setPrefWidth(460);
 
-        // Field wajib dulu (urutan skema), lalu field opsional.
-        List<String> keys = new ArrayList<>(tool.required());
+        schemas.putAll(tool.userProperties());
+        schemas.putAll(tool.properties());
+        // Yang harus diisi pengguna dulu, lalu field wajib (urutan skema), lalu field opsional.
+        List<String> keys = new ArrayList<>(tool.userProperties().keySet());
+        keys.addAll(tool.required());
         tool.properties().keySet().stream().filter(k -> !keys.contains(k)).sorted().forEach(keys::add);
         for (String key : keys) {
-            if (tool.properties().get(key) == null || HIDDEN.contains(key)) continue;
+            if (schemas.get(key) == null || HIDDEN.contains(key)) continue;
             Label label = new Label(label(key) + (tool.required().contains(key) ? " *" : ""));
             label.getStyleClass().add("field-label");
             Node control = control(key, input.get(key));
@@ -58,7 +63,7 @@ final class ActionForm extends VBox {
     double estimatedHeight() {
         double items = controls.values().stream().filter(QuotationItemsEditor.class::isInstance)
                 .mapToInt(n -> ((QuotationItemsEditor) n).size()).sum();
-        return 70 * controls.size() + 46 * items;
+        return 70 * controls.size() + 46 * items + (controls.containsKey("body") ? 100 : 0);
     }
 
     Node control(String key) { return controls.get(key); }
@@ -85,7 +90,7 @@ final class ActionForm extends VBox {
             TextArea area = new TextArea("array".equals(type)
                     ? String.join("\n", list.stream().map(String::valueOf).toList()) : display(value));
             area.setWrapText(true);
-            area.setPrefRowCount("array".equals(type) ? 3 : 4);
+            area.setPrefRowCount("array".equals(type) ? 3 : "body".equals(key) ? 9 : 4);
             if ("array".equals(type)) area.setPromptText("Satu item per baris");
             return area;
         }
@@ -152,7 +157,7 @@ final class ActionForm extends VBox {
 
     @SuppressWarnings("unchecked")
     private Map<String, Object> schema(String key) {
-        return (Map<String, Object>) tool.properties().get(key);
+        return (Map<String, Object>) schemas.get(key);
     }
 
     private String type(String key) { return String.valueOf(schema(key).get("type")); }

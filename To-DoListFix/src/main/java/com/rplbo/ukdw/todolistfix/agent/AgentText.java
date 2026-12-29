@@ -35,7 +35,7 @@ public final class AgentText {
             "create_task", "Buat tugas",
             "reschedule_task", "Geser deadline tugas",
             "generate_quotation", "Buat penawaran harga",
-            "draft_client_email", "Draf email ke klien");
+            "draft_client_email", "Email ke klien");
 
     private static final Map<String, String> FIELDS = Map.ofEntries(
             Map.entry("title", "Judul tugas"), Map.entry("deadline", "Deadline"),
@@ -47,8 +47,9 @@ public final class AgentText {
             Map.entry("new_deadline", "Deadline baru"), Map.entry("reason", "Alasan"),
             Map.entry("valid_until", "Berlaku sampai"), Map.entry("payment_terms", "Termin pembayaran"),
             Map.entry("notes", "Catatan"),
-            Map.entry("to_name", "Penerima"), Map.entry("subject", "Subjek"),
-            Map.entry("body", "Isi email"), Map.entry("items", "Rincian harga"));
+            Map.entry("to_name", "Nama penerima"), Map.entry("to_email", "Email penerima"),
+            Map.entry("to_whatsapp", "Nomor WhatsApp penerima"), Map.entry("subject", "Subjek"),
+            Map.entry("body", "Isi pesan"), Map.entry("items", "Rincian harga"));
 
     private AgentText() {}
 

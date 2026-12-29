@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix;
 
+import com.rplbo.ukdw.todolistfix.controller.ProjectController;
 import com.rplbo.ukdw.todolistfix.controller.AgentScreens;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.css.PseudoClass;
@@ -49,8 +50,8 @@ class ContrastTest {
     private static final String STYLES = ToDoListApplication.class.getResource("/com/rplbo/ukdw/css/styles.css").toExternalForm();
     private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
     private static final List<String> SHELL = List.of("todolist", "agent", "reviewplan", "semuatugas", "prioritas",
-            "kategori", "activitylog", "akun", "tambahtugas");
-    private static final List<String> WINDOWS = List.of("login", "register", "edittugas", "formkategori", "pengaturanai");
+            "kategori", "proyek", "activitylog", "pengaturan", "pengaturan#tabAi", "pengaturan#tabMail", "pengaturan#tabData", "tambahtugas");
+    private static final List<String> WINDOWS = List.of("login", "register", "edittugas", "formkategori", "pengaturanai", "pengaturangmail");
 
     @TempDir
     Path tmp;
@@ -101,7 +102,10 @@ class ContrastTest {
             return null;
         });
         LocalDate today = LocalDate.now();
-        sql("INSERT INTO kategori (id, nama_kategori, user_id, client_name, fee) VALUES (1, 'Batik Larasati', 1, 'Larasati', 1500000)");
+        sql("INSERT INTO kategori (id, nama_kategori, user_id, client_name, fee, revisi_kuota, revisi_terpakai) VALUES (1, 'Batik Larasati', 1, 'Larasati', 1500000, 1, 1), "
+                + "(2, 'Logo', 1, NULL, NULL, NULL, NULL)");
+        sql("UPDATE kategori SET status = 'Selesai' WHERE id = 2");
+        fx(() -> { ProjectController.open(1); return null; });
         sql("INSERT INTO task (id, judul, deskripsi, prioritas, deadline, idUser, kategori_id, estimasi_jam, progress) VALUES "
                 + "(1, 'Terlambat', 'Isi', 1, '" + today.minusDays(1) + "T23:59', 1, 1, 45, 'Belum Selesai'), "
                 + "(2, 'Hari ini', 'Isi', 0, '" + today + "T23:59', 1, 1, 3, 'Belum Selesai'), "
@@ -110,7 +114,7 @@ class ContrastTest {
         AgentScreens.showPlan(tmp);
         visit(List.of("agent", "reviewplan"), check, problems);
         fillQuotationProfile();
-        visit(List.of("reviewplan", "akun"), check, problems);
+        visit(List.of("reviewplan", "pengaturan"), check, problems);
         AgentScreens.rejectFirstAndRun();
         visit(List.of("reviewplan", "activitylog"), check, problems);
         return problems;

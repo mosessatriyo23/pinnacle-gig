@@ -3,16 +3,21 @@ package com.rplbo.ukdw.todolistfix.controller;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Control;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
@@ -27,6 +32,7 @@ final class FormDialog {
     private final Dialog<ButtonType> dialog = new Dialog<>();
     private final Label message = new Label();
     private final Node body;
+    private TextInputControl start;
 
     FormDialog(Window owner, String title, String subtitle, Node body) {
         this.body = body;
@@ -50,12 +56,12 @@ final class FormDialog {
         message.setPrefWidth(WIDTH);
         message.setPadding(new Insets(0, 20, 0, 20));
         message.setId("formMessage");
-        show("", false);
+        showProblem("");
         pane.setContent(new VBox(6, body, message));
     }
 
     /** Kolom dengan label di atasnya. */
-    static VBox field(String label, TextField input) {
+    static VBox field(String label, Control input) {
         Label name = new Label(label);
         name.getStyleClass().add("field-label");
         name.setLabelFor(input);
@@ -70,18 +76,21 @@ final class FormDialog {
         return box;
     }
 
-    void showProblem(String text) { show(text, false); }
+    void showProblem(String text) { show(text, "form-error"); }
 
-    void showSuccess(String text) { show(text, true); }
+    void showSuccess(String text) { show(text, "auth-success"); }
 
-    private void show(String text, boolean success) {
-        message.getStyleClass().removeAll("form-error", "auth-success");
-        message.getStyleClass().add(success ? "auth-success" : "form-error");
+    private void show(String text, String style) {
+        message.getStyleClass().removeAll("form-error", "auth-success", "field-hint");
+        message.getStyleClass().add(style);
         message.setText(text);
         message.setVisible(!text.isEmpty());
         message.setManaged(!text.isEmpty());
         if (dialog.isShowing()) dialog.getDialogPane().getScene().getWindow().sizeToScene();
     }
+
+    /** Kolom yang langsung bisa diketik, untuk dialog yang kolom awalnya sudah terisi. */
+    void startAt(TextInputControl input) { start = input; }
 
     Window window() { return dialog.getDialogPane().getScene().getWindow(); }
 
@@ -92,35 +101,79 @@ final class FormDialog {
      * @param check  memeriksa dan menjalankan aksinya; mengembalikan pesan kesalahan, atau null bila berhasil
      * @return true bila berhasil
      */
-    boolean ask(String action, Callable<String> check) { return ask(action, false, check); }
+    boolean ask(String action, Callable<String> check) { return ask(new SimpleStringProperty(action), false, check, null, null); }
 
     /** Seperti {@link #ask}, untuk aksi yang tidak bisa dibatalkan: tombolnya merah dan tidak dijalankan dengan Enter. */
-    boolean askDanger(String action, Callable<String> check) { return ask(action, true, check); }
+    boolean askDanger(String action, Callable<String> check) { return ask(new SimpleStringProperty(action), true, check, null, null); }
 
-    private boolean ask(String action, boolean danger, Callable<String> check) {
+    /**
+     * Seperti {@link #ask}, untuk aksi yang bisa lama. Setelah {@code check} berhasil, {@code work} berjalan di latar dan
+     * dialognya terkunci sampai selesai. Bila gagal, isiannya tetap ada dan bisa dicoba lagi.
+     *
+     * @param busy teks selama {@code work} berjalan
+     */
+    boolean askWhile(ObservableValue<String> action, String busy, Callable<String> check, Callable<String> work) {
+        return ask(action, false, check, busy, work);
+    }
+
+    private boolean ask(ObservableValue<String> action, boolean danger, Callable<String> check, String busy, Callable<String> work) {
         ButtonType cancel = new ButtonType("Batal", ButtonBar.ButtonData.CANCEL_CLOSE);
-        ButtonType ok = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
+        ButtonType ok = new ButtonType(action.getValue(), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(cancel, ok);
         Button confirm = (Button) dialog.getDialogPane().lookupButton(ok);
+        confirm.textProperty().bind(action);
         if (danger) {
             confirm.setDefaultButton(false);
             confirm.getStyleClass().add("btn-danger");
         }
         confirm.addEventFilter(ActionEvent.ACTION, e -> {
-            String problem;
-            try {
-                problem = check.call();
-            } catch (Exception failure) {
-                AppLog.error("Dialog \"" + dialog.getTitle() + "\" gagal", failure);
-                problem = "Data aplikasi tidak bisa dibaca atau disimpan. Coba lagi." + AppLog.locationHint();
-            }
-            if (problem == null) return;
+            String problem = attempt(check);
+            if (problem == null && work == null) return;
             e.consume();
-            showProblem(problem);
+            if (problem == null) start(ok, busy, work);
+            else showProblem(problem);
         });
         // Setelah tampil, JavaFX memindahkan fokus ke tombol utama; kolom pertama difokuskan sesudahnya.
-        dialog.setOnShown(e -> Platform.runLater(() -> focusFirstField(body)));
+        dialog.setOnShown(e -> Platform.runLater(() -> {
+            if (start == null) {
+                focusFirstField(body);
+            } else {
+                start.requestFocus();
+                start.end();
+            }
+        }));
         return dialog.showAndWait().filter(ok::equals).isPresent();
+    }
+
+    private String attempt(Callable<String> action) {
+        try {
+            return action.call();
+        } catch (Exception failure) {
+            AppLog.error("Dialog \"" + dialog.getTitle() + "\" gagal", failure);
+            return "Data aplikasi tidak bisa dibaca atau disimpan. Coba lagi." + AppLog.locationHint();
+        }
+    }
+
+    private void start(ButtonType ok, String busy, Callable<String> work) {
+        show(busy, "field-hint");
+        lock(true);
+        Thread worker = new Thread(() -> {
+            String problem = attempt(work);
+            Platform.runLater(() -> {
+                lock(false);
+                if (problem == null) dialog.setResult(ok); // sekaligus menutup dialog
+                else showProblem(problem);
+            });
+        }, "pinnacle-dialog");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    /** Selama aksinya berjalan, isian tidak bisa diubah dan dialog tidak bisa ditutup. */
+    private void lock(boolean locked) {
+        body.setDisable(locked);
+        dialog.getDialogPane().getButtonTypes().forEach(b -> dialog.getDialogPane().lookupButton(b).setDisable(locked));
+        dialog.setOnCloseRequest(locked ? Event::consume : null);
     }
 
     private static boolean focusFirstField(Node node) {

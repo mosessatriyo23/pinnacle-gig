@@ -1,6 +1,7 @@
 package com.rplbo.ukdw.todolistfix;
 
-import com.rplbo.ukdw.todolistfix.controller.AccountController;
+import com.rplbo.ukdw.todolistfix.controller.SettingsController;
+import com.rplbo.ukdw.todolistfix.controller.UserCard;
 import javafx.event.Event;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -25,7 +26,7 @@ import javafx.stage.Stage;
  * <ul>
  *   <li>elemen yang hanya punya handler klik mouse (item sidebar, tombol ikon) bisa dijangkau
  *       dengan Tab dan dijalankan dengan Enter/Spasi, lengkap dengan nama untuk pembaca layar;</li>
- *   <li>kartu nama pengguna di sidebar membuka halaman akun;</li>
+ *   <li>kartu pengguna di sidebar terisi dan membuka profilnya, dan menu "Pengaturan" ada di setiap halaman;</li>
  *   <li>tombol minimize di topbar layar aplikasi (jendelanya tanpa bingkai Windows).</li>
  * </ul>
  */
@@ -33,14 +34,19 @@ public final class ShellChrome {
 
     private static final String DONE = "pinnacle.chrome";
     private static final String MINIMIZE_ICON = "M5 12h14";
+    private static final String SETTINGS_ICON = "M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z";
 
     private ShellChrome() {}
 
     static void decorate(Parent root, Stage stage) {
         if (root == null || root.getProperties().containsKey(DONE)) return;
         root.getProperties().put(DONE, Boolean.TRUE);
-        Node account = root.lookup(".user-card");
-        if (account != null) makeClickable(account, "Akun dan privasi", AccountController::open);
+        Node card = root.lookup(".user-card");
+        if (card != null) {
+            UserCard.show(root);
+            makeClickable(card, "Lihat profil", SettingsController::open);
+            addSettingsItem((Pane) card.getParent(), card, root.getStyleClass().contains("settings-page"));
+        }
         makeKeyboardReachable(root);
         if (root.getStyleClass().contains("app-shell")) addMinimizeButton(root, stage);
     }
@@ -102,6 +108,21 @@ public final class ShellChrome {
             }
         }
         return null;
+    }
+
+    /** Menu terakhir, tepat di atas ruang kosong yang memisahkan menu dari kartu pengguna. */
+    private static void addSettingsItem(Pane sidebar, Node card, boolean active) {
+        SVGPath icon = new SVGPath();
+        icon.setContent(SETTINGS_ICON);
+        icon.getStyleClass().add("nav-icon");
+        Label label = new Label("Pengaturan");
+        label.getStyleClass().add("nav-label");
+        HBox item = new HBox(icon, label);
+        item.setId("btnSettings");
+        item.getStyleClass().add("nav-item");
+        if (active) item.getStyleClass().add("active");
+        makeClickable(item, "Pengaturan", SettingsController::open);
+        sidebar.getChildren().add(sidebar.getChildren().indexOf(card) - 1, item);
     }
 
     private static void addMinimizeButton(Parent root, Stage stage) {

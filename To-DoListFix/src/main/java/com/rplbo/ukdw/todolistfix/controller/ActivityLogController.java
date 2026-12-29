@@ -23,8 +23,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 
-import java.awt.Desktop;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -35,7 +33,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -47,7 +44,6 @@ public class ActivityLogController {
     private static final int LIMIT = 300;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
-    @FXML private Label lblname;
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
     @FXML private Label lblCountRuns;
@@ -68,7 +64,7 @@ public class ActivityLogController {
 
     @FXML
     public void initialize() {
-        ShellSupport.init(lblname, lblJmMntDtk, lblTglBlnThn);
+        ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
         String[][] filters = {{"ALL", "Semua"}, {"EXECUTED", "Dijalankan"}, {"REJECTED", "Ditolak"},
                 {"UNDONE", "Dibatalkan"}, {"FAILED", "Gagal"}};
         for (String[] f : filters) {
@@ -112,7 +108,7 @@ public class ActivityLogController {
             }
         }
         entries = list;
-        lblCountRuns.setText(list.stream().map(Entry::runId).distinct().count() + " rencana agen");
+        lblCountRuns.setText(list.stream().map(Entry::runId).filter(id -> !manual(id)).distinct().count() + " rencana agen");
         lblCountExecuted.setText(count("EXECUTED") + " dijalankan");
         lblCountRejected.setText(count("REJECTED") + " ditolak");
         lblCountUndone.setText(count("UNDONE") + " dibatalkan");
@@ -167,6 +163,9 @@ public class ActivityLogController {
         }
     }
 
+    /** Pesan atau penawaran yang dibuat pengguna sendiri, tanpa agen. */
+    private static boolean manual(String runId) { return runId != null && runId.startsWith(ClientDialogs.RUN_PREFIX); }
+
     private static String dayText(LocalDate day) {
         LocalDate today = LocalDate.now();
         if (day.equals(today)) return "Hari ini";
@@ -176,7 +175,7 @@ public class ActivityLogController {
 
     private Node runCard(String runId, List<Entry> all, List<Entry> shown) {
         LocalDateTime at = all.get(0).at();
-        Label title = new Label("Rencana agen");
+        Label title = new Label(manual(runId) ? "Dari halaman Proyek" : "Rencana agen");
         title.getStyleClass().add("action-title");
         Label time = new Label(at == null ? "" : at.format(TIME));
         time.getStyleClass().add("trace-time");
@@ -284,49 +283,13 @@ public class ActivityLogController {
         return b;
     }
 
-    /**
-     * File penawaran atau draf email yang dibuat aksi EXTERNAL, bila masih ada. Alamatnya berasal dari teks di
-     * database, jadi hanya dokumen yang benar-benar berada di folder output aplikasi yang diterima.
-     */
+    /** File penawaran atau draf email yang dibuat aksi EXTERNAL, bila masih ada. */
     static Path outputFile(Entry e) {
-        if (e.risk() != RiskLevel.EXTERNAL || !"EXECUTED".equals(e.status()) || e.result() == null) return null;
-        int idx = e.result().indexOf(": ");
-        if (idx < 0) return null;
-        try {
-            // toRealPath menguraikan ".." dan symlink sebelum foldernya dibandingkan.
-            Path file = Path.of(e.result().substring(idx + 2).trim()).toRealPath();
-            String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-            boolean document = name.endsWith(".html") || name.endsWith(".txt");
-            boolean ours = file.startsWith(AgentSession.executor().outputDir().toRealPath());
-            return document && ours && Files.isRegularFile(file) ? file : null;
-        } catch (Exception ex) {
-            return null;
-        }
+        return e.risk() == RiskLevel.EXTERNAL && "EXECUTED".equals(e.status()) ? OutputFiles.find(e.result()) : null;
     }
 
     private void openFile(Entry e) {
-        Path file = outputFile(e); // diperiksa lagi: file bisa berubah sejak layar dibuka
-        if (file == null) {
-            DialogUtil.showWarning("File tidak ditemukan", "File ini sudah dipindahkan, diganti, atau dihapus.");
-            reload();
-            return;
-        }
-        if (!Desktop.isDesktopSupported()) {
-            DialogUtil.showWarning("File tidak bisa dibuka dari sini", "Buka lewat File Explorer: " + file);
-            return;
-        }
-        // Desktop.open bisa lambat; jangan blok thread UI.
-        Thread t = new Thread(() -> {
-            try {
-                Desktop.getDesktop().open(file.toFile());
-            } catch (Exception ex) {
-                AppLog.error("Gagal membuka file hasil", ex);
-                javafx.application.Platform.runLater(() ->
-                        DialogUtil.showError("File tidak bisa dibuka", "Buka lewat File Explorer: " + file));
-            }
-        }, "open-file");
-        t.setDaemon(true);
-        t.start();
+        if (!OutputFiles.open(e.result())) reload(); // file bisa berubah sejak layar dibuka
     }
 
     private void undoAction(Entry e) {
@@ -345,7 +308,7 @@ public class ActivityLogController {
 
     private void undoRun(String runId, long count) {
         if (!DialogUtil.showConfirm("Batalkan semua perubahan?",
-                count + " perubahan dari rencana ini dikembalikan. File penawaran atau draf email tidak ikut terhapus.", "Batalkan semua")) {
+                count + " perubahan dari rencana ini dikembalikan. File yang sudah dibuat dan email yang sudah terkirim tidak ikut dibatalkan.", "Batalkan semua")) {
             return;
         }
         try {

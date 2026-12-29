@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -23,7 +24,8 @@ import java.util.function.Function;
  * - Semua aksi WRITE dijalankan dalam SATU transaksi SQLite: satu gagal, semuanya dibatalkan.
  * - Log aksi WRITE (termasuk data undo) ditulis di transaksi yang sama. Log gagal => perubahan ikut dibatalkan,
  *   jadi tidak pernah ada perubahan tanpa jejak dan tanpa Undo.
- * - Aksi EXTERNAL dijalankan setelah transaksi berhasil, dan hanya bila PIN sudah diverifikasi.
+ * - Aksi EXTERNAL dijalankan setelah transaksi berhasil, dan hanya bila PIN sudah diverifikasi. Yang mengirim pesan
+ *   ke klien dijalankan paling akhir, dan hanya bila semua dokumennya berhasil dibuat.
  */
 public final class PlanExecutor {
 
@@ -58,7 +60,7 @@ public final class PlanExecutor {
         List<String> problems = new ArrayList<>();
         List<PendingAction> before = new ArrayList<>();
         for (PendingAction a : approved) {
-            Exception invalid = ToolInputs.validate(a.tool(), a.input());
+            Exception invalid = ToolInputs.validateReviewed(a.tool(), a.input());
             if (invalid == null) {
                 try {
                     ToolContext ctx = new ToolContext(userId, conn, outputDir, List.copyOf(before));
@@ -124,12 +126,17 @@ public final class PlanExecutor {
                 }
             }
 
-            // 2. EXTERNAL: hanya kalau semua WRITE berhasil
-            for (PendingAction a : approved) {
-                if (a.risk() != RiskLevel.EXTERNAL) continue;
-                if (!allOk) {
+            // 2. EXTERNAL: hanya kalau semua WRITE berhasil. Pesan yang terkirim tidak bisa ditarik, jadi paling akhir.
+            boolean dataSaved = allOk;
+            boolean documentsSaved = true;
+            List<PendingAction> externals = approved.stream().filter(a -> a.risk() == RiskLevel.EXTERNAL)
+                    .sorted(Comparator.comparing(a -> a.tool().sends(a.input()))).toList();
+            for (PendingAction a : externals) {
+                boolean sends = a.tool().sends(a.input());
+                if (!dataSaved || sends && !documentsSaved) {
                     a.setStatus(PendingAction.Status.FAILED);
-                    a.setResult("Tidak dijalankan karena perubahan data dibatalkan.");
+                    a.setResult(dataSaved ? "Tidak dikirim karena dokumen di rencana ini gagal dibuat."
+                            : "Tidak dijalankan karena perubahan data dibatalkan.");
                     continue;
                 }
                 try {
@@ -138,6 +145,7 @@ public final class PlanExecutor {
                 } catch (Exception e) {
                     AppLog.error("Aksi " + a.tool().name() + " gagal", e);
                     allOk = false;
+                    documentsSaved &= sends;
                     a.setStatus(PendingAction.Status.FAILED);
                     // Pesan IOException dari Java hanya berupa path, jadi jelaskan sendiri.
                     a.setResult(e instanceof IOException ? "Dokumen tidak bisa disimpan di " + outputDir

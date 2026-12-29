@@ -1,32 +1,27 @@
 package com.rplbo.ukdw.todolistfix.dao;
 
-import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
-import com.rplbo.ukdw.todolistfix.model.Task;
+import com.rplbo.ukdw.todolistfix.model.ProjectStatus;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 
 import java.sql.*;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 public class KategoriDAOManager implements KategoriDao {
 
-    private TaskDao taskDao;
-
-    public KategoriDAOManager() {
-        this.taskDao = new TaskDAOManager();
-    }
-
-    /** Isi kolom proyek klien (client_name, fee, revisi_kuota) dari baris hasil query. */
+    /** Isi kolom proyek klien dari baris hasil {@link #SELECT}. */
     private static Kategori withProjectFields(Kategori k, ResultSet rs) throws SQLException {
         k.setClientName(rs.getString("client_name"));
         long fee = rs.getLong("fee");
         k.setFee(rs.wasNull() ? null : fee);
         int revisi = rs.getInt("revisi_kuota");
         k.setRevisiKuota(rs.wasNull() ? null : revisi);
+        k.setRevisiTerpakai(rs.getInt("revisi_terpakai"));
+        k.setStatus(ProjectStatus.of(rs.getString("status")));
+        k.setClientEmail(rs.getString("client_email"));
+        k.setClientWhatsapp(rs.getString("client_whatsapp"));
+        k.setJumlahTugas(rs.getInt("jumlah_tugas"), rs.getInt("jumlah_selesai"));
         return k;
     }
 
@@ -90,43 +85,60 @@ public class KategoriDAOManager implements KategoriDao {
      }
 
 
+    private static final String SELECT = "SELECT k.*, "
+            + "(SELECT COUNT(*) FROM task t WHERE t.kategori_id = k.id) AS jumlah_tugas, "
+            + "(SELECT COUNT(*) FROM task t WHERE t.kategori_id = k.id AND t.progress = 'Selesai') AS jumlah_selesai "
+            + "FROM kategori k WHERE k.user_id = ?";
+
     @Override
     public List<Kategori> getKategoriByUserId(int userId) throws SQLException {
-        List<Kategori> daftarKategoriHasil = new ArrayList<>();
-        String sqlKategori = "SELECT id, nama_kategori, deskripsi, user_id, client_name, fee, revisi_kuota FROM kategori WHERE user_id = ?";
-        List<Task> semuaTugasPengguna;
-        try {
-            semuaTugasPengguna = taskDao.getTaskByUser(userId);
-            if (semuaTugasPengguna == null) semuaTugasPengguna = Collections.emptyList();
-        } catch (SQLException e) {
-            AppLog.error("Gagal mengambil tugas untuk daftar proyek", e);
-            semuaTugasPengguna = Collections.emptyList();
-        }
-
-        Map<Integer, List<Task>> tugasPerKategoriMap = semuaTugasPengguna.stream()
-                .filter(task -> task.getKategoriId() != null)
-                .collect(Collectors.groupingBy(Task::getKategoriId));
-
-        try (Connection conn = DatabaseUtil.getConnection();
-             PreparedStatement pstmtKategori = conn.prepareStatement(sqlKategori)) {
-            pstmtKategori.setInt(1, userId);
-            try (ResultSet rsKategori = pstmtKategori.executeQuery()) {
-                while (rsKategori.next()) {
-                    int kategoriIdDb = rsKategori.getInt("id");
-                    String namaKategoriDb = rsKategori.getString("nama_kategori");
-                    String deskripsiDb = rsKategori.getString("deskripsi");
-                    Kategori kategori = withProjectFields(new Kategori(kategoriIdDb, namaKategoriDb, deskripsiDb, userId), rsKategori);
-                    List<Task> tugasUntukKategoriIni = tugasPerKategoriMap.get(kategoriIdDb);
-                    if (tugasUntukKategoriIni != null) {
-                        kategori.setDaftarTugas(tugasUntukKategoriIni);
-                    }
-                    daftarKategoriHasil.add(kategori);
-                }
-            }
-        } catch (SQLException e) {
-            throw e;
-        }
-        return daftarKategoriHasil;
+        return query(SELECT + " ORDER BY CASE k.status WHEN 'Selesai' THEN 1 WHEN 'Lunas' THEN 2 ELSE 0 END, k.id", userId);
     }
 
+    @Override
+    public Kategori findKategori(int id, int userId) throws SQLException {
+        List<Kategori> found = query(SELECT + " AND k.id = ?", userId, id);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    private static List<Kategori> query(String sql, int... args) throws SQLException {
+        List<Kategori> projects = new ArrayList<>();
+        try (Connection conn = DatabaseUtil.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < args.length; i++) ps.setInt(i + 1, args[i]);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    projects.add(withProjectFields(new Kategori(rs.getInt("id"), rs.getString("nama_kategori"),
+                            rs.getString("deskripsi"), rs.getInt("user_id")), rs));
+                }
+            }
+        }
+        return projects;
+    }
+
+    @Override
+    public boolean updateStatus(int id, int userId, ProjectStatus status) throws SQLException {
+        return update("status = ?", id, userId, status.stored());
+    }
+
+    @Override
+    public boolean updateRevisiTerpakai(int id, int userId, int jumlah) throws SQLException {
+        return update("revisi_terpakai = ?", id, userId, jumlah <= 0 ? null : jumlah);
+    }
+
+    @Override
+    public boolean updateKontak(int id, int userId, String email, String whatsapp) throws SQLException {
+        return update("client_email = ?, client_whatsapp = ?", id, userId, email, whatsapp);
+    }
+
+    /** @param columns potongan SQL tetap dari kelas ini, bukan masukan pengguna. */
+    private static boolean update(String columns, int id, int userId, Object... values) throws SQLException {
+        try (Connection conn = DatabaseUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE kategori SET " + columns + " WHERE id = ? AND user_id = ?")) {
+            int i = 1;
+            for (Object value : values) ps.setObject(i++, value);
+            ps.setInt(i++, id);
+            ps.setInt(i, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
 }

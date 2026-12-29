@@ -4,6 +4,7 @@ module com.rplbo.ukdw.todolistfix {
     requires java.desktop;
     requires java.sql;
     requires java.logging;
+    requires java.net.http;
     requires jbcrypt;
     requires java.prefs;
     requires com.anthropic.core;
