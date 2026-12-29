@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.rplbo.ukdw.todolistfix.ClickableHBox?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
@@ -25,44 +26,44 @@
                </children>
             </HBox>
             <Label text="MENU UTAMA" styleClass="nav-section"/>
-            <HBox fx:id="btnHome" styleClass="nav-item" onMouseClicked="#handleHomeClick">
+            <ClickableHBox fx:id="btnHome" styleClass="nav-item" onMouseClicked="#handleHomeClick">
                <children>
                   <SVGPath fx:id="lgHome" content="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9" styleClass="nav-icon"/>
                   <Label fx:id="lblHome" text="Dashboard" styleClass="nav-label"/>
                </children>
-            </HBox>
-            <HBox fx:id="btnAgent" styleClass="nav-item" onMouseClicked="#handleAgentClick">
+            </ClickableHBox>
+            <ClickableHBox fx:id="btnAgent" styleClass="nav-item" onMouseClicked="#handleAgentClick">
                <children>
                   <SVGPath fx:id="lgAgent" content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="nav-icon"/>
                   <Label fx:id="lblAgent" text="Agen AI" styleClass="nav-label"/>
                </children>
-            </HBox>
-            <HBox fx:id="btnLog" styleClass="nav-item" onMouseClicked="#handleLogClick">
+            </ClickableHBox>
+            <ClickableHBox fx:id="btnLog" styleClass="nav-item" onMouseClicked="#handleLogClick">
                <children>
                   <SVGPath fx:id="lgLog" content="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" styleClass="nav-icon"/>
                   <Label fx:id="lblLog" text="Log Aktivitas" styleClass="nav-label"/>
                </children>
-            </HBox>
-            <HBox fx:id="btnSemuaTugas" styleClass="nav-item" onMouseClicked="#handleSemuaTugasClick">
+            </ClickableHBox>
+            <ClickableHBox fx:id="btnSemuaTugas" styleClass="nav-item" onMouseClicked="#handleSemuaTugasClick">
                <children>
                   <SVGPath fx:id="lgSemuaTugas" content="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" styleClass="nav-icon"/>
                   <Label fx:id="lblSemuaTugas1" text="Semua Tugas" styleClass="nav-label"/>
                </children>
-            </HBox>
-            <HBox fx:id="btnKategori" styleClass="nav-item" onMouseClicked="#handleKategoriClick">
+            </ClickableHBox>
+            <ClickableHBox fx:id="btnKategori" styleClass="nav-item" onMouseClicked="#handleKategoriClick">
                <children>
                   <SVGPath fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="nav-icon"/>
                   <Label fx:id="lblKategori1" text="Proyek" styleClass="nav-label"/>
                </children>
-            </HBox>
-            <HBox fx:id="btnPrioritas" styleClass="nav-item, active" onMouseClicked="#handlePrioritasClick">
+            </ClickableHBox>
+            <ClickableHBox fx:id="btnPrioritas" styleClass="nav-item, active" onMouseClicked="#handlePrioritasClick">
                <children>
                   <SVGPath fx:id="lgPrioritas" content="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" styleClass="nav-icon"/>
                   <Label fx:id="lblPrioritas1" text="Prioritas" styleClass="nav-label"/>
                </children>
-            </HBox>
+            </ClickableHBox>
             <Region VBox.vgrow="ALWAYS"/>
-            <HBox styleClass="user-card">
+            <ClickableHBox styleClass="user-card">
                <children>
                   <StackPane styleClass="avatar">
                      <children>
@@ -79,19 +80,19 @@
                <VBox.margin>
                   <Insets bottom="6.0" top="6.0"/>
                </VBox.margin>
-            </HBox>
-            <HBox fx:id="btnLogOut" styleClass="nav-item" onMouseClicked="#handleLogoutClick">
+            </ClickableHBox>
+            <ClickableHBox fx:id="btnLogOut" styleClass="nav-item" onMouseClicked="#handleLogoutClick">
                <children>
                   <SVGPath fx:id="lgLogOut" content="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4" styleClass="nav-icon"/>
                   <Label fx:id="lblLogOut" text="Keluar akun" styleClass="nav-label"/>
                </children>
-            </HBox>
-            <HBox fx:id="btnExit" styleClass="nav-item, danger" onMouseClicked="#handleExitClick">
+            </ClickableHBox>
+            <ClickableHBox fx:id="btnExit" styleClass="nav-item, danger" onMouseClicked="#handleExitClick">
                <children>
                   <SVGPath fx:id="lgLogOut1" content="M12 3v8M6.5 6.5a8 8 0 1 0 11 0" styleClass="nav-icon"/>
                   <Label fx:id="lblLogOut1" text="Tutup aplikasi" styleClass="nav-label"/>
                </children>
-            </HBox>
+            </ClickableHBox>
          </children>
       </VBox>
    </left>

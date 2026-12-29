@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.rplbo.ukdw.todolistfix.ClickableStackPane?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
@@ -53,9 +54,9 @@
          <children>
             <HBox alignment="TOP_RIGHT">
                <children>
-                  <StackPane fx:id="closeLogin" accessibleText="Tutup aplikasi" styleClass="close-btn" onMouseClicked="#onCloseLogin">
+                  <ClickableStackPane fx:id="closeLogin" accessibleText="Tutup aplikasi" styleClass="close-btn" onMouseClicked="#onCloseLogin">
                      <children><SVGPath content="M6 6l12 12M18 6L6 18" styleClass="close-glyph" scaleX="0.75" scaleY="0.75"/></children>
-                  </StackPane>
+                  </ClickableStackPane>
                </children>
             </HBox>
             <Region VBox.vgrow="ALWAYS"/>

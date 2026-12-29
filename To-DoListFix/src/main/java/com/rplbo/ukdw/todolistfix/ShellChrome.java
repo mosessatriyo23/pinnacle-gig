@@ -2,6 +2,7 @@ package com.rplbo.ukdw.todolistfix;
 
 import com.rplbo.ukdw.todolistfix.controller.SettingsController;
 import com.rplbo.ukdw.todolistfix.controller.UserCard;
+import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -25,7 +26,9 @@ import javafx.stage.Stage;
  * Perlengkapan bersama untuk setiap layar, dipasang saat root layar diganti:
  * <ul>
  *   <li>elemen yang hanya punya handler klik mouse (item sidebar, tombol ikon) bisa dijangkau
- *       dengan Tab dan dijalankan dengan Enter/Spasi, lengkap dengan nama untuk pembaca layar;</li>
+ *       dengan Tab dan dijalankan dengan Enter/Spasi, lengkap dengan nama untuk pembaca layar.
+ *       Elemennya harus {@link ClickableHBox}, {@link ClickableStackPane}, atau {@link ClickableVBox},
+ *       supaya pembaca layar juga bisa menjalankannya;</li>
  *   <li>kartu pengguna di sidebar terisi dan membuka profilnya, dan menu "Pengaturan" ada di setiap halaman;</li>
  *   <li>fokus awal ada di menu halaman yang terbuka, bukan di menu pertama;</li>
  *   <li>tombol minimize di topbar layar aplikasi (jendelanya tanpa bingkai Windows).</li>
@@ -72,8 +75,7 @@ public final class ShellChrome {
             node.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
                 if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.SPACE) {
                     e.consume();
-                    Event.fireEvent(node, new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
-                            false, false, false, false, true, false, false, true, false, false, null));
+                    click(node);
                 }
             });
         }
@@ -86,6 +88,21 @@ public final class ShellChrome {
         } else if (node instanceof Parent p) {
             for (Node child : p.getChildrenUnmodifiable()) makeKeyboardReachable(child);
         }
+    }
+
+    /**
+     * Perintah "Invoke" dari pembaca layar. Kliknya dijalankan setelah perintah ini selesai: bila aksinya membuka dialog
+     * modal, menunggu di sini membuat pembaca layar ikut berhenti sampai dialognya ditutup.
+     */
+    static void invoke(Node node) {
+        Platform.runLater(() -> click(node));
+    }
+
+    /** Seperti tombol biasa, elemen yang dinonaktifkan tidak bereaksi. */
+    private static void click(Node node) {
+        if (node.isDisabled()) return;
+        Event.fireEvent(node, new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null));
     }
 
     /** Nama untuk pembaca layar: teks label pertama di dalamnya, tooltip, atau id elemen. */
@@ -121,7 +138,8 @@ public final class ShellChrome {
         icon.getStyleClass().add("nav-icon");
         Label label = new Label("Pengaturan");
         label.getStyleClass().add("nav-label");
-        HBox item = new HBox(icon, label);
+        HBox item = new ClickableHBox();
+        item.getChildren().addAll(icon, label);
         item.setId("btnSettings");
         item.getStyleClass().add("nav-item");
         if (active) item.getStyleClass().add("active");

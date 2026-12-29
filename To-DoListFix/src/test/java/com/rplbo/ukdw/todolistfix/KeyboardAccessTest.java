@@ -3,8 +3,11 @@ package com.rplbo.ukdw.todolistfix;
 import com.rplbo.ukdw.todolistfix.controller.ProjectController;
 import com.rplbo.ukdw.todolistfix.FxTestSupport.Screen;
 import javafx.event.Event;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Control;
@@ -17,14 +20,19 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.CheckBox;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -46,6 +54,8 @@ class KeyboardAccessTest {
         FxTestSupport.useTemporaryDatabase(dir);
         sql("INSERT INTO kategori (id, nama_kategori, user_id) VALUES (1, 'Logo', 1)");
         sql("INSERT INTO task (judul, deskripsi, prioritas, deadline, idUser, kategori_id) VALUES ('Sketsa', '', 1, '2027-01-04T17:00', 1, 1)");
+        // Supaya kalender Dashboard juga punya tanggal bertugas.
+        sql("INSERT INTO task (judul, deskripsi, prioritas, deadline, idUser, kategori_id) VALUES ('Revisi', '', 0, '" + LocalDate.now() + "T17:00', 1, 1)");
         fx(() -> { ProjectController.open(1); return null; });
     }
 
@@ -99,6 +109,65 @@ class KeyboardAccessTest {
                 return runs.get();
             }), "Tombol Masuk dengan " + key);
         }
+    }
+
+    /** Narrator menjalankan elemen dengan perintah "Invoke" (FIRE), bukan dengan menekan Enter. */
+    @Test
+    void screenReaderInvokeOpensThePage() throws Exception {
+        Stage window = fx(() -> {
+            Stage stage = new Stage();
+            ToDoListApplication.installWindowSizing(stage); // memasang menu "Pengaturan" di setiap halaman
+            stage.setScene(new Scene(new StackPane()));
+            FxTestSupport.useMainWindow(stage);
+            ToDoListApplication.setRoot("todolist", "Pinnacle - Dashboard", false);
+            return stage;
+        });
+        try {
+            for (var page : Map.of("btnSemuaTugas", "Pinnacle - Semua Tugas", "btnKategori", "Pinnacle - Proyek",
+                    "btnSettings", "Pinnacle - Pengaturan").entrySet()) {
+                fx(() -> {
+                    ToDoListApplication.setRoot("todolist", "Pinnacle - Dashboard", false);
+                    window.getScene().getRoot().lookup("#" + page.getKey()).executeAccessibleAction(AccessibleAction.FIRE);
+                    // Aksi yang membuka dialog tidak boleh menahan pembaca layar, jadi baru jalan setelah perintahnya selesai.
+                    assertEquals("Pinnacle - Dashboard", window.getTitle());
+                    return null;
+                });
+                assertEquals(page.getValue(), fx(window::getTitle));
+            }
+        } finally {
+            fx(() -> { FxTestSupport.useMainWindow(null); return null; });
+        }
+    }
+
+    /** Klik dicatat lalu dihentikan sebelum sampai ke aksinya, supaya "Tutup aplikasi" pun bisa ikut diperiksa. */
+    @Test
+    void everyClickableNodeRunsOncePerCommand() throws Exception {
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        for (String name : SCREENS) {
+            for (Node node : fx(() -> nodesOf(FxTestSupport.load(name)))) {
+                boolean emptyDay = node.getStyleClass().contains("cal-day") && !node.getStyleClass().contains("has-task");
+                if (node instanceof Control || node.getOnMouseClicked() == null && !emptyDay) continue;
+                checked++;
+                String where = name + ": " + node.getClass().getSimpleName() + " " + node.getId() + " \"" + node.getAccessibleText() + "\"";
+                if (node.getAccessibleRole() != AccessibleRole.BUTTON || blank(node.getAccessibleText())) problems.add(where + " bukan tombol bernama");
+                AtomicInteger clicks = new AtomicInteger();
+                fx(() -> {
+                    node.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> { clicks.incrementAndGet(); e.consume(); });
+                    node.executeAccessibleAction(AccessibleAction.FIRE);
+                    return null;
+                });
+                fx(() -> null); // FIRE dijalankan di giliran berikutnya
+                if (clicks.getAndSet(0) != 1) problems.add(where + " tidak merespons FIRE");
+                if (emptyDay) continue; // sengaja tidak ikut urutan Tab
+                for (KeyCode key : List.of(KeyCode.ENTER, KeyCode.SPACE)) {
+                    fx(() -> { press(node, key); return null; });
+                    if (clicks.getAndSet(0) != 1) problems.add(where + " tidak jalan tepat sekali dengan " + key);
+                }
+            }
+        }
+        assertEquals(List.of(), problems);
+        assertTrue(checked > 100, "hanya " + checked + " elemen diperiksa");
     }
 
     @Test
