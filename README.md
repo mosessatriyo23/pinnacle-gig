@@ -70,7 +70,7 @@ Untuk juri. Tidak perlu memasang Java; cukup Windows 10 atau 11.
 
 **Menit 2: jalankan agen**
 
-5. Buka **Agen AI**, lalu klik **Aktifkan AI**. Isi alamat proxy dan kode akses dari catatan pengiriman lomba, klik **Tes koneksi** (memakai sedikit kuota), lalu **Simpan**.
+5. Buka **Agen AI**, lalu klik **Aktifkan AI**. Isi alamat proxy dan kode akses dari catatan pengiriman lomba, klik **Tes koneksi** (memakai sedikit kuota), lalu **Simpan**. Punya API key Anthropic? Pilih **API key sendiri** di dialog yang sama.
 6. Klik **Pakai contoh brief**, lalu **Jalankan agen**. Setiap langkah agen tampil di sebelah kanan.
 
 **Menit 3: setujui, lalu batalkan**
@@ -96,7 +96,7 @@ Butuh JDK 17+ dan Maven 3.8+.
 
 ```powershell
 cd To-DoListFix
-$env:ANTHROPIC_API_KEY = "<key kamu>"   # atau pakai proxy: PINNACLE_API_BASE_URL + PINNACLE_ACCESS_CODE
+$env:ANTHROPIC_API_KEY = Read-Host "API key"   # opsional, bisa juga diisi di Pengaturan AI
 mvn clean javafx:run
 ```
 
@@ -107,11 +107,11 @@ mvn clean javafx:run
 | [Evaluasi agen](docs/evals/README.md) | 13 brief fiktif dengan Claude sungguhan. **Berbiaya**, jadi tidak ikut `mvn test` |
 | `powershell -File packaging\build-windows.ps1` | Paket Windows portable (zip); tambah `-Installer` untuk `.exe` (butuh WiX 3) |
 
-Pengaturan bisa lewat tombol **Pengaturan AI** di halaman Agen AI, file `~/PinnacleGig/config.properties` (ditulis juga oleh tombol itu), atau environment variable. Bila keduanya diisi, environment variable yang dipakai.
+Pengaturan bisa lewat tombol **Pengaturan AI** di halaman Agen AI, file `~/PinnacleGig/config.properties` (ditulis juga oleh tombol itu), atau environment variable. Bila keduanya diisi, environment variable yang dipakai. Bila ada proxy dan API key, proxy yang dipakai.
 
 | Env | Properti | Isi |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | – | Key Anthropic (mode langsung) |
+| `ANTHROPIC_API_KEY` | `api_key` | API key Anthropic (mode langsung) |
 | `PINNACLE_API_BASE_URL` | `api.base_url` | URL proxy |
 | `PINNACLE_ACCESS_CODE` | `access_code` | Kode akses proxy |
 | `PINNACLE_MODEL` | `model` | Model Claude (default `claude-opus-5-5`) |
@@ -137,7 +137,7 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 
 **Keamanan:**
 - Tidak ada API key di kode.
-- Alamat proxy wajib `https://` (kecuali `localhost`), dan `ANTHROPIC_API_KEY` tidak pernah dikirim ke proxy.
+- Alamat proxy wajib `https://` (kecuali `localhost`), dan API key Anthropic tidak pernah dikirim ke proxy.
 - Mode juri memakai proxy dengan kode akses, pembatasan model dan `max_tokens`, batas pemakaian per menit dan per hari, serta penguncian setelah berulang kali salah kode.
 - Teks brief diperlakukan sebagai data, bukan perintah, sebagai pertahanan terhadap prompt injection.
 - Agen tidak punya tool untuk menghapus data.
@@ -145,7 +145,7 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 
 ## Privasi
 
-**Tersimpan di komputermu.** Akun, proyek, tugas, profil penawaran, dan log aktivitas agen ada di `%USERPROFILE%\PinnacleGig\pinnacle.sqlite`. Dokumen untuk klien ada di folder `output` di sebelahnya. Password dan PIN hanya disimpan sebagai hash bcrypt. File database dan dokumennya tidak dienkripsi, jadi pakai akun Windows yang terkunci, dan BitLocker bila perlu.
+**Tersimpan di komputermu.** Akun, proyek, tugas, profil penawaran, dan log aktivitas agen ada di `%USERPROFILE%\PinnacleGig\pinnacle.sqlite`. Dokumen untuk klien ada di folder `output` di sebelahnya. Password dan PIN hanya disimpan sebagai hash bcrypt. API key atau kode akses AI yang kamu simpan ada di `config.properties` di folder yang sama. Semua file itu tidak dienkripsi, jadi pakai akun Windows yang terkunci, dan BitLocker bila perlu.
 
 **Dikirim ke Claude (Anthropic), hanya saat kamu memakai fitur AI:**
 

@@ -110,7 +110,7 @@ public class AgentController {
         String problem = AgentSession.aiProblem();
         aiActive = problem == null;
         lblAiNotice.setText(ClaudeClientFactory.NOT_SET.equals(problem)
-                ? "AI belum aktif. Hubungkan dengan alamat proxy dan kode akses supaya agen bisa bekerja." : problem);
+                ? "AI belum aktif. Hubungkan dengan kode akses proxy atau API key Anthropic supaya agen bisa bekerja." : problem);
         aiNotice.setVisible(!aiActive);
         aiNotice.setManaged(!aiActive);
         refreshButtons();

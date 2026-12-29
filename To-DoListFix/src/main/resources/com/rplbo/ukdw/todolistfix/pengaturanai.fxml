@@ -14,7 +14,7 @@
             <VBox spacing="2">
                <children>
                   <Label text="Pengaturan AI" styleClass="modal-title"/>
-                  <Label text="Hubungkan aplikasi ke layanan AI lewat proxy" styleClass="modal-subtitle"/>
+                  <Label text="Hubungkan aplikasi ke Claude, AI dari Anthropic" styleClass="modal-subtitle"/>
                </children>
             </VBox>
          </children>
@@ -22,18 +22,41 @@
       <VBox styleClass="modal-body" VBox.vgrow="ALWAYS">
          <children>
             <Label fx:id="lblSource" wrapText="true" minHeight="-Infinity" styleClass="notice" maxWidth="Infinity" visible="false" managed="false"/>
-            <VBox styleClass="form-group">
+            <HBox spacing="8" alignment="CENTER_LEFT">
                <children>
-                  <Label text="Alamat proxy" styleClass="field-label" labelFor="${txtBaseUrl}"/>
-                  <TextField fx:id="txtBaseUrl" promptText="https://nama-proxy.workers.dev"/>
+                  <Label text="Hubungkan dengan" styleClass="field-label" minWidth="-Infinity"/>
+                  <ToggleButton fx:id="btnProxy" text="Kode akses proxy" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
+                  <ToggleButton fx:id="btnApiKey" text="API key sendiri" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
                </children>
-            </VBox>
-            <VBox styleClass="form-group">
+            </HBox>
+            <!-- Ditumpuk supaya ukuran dialog tidak berubah saat pilihannya diganti. -->
+            <StackPane alignment="TOP_LEFT">
                <children>
-                  <Label text="Kode akses" styleClass="field-label" labelFor="${txtAccessCode}"/>
-                  <PasswordField fx:id="txtAccessCode" promptText="Kode dari pemilik proxy"/>
+                  <VBox fx:id="proxyFields" spacing="14">
+                     <children>
+                        <VBox styleClass="form-group">
+                           <children>
+                              <Label text="Alamat proxy" styleClass="field-label" labelFor="${txtBaseUrl}"/>
+                              <TextField fx:id="txtBaseUrl" promptText="https://nama-proxy.workers.dev"/>
+                           </children>
+                        </VBox>
+                        <VBox styleClass="form-group">
+                           <children>
+                              <Label text="Kode akses" styleClass="field-label" labelFor="${txtAccessCode}"/>
+                              <PasswordField fx:id="txtAccessCode" promptText="Kode dari pemilik proxy"/>
+                           </children>
+                        </VBox>
+                     </children>
+                  </VBox>
+                  <VBox fx:id="apiKeyFields" visible="false" styleClass="form-group">
+                     <children>
+                        <Label text="API key Anthropic" styleClass="field-label" labelFor="${txtApiKey}"/>
+                        <PasswordField fx:id="txtApiKey" promptText="Diawali sk-ant-"/>
+                        <Label text="Key dibuat di platform.claude.com, dan pemakaiannya ditagih ke akunmu di sana. Key disimpan di komputer ini tanpa enkripsi." wrapText="true" minHeight="-Infinity" styleClass="field-hint"/>
+                     </children>
+                  </VBox>
                </children>
-            </VBox>
+            </StackPane>
             <HBox spacing="12" alignment="CENTER_LEFT">
                <children>
                   <Button fx:id="btnTest" text="Tes koneksi" styleClass="btn-ghost, btn-sm" onAction="#handleTest" mnemonicParsing="false" minWidth="-Infinity"/>

@@ -13,7 +13,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
@@ -49,6 +51,7 @@ class AiSettingsDialogTest {
     @AfterEach
     void tearDown() throws Exception {
         SessionHelper.setCurrentUser(-1);
+        System.clearProperty("anthropic.baseUrl");
         if (ready) fx(() -> { List.copyOf(Window.getWindows()).forEach(Window::hide); return null; });
     }
 
@@ -63,7 +66,7 @@ class AiSettingsDialogTest {
     /** Dialog di dalam jendela supaya tombol Simpan bisa menutupnya. */
     private static Screen dialog() throws Exception {
         return fx(() -> {
-            Screen s = load("pengaturanai", 520, 420);
+            Screen s = load("pengaturanai", 520, 470);
             Stage stage = new Stage();
             stage.setOpacity(0);
             stage.setScene(s.root().getScene());
@@ -104,6 +107,51 @@ class AiSettingsDialogTest {
         Screen reopened = dialog();
         assertEquals("kode-juri", fx(() -> reopened.<TextField>node("txtAccessCode").getText()));
         fx(() -> { reopened.root().getScene().getWindow().hide(); return null; });
+    }
+
+    private static String submitKey(Screen s, String button, String key) throws Exception {
+        fx(() -> {
+            s.<ToggleButton>node("btnApiKey").setSelected(true);
+            s.<TextField>node("txtApiKey").setText(key);
+            s.<Button>node(button).fire();
+            return null;
+        });
+        waitFor("jawaban", () -> !s.<Button>node("btnTest").isDisabled());
+        return fx(() -> s.<Label>node("lblStatus").getText());
+    }
+
+    /** N-26: API key sendiri bisa dipasang permanen dari dialog. */
+    @Test
+    void anOwnApiKeyCanBeSavedInTheDialog() throws Exception {
+        Screen s = dialog();
+        assertTrue(fx(() -> s.<ToggleButton>node("btnProxy").isSelected() && !s.<VBox>node("apiKeyFields").isVisible()), "awalnya proxy");
+        assertInstanceOf(PasswordField.class, fx(() -> s.node("txtApiKey")), "API key harus tersamar");
+        assertEquals("Isi API key dulu.", submitKey(s, "btnTest", " "));
+        String message = submitKey(s, "btnSave", "key rahasia");
+        assertTrue(message.contains("tanpa spasi") && !message.contains("key rahasia"), message);
+        assertTrue(fx(() -> s.<VBox>node("apiKeyFields").isVisible() && !s.<VBox>node("proxyFields").isVisible()));
+        try (FakeProxy anthropic = FakeProxy.failing(401, "authentication_error")) {
+            System.setProperty("anthropic.baseUrl", anthropic.url());
+            assertEquals("API key ditolak. Periksa lagi key-nya di Pengaturan AI.", submitKey(s, "btnTest", "key-salah"));
+        }
+        assertFalse(Files.exists(ClaudeClientFactory.configFile()));
+        try (FakeProxy anthropic = FakeProxy.answering("ok")) {
+            System.setProperty("anthropic.baseUrl", anthropic.url());
+            assertEquals("Terhubung. AI siap dipakai setelah kamu simpan.", submitKey(s, "btnTest", "key-tiruan"));
+            submitKey(s, "btnSave", "key-tiruan");
+        }
+        assertFalse(fx(() -> s.root().getScene().getWindow().isShowing()), "dialog tertutup setelah disimpan");
+        Screen agent = agent();
+        assertFalse(fx(() -> agent.<HBox>node("aiNotice").isVisible() || agent.<Button>node("btnRun").isDisabled()));
+
+        Screen reopened = dialog();
+        assertTrue(fx(() -> reopened.<ToggleButton>node("btnApiKey").isSelected()));
+        assertEquals("key-tiruan", fx(() -> reopened.<TextField>node("txtApiKey").getText()));
+        fx(() -> { reopened.<ToggleButton>node("btnProxy").setSelected(true); return null; });
+        assertEquals("Isi alamat proxy dan kode akses dulu.", submit(reopened, "btnSave", "", ""));
+        assertEquals("key-tiruan", ClaudeClientFactory.apiKey(), "kolom proxy yang kosong tidak menghapus API key");
+        submitKey(reopened, "btnSave", "");
+        assertNull(ClaudeClientFactory.apiKey(), "mengosongkan kolomnya sendiri menghapus key");
     }
 
     @Test

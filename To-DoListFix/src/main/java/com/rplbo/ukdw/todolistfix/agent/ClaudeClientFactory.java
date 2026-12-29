@@ -18,15 +18,15 @@ import java.util.Properties;
  * Membuat klien Claude. Tidak ada kredensial yang ditanam di kode.
  *
  * Dua mode:
- * 1. Langsung ke Anthropic: SDK membaca ANTHROPIC_API_KEY dari environment.
+ * 1. Langsung ke Anthropic: API key dari ANTHROPIC_API_KEY, atau dari file pengaturan.
  * 2. Lewat proxy (untuk juri / demo): PINNACLE_API_BASE_URL + PINNACLE_ACCESS_CODE.
  *    Key Anthropic asli hanya ada di server proxy; aplikasi cukup memegang kode akses.
- *    ANTHROPIC_API_KEY dari environment tidak pernah dikirim ke alamat proxy.
+ *    API key Anthropic tidak pernah dikirim ke alamat proxy.
  *
  * Alamat selain https:// ditolak, kecuali di komputer sendiri (localhost dan 127.0.0.1).
  *
  * Setiap nilai bisa diisi lewat environment variable atau file
- * ~/PinnacleGig/config.properties (kunci: api.base_url, access_code, model).
+ * ~/PinnacleGig/config.properties (kunci: api.base_url, access_code, api_key, model).
  * Dialog "Pengaturan AI" menulis ke file yang sama.
  */
 public final class ClaudeClientFactory {
@@ -37,8 +37,11 @@ public final class ClaudeClientFactory {
     private static final String BASE_URL_ENV = "PINNACLE_API_BASE_URL";
     private static final String ACCESS_CODE_ENV = "PINNACLE_ACCESS_CODE";
     private static final String DIRECT_URL_ENV = "ANTHROPIC_BASE_URL";
+    /** Dibaca SDK sebelum {@link #DIRECT_URL_ENV}. */
+    private static final String DIRECT_URL_PROPERTY = "anthropic.baseUrl";
     private static final String BASE_URL_KEY = "api.base_url";
     private static final String ACCESS_CODE_KEY = "access_code";
+    private static final String API_KEY_KEY = "api_key";
 
     private ClaudeClientFactory() {}
 
@@ -53,12 +56,25 @@ public final class ClaudeClientFactory {
         String problem = problem();
         if (problem != null) throw new AiException(problem, null);
         String baseUrl = baseUrl();
-        return baseUrl == null ? AnthropicOkHttpClient.builder().fromEnv().build() : proxy(baseUrl, accessCode()).build();
+        return (baseUrl != null ? proxy(baseUrl, accessCode()) : direct(keySetByEnvironment() ? null : apiKey())).build();
     }
 
-    /** Klien untuk tes koneksi: gagal cepat dan tidak mencoba ulang. */
-    public static AnthropicClient createForTest(String baseUrl, String accessCode) {
-        return proxy(baseUrl, accessCode).maxRetries(0).timeout(Duration.ofSeconds(30)).build();
+    /**
+     * Klien untuk tes koneksi: gagal cepat dan tidak mencoba ulang.
+     *
+     * @param baseUrl alamat proxy, atau null untuk langsung ke Anthropic
+     * @param secret  kode akses proxy atau API key; null memakai API key dari environment
+     */
+    public static AnthropicClient createForTest(String baseUrl, String secret) {
+        return (baseUrl != null ? proxy(baseUrl, secret) : direct(secret)).maxRetries(0).timeout(Duration.ofSeconds(30)).build();
+    }
+
+    /** @param apiKey null memakai yang dari environment */
+    private static AnthropicOkHttpClient.Builder direct(String apiKey) {
+        if (apiKey == null) return AnthropicOkHttpClient.builder().fromEnv();
+        // Tanpa fromEnv(), supaya tidak tercampur kredensial Anthropic lain di komputer ini.
+        AnthropicOkHttpClient.Builder builder = AnthropicOkHttpClient.builder().apiKey(apiKey);
+        return directUrl() == null ? builder : builder.baseUrl(normalizeBaseUrl(directUrl()));
     }
 
     /** Sengaja tanpa fromEnv(): API key Anthropic dari environment tidak boleh terkirim ke proxy. */
@@ -82,12 +98,12 @@ public final class ClaudeClientFactory {
             }
             return accessCode() != null ? null : "Alamat proxy sudah diisi, tetapi kode aksesnya belum. Lengkapi di Pengaturan AI.";
         }
-        if (!hasEnv("ANTHROPIC_API_KEY") && !hasEnv("ANTHROPIC_AUTH_TOKEN")) {
+        if (!keySetByEnvironment() && apiKey() == null) {
             return NOT_SET;
         }
-        if (hasEnv(DIRECT_URL_ENV)) { // dibaca SDK di mode langsung
+        if (directUrl() != null) {
             try {
-                normalizeBaseUrl(System.getenv(DIRECT_URL_ENV));
+                normalizeBaseUrl(directUrl());
             } catch (IllegalArgumentException e) {
                 return DIRECT_URL_ENV + " harus diawali https://.";
             }
@@ -100,11 +116,28 @@ public final class ClaudeClientFactory {
         return hasEnv(BASE_URL_ENV) || hasEnv(ACCESS_CODE_ENV);
     }
 
+    /** API key Anthropic ada di environment variable, sehingga yang di file tidak dipakai. */
+    public static boolean keySetByEnvironment() {
+        return hasEnv("ANTHROPIC_API_KEY") || hasEnv("ANTHROPIC_AUTH_TOKEN");
+    }
+
+    /** Permintaan dikirim lewat proxy; bila tidak, langsung ke Anthropic. Proxy menang bila keduanya diatur. */
+    public static boolean usesProxy() { return baseUrl() != null; }
+
+    /** Pengganti alamat Anthropic di mode langsung, atau null. */
+    private static String directUrl() {
+        String url = System.getProperty(DIRECT_URL_PROPERTY);
+        return url != null ? url : hasEnv(DIRECT_URL_ENV) ? System.getenv(DIRECT_URL_ENV) : null;
+    }
+
     /** Alamat proxy yang berlaku, atau null. */
     public static String baseUrl() { return setting(BASE_URL_ENV, BASE_URL_KEY); }
 
     /** Kode akses yang berlaku, atau null. Jangan ditulis ke log atau pesan. */
     public static String accessCode() { return setting(ACCESS_CODE_ENV, ACCESS_CODE_KEY); }
+
+    /** API key Anthropic dari file pengaturan, atau null. Jangan ditulis ke log atau pesan. */
+    public static String apiKey() { return fromFile(API_KEY_KEY); }
 
     public static String model() {
         String m = setting("PINNACLE_MODEL", "model");
@@ -136,12 +169,23 @@ public final class ClaudeClientFactory {
         return url.replaceAll("/+$", "");
     }
 
-    /** Menyimpan alamat dan kode akses tanpa mengubah kunci lain; null menghapus nilainya. */
+    /** Menyimpan alamat dan kode akses sebagai satu-satunya cara terhubung; null menghapusnya. */
     public static void saveProxy(String baseUrl, String accessCode) throws IOException {
+        save(baseUrl, accessCode, null);
+    }
+
+    /** Menyimpan API key Anthropic sebagai satu-satunya cara terhubung; null menghapusnya. */
+    public static void saveApiKey(String apiKey) throws IOException {
+        save(null, null, apiKey);
+    }
+
+    /** Kunci lain di file, misalnya model, tidak berubah. */
+    private static void save(String baseUrl, String accessCode, String apiKey) throws IOException {
         Path file = configFile().toAbsolutePath();
         Properties p = Files.isRegularFile(file) ? read(file) : new Properties();
         put(p, BASE_URL_KEY, baseUrl);
         put(p, ACCESS_CODE_KEY, accessCode);
+        put(p, API_KEY_KEY, apiKey);
         Files.createDirectories(file.getParent());
         // Ditulis ke file lain dulu supaya pengaturan lama tidak rusak bila penulisan terputus.
         Path next = Files.createTempFile(file.getParent(), "config", ".tmp");
@@ -176,7 +220,10 @@ public final class ClaudeClientFactory {
 
     /** Nilai dari environment variable, kalau tidak ada dari config.properties. */
     private static String setting(String envName, String propertyName) {
-        if (hasEnv(envName)) return System.getenv(envName).trim();
+        return hasEnv(envName) ? System.getenv(envName).trim() : fromFile(propertyName);
+    }
+
+    private static String fromFile(String propertyName) {
         Path file = configFile();
         if (!Files.isRegularFile(file)) return null;
         try {

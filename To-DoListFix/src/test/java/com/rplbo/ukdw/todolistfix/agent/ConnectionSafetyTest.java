@@ -81,7 +81,7 @@ class ConnectionSafetyTest {
             String expected = "GAGAL: Alamat proxy sudah diisi, tetapi kode aksesnya belum. Lengkapi di Pengaturan AI.";
             assertEquals(expected, ConnectionProbe.run(config,
                     Map.of("PINNACLE_API_BASE_URL", proxy.url(), "ANTHROPIC_API_KEY", FAKE_KEY)));
-            Files.writeString(config, "api.base_url=" + proxy.url() + "\n");
+            Files.writeString(config, "api.base_url=" + proxy.url() + "\napi_key=" + FAKE_KEY + "\n");
             assertEquals(expected, ConnectionProbe.run(config, Map.of("ANTHROPIC_API_KEY", FAKE_KEY)));
             assertEquals(0, proxy.requests.size(), "tidak ada yang boleh terkirim");
         }
@@ -89,6 +89,7 @@ class ConnectionSafetyTest {
 
     @Test
     void theProxyOnlyReceivesTheAccessCode() throws Exception {
+        Files.writeString(config, "api_key=" + FAKE_KEY + "\n");
         try (FakeProxy proxy = FakeProxy.answering("dari proxy")) {
             assertEquals("dari proxy", ConnectionProbe.run(config, Map.of("PINNACLE_API_BASE_URL", proxy.url(),
                     "PINNACLE_ACCESS_CODE", "kode-juri", "ANTHROPIC_API_KEY", FAKE_KEY, "ANTHROPIC_AUTH_TOKEN", FAKE_KEY)));
@@ -105,8 +106,15 @@ class ConnectionSafetyTest {
             assertEquals("dari Claude tiruan", ConnectionProbe.run(config,
                     Map.of("ANTHROPIC_API_KEY", FAKE_KEY, "ANTHROPIC_BASE_URL", anthropic.url())));
             assertTrue(anthropic.requests.get(0).contains(FAKE_KEY), "key dikirim seperti biasa");
+            Files.writeString(config, "api_key=key-dari-file\n");
+            assertEquals("dari Claude tiruan", ConnectionProbe.run(config, Map.of("ANTHROPIC_BASE_URL", anthropic.url())));
+            assertTrue(anthropic.requests.get(1).contains("key-dari-file"));
+            ConnectionProbe.run(config, Map.of("ANTHROPIC_API_KEY", FAKE_KEY, "ANTHROPIC_BASE_URL", anthropic.url()));
+            assertFalse(anthropic.requests.get(2).contains("key-dari-file"), "environment variable menang atas file");
         }
         assertEquals("GAGAL: ANTHROPIC_BASE_URL harus diawali https://.", ConnectionProbe.run(config,
                 Map.of("ANTHROPIC_API_KEY", FAKE_KEY, "ANTHROPIC_BASE_URL", "http://api.example")));
+        assertEquals("GAGAL: ANTHROPIC_BASE_URL harus diawali https://.", ConnectionProbe.run(config,
+                Map.of("ANTHROPIC_BASE_URL", "http://api.example")), "berlaku juga untuk key dari file");
     }
 }
