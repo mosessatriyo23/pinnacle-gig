@@ -1,20 +1,15 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
-import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.DateText;
 import com.rplbo.ukdw.todolistfix.agent.AgentEvent;
-import com.rplbo.ukdw.todolistfix.agent.AgentOrchestrator;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.ClaudeClientFactory;
-import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
-import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -35,7 +30,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
 
 /** Layar Agent Workspace: tempel brief klien, jalankan agen, lihat jejaknya secara live. */
 public class AgentController {
@@ -143,29 +137,7 @@ public class AgentController {
         if (brief.isEmpty() || userId == -1 || AgentSession.isRunning() || AgentSession.isExecuting()) return;
 
         long run = AgentSession.startRun(); // memicu showRunning() lewat listener status
-        BooleanSupplier cancelled = AgentSession.cancelled();
-
-        Task<AgentRunResult> task = new Task<>() {
-            @Override
-            protected AgentRunResult call() {
-                try (AgentOrchestrator agent = AgentSession.newOrchestrator()) {
-                    return agent.run(brief, userId,
-                            event -> Platform.runLater(() -> AgentSession.addTrace(run, event)), cancelled);
-                }
-            }
-        };
-        long started = System.currentTimeMillis();
-        task.setOnSucceeded(e -> AgentSession.finishRun(run, task.getValue()));
-        task.setOnFailed(e -> {
-            AppLog.error("Agen tidak bisa dijalankan", task.getException());
-            String message = "Agen berhenti karena kesalahan di aplikasi. Coba jalankan lagi." + AppLog.locationHint();
-            AgentSession.addTrace(run, AgentEvent.of(AgentEvent.Type.ERROR, null, null, message));
-            AgentSession.finishRun(run, new AgentRunResult("-", AgentRunResult.Status.FAILED, "", java.util.List.of(), 0, 0,
-                    System.currentTimeMillis() - started, message));
-        });
-        Thread worker = new Thread(task, "pinnacle-agent");
-        worker.setDaemon(true);
-        worker.start();
+        AgentSession.launch(run, (agent, listener, cancelled) -> agent.run(brief, userId, listener, cancelled));
     }
 
     @FXML
@@ -184,7 +156,8 @@ public class AgentController {
         long startedAt = AgentSession.runStartedAt();
         spinner.setVisible(true);
         setStatus("Bekerja…", "status-running");
-        lblStats.setText("Agen sedang membaca brief dan menyusun rencana. Belum ada data yang diubah.");
+        lblStats.setText((AgentSession.isRevising() ? "Agen sedang memperbaiki rencana sesuai masukanmu."
+                : "Agen sedang membaca brief dan menyusun rencana.") + " Belum ada data yang diubah.");
         if (elapsed != null) elapsed.stop();
         elapsed = new Timeline(new KeyFrame(Duration.seconds(1), e -> setStatus(
                 "Bekerja… " + (System.currentTimeMillis() - startedAt) / 1000 + " dtk", "status-running")));
@@ -197,6 +170,17 @@ public class AgentController {
         if (r == null) {
             setStatus("Siap", "status-idle");
             lblStats.setText("Tempel brief klien di kiri, lalu jalankan agen.");
+            return;
+        }
+        AgentRunResult failedRevision = AgentSession.failedRevision();
+        if (failedRevision != null && !AgentSession.isExecuted()) {
+            switch (failedRevision.status()) {
+                case CANCELLED -> setStatus("Dihentikan", "status-warn");
+                case FAILED -> setStatus("Gagal", "status-error");
+                case PARTIAL -> setStatus("Perbaikan belum selesai", "status-warn");
+                case COMPLETED -> setStatus("Rencana tidak berubah", "status-warn");
+            }
+            lblStats.setText("Rencana sebelumnya masih ada. Buka Tinjau rencana untuk menjalankannya, atau minta agen memperbaikinya lagi.");
             return;
         }
         String stats = r.toolCalls() + " langkah · " + String.format(DateText.LOCALE, "%.1f", r.durationMs() / 1000.0) + " dtk";
@@ -291,6 +275,7 @@ public class AgentController {
             String icon;
             String title;
             switch (e.type()) {
+                case FEEDBACK -> { tone = "violet"; icon = AgentUi.ICON_CHAT; title = "Masukanmu untuk agen"; }
                 case STARTED -> { tone = "sky"; icon = AgentUi.ICON_PLAY; title = "Agen mulai bekerja"; }
                 case PLAN -> { tone = "violet"; icon = AgentUi.ICON_LIST; title = "Rencana kerja agen"; }
                 case TOOL_RESULT -> { tone = "sky"; icon = AgentUi.ICON_EYE; title = AgentUi.toolLabel(e.toolName()); }

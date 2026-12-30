@@ -11,6 +11,7 @@ import java.time.Instant;
 public record AgentEvent(Type type, String toolName, RiskLevel risk, String message, String detail, Instant at) {
 
     public enum Type {
+        FEEDBACK,     // masukan pengguna untuk rencana sebelumnya
         STARTED,      // run dimulai
         PLAN,         // agen memecah tugas (submit_plan)
         TOOL_RESULT,  // tool READ dijalankan

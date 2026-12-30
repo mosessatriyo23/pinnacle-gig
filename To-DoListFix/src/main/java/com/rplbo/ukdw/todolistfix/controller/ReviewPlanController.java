@@ -26,6 +26,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -53,6 +54,7 @@ public class ReviewPlanController {
     @FXML private Label lblCountWrite;
     @FXML private Label lblCountExternal;
     @FXML private Label lblAgentSummary;
+    @FXML private Button btnRevise;
     @FXML private VBox actionList;
     @FXML private VBox problemBox;
     @FXML private Label lblProblems;
@@ -104,6 +106,7 @@ public class ReviewPlanController {
         actionList.setDisable(executing);
         btnSelectAll.setDisable(executing);
         btnSelectNone.setDisable(executing);
+        btnRevise.setDisable(executing);
         if (executing) {
             btnExecute.setDisable(true);
             btnExecute.setText("Menjalankan…");
@@ -397,6 +400,34 @@ public class ReviewPlanController {
         revalidate();
     }
 
+    /** Meminta agen menyusun ulang rencananya. Selama itu pengguna melihat langkahnya di halaman Agen AI. */
+    @FXML
+    private void handleRevise() {
+        int userId = SessionHelper.getUserId();
+        if (userId == -1 || AgentSession.isRunning() || AgentSession.isExecuting()) return;
+        String problem = AgentSession.aiProblem();
+        if (problem != null) {
+            DialogUtil.showWarning("Agen belum bisa dipakai", problem);
+            return;
+        }
+        TextArea request = new TextArea(AgentSession.feedbackDraft());
+        request.setId("revisionField");
+        request.setWrapText(true);
+        request.setPrefRowCount(5);
+        request.setPromptText("Contoh: jangan ada kerja hari Minggu, dan gabungkan tugas revisi jadi satu.");
+        Label privacy = new Label("Rencana ini dan masukanmu dikirim ke Claude (Anthropic). Email dan nomor WhatsApp penerima tidak ikut dikirim.");
+        privacy.setWrapText(true);
+        privacy.setMinHeight(Region.USE_PREF_SIZE);
+        privacy.getStyleClass().add("field-hint");
+        FormDialog dialog = new FormDialog(actionList.getScene().getWindow(), "Minta agen perbaiki rencana",
+                "Agen menyusun ulang rencananya sesuai masukanmu, lalu kamu meninjaunya lagi. Belum ada data yang berubah.",
+                FormDialog.body(FormDialog.field("Apa yang perlu diubah?", request), privacy));
+        dialog.startAt(request);
+        if (!dialog.ask("Minta agen perbaiki", () -> request.getText().isBlank() ? "Tulis dulu apa yang perlu diubah." : null)) return;
+        AgentSession.revise(request.getText().trim(), userId);
+        ShellSupport.agent();
+    }
+
     @FXML
     private void handleExecute() {
         int userId = SessionHelper.getUserId();
@@ -482,6 +513,8 @@ public class ReviewPlanController {
         btnExecute.setManaged(false);
         btnSelectAll.setDisable(true);
         btnSelectNone.setDisable(true);
+        btnRevise.setVisible(false);
+        btnRevise.setManaged(false);
         boolean canUndo = !undone && actions.stream().anyMatch(a ->
                 a.status() == PendingAction.Status.EXECUTED && a.risk() == RiskLevel.WRITE && a.tool().undoable());
         btnUndo.setVisible(canUndo);
@@ -533,6 +566,8 @@ public class ReviewPlanController {
         btnExecute.setDisable(true);
         btnSelectAll.setDisable(true);
         btnSelectNone.setDisable(true);
+        btnRevise.setVisible(false);
+        btnRevise.setManaged(false);
         lblSelection.setText("");
     }
 
@@ -569,8 +604,7 @@ public class ReviewPlanController {
         });
         if (!saved) return;
 
-        a.input().clear();
-        a.input().putAll(edited);
+        a.edit(edited);
         a.approve();
         revalidate();
     }

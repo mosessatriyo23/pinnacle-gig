@@ -36,6 +36,7 @@ public final class AgentScreens {
         List<AgentEvent> events = new ArrayList<>();
         AgentRunResult result = new AgentOrchestrator(claude, PinnacleTools.registry(), DatabaseUtil::getConnection, "uji", dir.resolve("out"))
                 .run("brief", 1, LocalDate.of(2027, 1, 4), events::add);
+        events.add(AgentEvent.of(AgentEvent.Type.FEEDBACK, null, null, "Jangan ada kerja hari Minggu."));
         events.add(AgentEvent.of(AgentEvent.Type.CANCELLED, null, null, "Tidak ada data yang berubah."));
         events.add(AgentEvent.of(AgentEvent.Type.ERROR, null, null, "Koneksi terputus."));
         fx(() -> {

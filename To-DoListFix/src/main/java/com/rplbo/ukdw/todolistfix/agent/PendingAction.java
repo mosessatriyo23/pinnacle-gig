@@ -13,6 +13,7 @@ public final class PendingAction {
     private final Map<String, Object> input;
     private String summary;
     private Status status = Status.PROPOSED;
+    private boolean edited;
     private String result;
     private Map<String, Object> undoData = Map.of();
 
@@ -28,6 +29,15 @@ public final class PendingAction {
     public RiskLevel risk() { return tool.risk(); }
     /** Input bisa diedit dari layar Review Plan sebelum di-approve. */
     public Map<String, Object> input() { return input; }
+
+    /** Mengganti isinya dengan hasil edit pengguna. */
+    public void edit(Map<String, Object> newInput) {
+        input.clear();
+        input.putAll(newInput);
+        edited = true;
+    }
+
+    public boolean edited() { return edited; }
     public String summary() { return summary; }
     public void setSummary(String summary) { this.summary = summary; }
     public Status status() { return status; }

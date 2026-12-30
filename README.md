@@ -30,7 +30,7 @@ Pinnacle Gig adalah aplikasi desktop dengan **agen AI (Claude)** yang mengerjaka
 1. **Tempel *brief*.** Agen membaca chat klien dan mencatat klien, pekerjaan, *fee*, *deadline*, dan kuota revisi.
 2. **Agen merencanakan dan memeriksa.** Agen membuat rencana langkah, lalu membaca proyek, tugas, dan kapasitas mingguanmu lewat *tool calling*.
 3. **Agen mengusulkan.** Usulannya berupa proyek baru, tugas dengan estimasi jam dan jeda sebelum *deadline*, pergeseran tugas yang bentrok, penawaran harga, dan pesan untuk klien.
-4. **Kamu meninjau.** Setiap usulan tampil sebagai *diff* (baru / digeser / eksternal) yang bisa disetujui, diedit, atau ditolak.
+4. **Kamu meninjau.** Setiap usulan tampil sebagai *diff* (baru / digeser / eksternal) yang bisa disetujui, diedit, atau ditolak. Bila belum cocok, tulis masukanmu dan agen menyusun ulang rencananya.
 5. **Eksekusi aman.** Perubahan data dijalankan dalam satu transaksi. Dokumen untuk klien butuh PIN. Semua tercatat di Log Aktivitas. Perubahan proyek, tugas, dan jadwal bisa **dibatalkan**.
 
 | Tinjau Rencana | Penawaran yang siap dikirim |
@@ -45,6 +45,7 @@ Semua gambar memakai akun demo dengan klien fiktif. Jawaban agen di gambar adala
 
 - **Agen AI**: setiap langkah agen tampil langsung dalam kalimat biasa (rencana, data yang dibaca, aksi yang ditahan, ringkasan). Detail teknisnya bisa dibuka per langkah.
 - **Tinjau Rencana**: *diff* berwarna, centang setuju/tolak, form edit yang dibuat otomatis dari skema *tool*, validasi ulang setiap perubahan, dan PIN 6 digit (bcrypt) untuk aksi eksternal.
+- **Minta agen perbaiki**: tulis masukan, misalnya "jangan ada kerja hari Minggu". Agen membaca rencana yang sudah kamu tinjau, termasuk hasil edit dan centangnya, lalu memeriksa jadwal lagi dan menyiapkan rencana baru. Bila gagal atau dihentikan, rencana sebelumnya tetap ada.
 - **Penawaran siap kirim**: nomor urut, masa berlaku, termin, dan rekening diisi dari profil penawaranmu. Pajak hanya muncul bila kamu sendiri yang mengisi nama dan tarifnya. Buka filenya di browser, lalu cetak ke PDF.
 - **Kirim pesan ke klien**: email terkirim lewat Gmail milikmu sendiri, atau WhatsApp terbuka dengan pesan yang sudah terisi. Pesannya selalu bisa diedit dulu. Caranya ada di [panduan kirim pesan](docs/kirim-pesan.md).
 - **Log Aktivitas**: riwayat per rencana dengan filter status, tombol batalkan per aksi atau per rencana, dan tombol buka file penawaran/email.
@@ -59,7 +60,7 @@ Semua gambar memakai akun demo dengan klien fiktif. Jawaban agen di gambar adala
 | Lebih dari *text generation* | Agen mengubah data nyata (proyek, tugas, jadwal) dan membuat dokumen (penawaran HTML, draf email). Bila Gmail terhubung, email terkirim setelah kamu menyetujuinya dengan PIN. |
 | *Tool calling* | 10 *tool*: `extract_brief`, `submit_plan`, `list_projects`, `list_tasks`, `check_capacity`, `create_project`, `create_task`, `reschedule_task`, `generate_quotation`, `draft_client_email`. |
 | *Task decomposition* dan otonomi | Loop agen hingga 10 iterasi: rencana → baca kondisi → pecah pekerjaan → atasi bentrok kapasitas → ringkasan. |
-| *Human-in-the-loop* | 3 tingkat risiko: **READ** jalan otomatis, **WRITE** butuh persetujuan, **EXTERNAL** butuh persetujuan + PIN. Ada layar Tinjau Rencana, Log Aktivitas, dan tombol batalkan per aksi atau per rencana. |
+| *Human-in-the-loop* | 3 tingkat risiko: **READ** jalan otomatis, **WRITE** butuh persetujuan, **EXTERNAL** butuh persetujuan + PIN. Ada layar Tinjau Rencana, masukan pengguna yang dipakai agen untuk memperbaiki rencananya, Log Aktivitas, dan tombol batalkan per aksi atau per rencana. |
 
 ## Teknologi (Tech Stack)
 
@@ -83,6 +84,7 @@ Semua gambar memakai akun demo dengan klien fiktif. Jawaban agen di gambar adala
 To-DoListFix/src/main/java/com/rplbo/ukdw/todolistfix/
 ├── agent/                  # Inti agentic AI
 │   ├── AgentOrchestrator   # loop Claude + tool calling, menahan aksi WRITE/EXTERNAL
+│   ├── PlanRevision        # masukan pengguna + rencana sebelumnya untuk disusun ulang
 │   ├── PlanExecutor        # validasi, eksekusi transaksional, PIN, audit log, undo
 │   ├── ToolRegistry, SimpleTool, RiskLevel, PendingAction, ...
 │   ├── ClaudeClientFactory # kredensial dari env/config (tanpa key di kode), dukungan proxy
@@ -206,6 +208,8 @@ Contoh ini memakan waktu sekitar tiga menit. *Brief* yang dipakai, dengan klien 
 4. Klik **Tinjau rencana**. Usulannya bisa berupa proyek, tugas, pergeseran jadwal, penawaran harga, dan pesan untuk klien. Jumlah dan isinya bisa berbeda setiap kali dijalankan.
 5. Hapus centang satu usulan atau ubah isinya, lalu klik **Jalankan**. Penawaran dan email meminta PIN; pada pemakaian pertama kamu membuatnya sendiri, 6 digit.
 
+Belum cocok? Sebelum menjalankannya, klik **Minta agen perbaiki** dan tulis apa yang perlu diubah, misalnya "gabungkan tugas revisi jadi satu". Rencana barunya kamu tinjau lagi. Setiap perbaikan memakai kuota AI kira-kira sebanyak satu kali menjalankan agen.
+
 Pesan untuk klien bisa kamu ubah lewat **Edit pesan**. Bila Gmail sudah terhubung dan email penerima diisi, pesannya langsung terkirim. Bila tidak, pesannya disimpan sebagai draf. Tombol **Buka di WhatsApp** membuka chat dengan pesan yang sudah terisi.
 
 **Periksa hasilnya, lalu batalkan**
@@ -231,7 +235,7 @@ Akun ini dibuat otomatis di komputermu saat aplikasi pertama kali dibuka. Isinya
 
 | Fitur | Yang dikirim |
 |---|---|
-| Agen AI | *Brief* yang kamu tempel, daftar proyek (nama, klien, *fee*, kuota revisi, lingkup), tugas yang belum selesai (judul, *deadline*, estimasi, prioritas), serta nama dan tarif pajak bila kamu mengisinya di profil penawaran |
+| Agen AI | *Brief* yang kamu tempel, daftar proyek (nama, klien, *fee*, kuota revisi, lingkup), tugas yang belum selesai (judul, *deadline*, estimasi, prioritas), serta nama dan tarif pajak bila kamu mengisinya di profil penawaran. Bila kamu meminta perbaikan: juga rencana sebelumnya dan masukanmu |
 | Saran di formulir | Judul, deskripsi, dan *deadline* tugas, atau nama proyek, yang sedang dibuka |
 | Analisis prioritas | Judul dan *deadline* paling banyak 8 tugas prioritas |
 

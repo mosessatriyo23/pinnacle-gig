@@ -178,6 +178,7 @@
                         <Label fx:id="lblAgentSummary" text="" wrapText="true" styleClass="ai-bar-text" maxWidth="Infinity" minHeight="-Infinity"/>
                      </children>
                   </VBox>
+                  <Button fx:id="btnRevise" text="Minta agen perbaiki" styleClass="btn-ghost" minWidth="-Infinity" onAction="#handleRevise" mnemonicParsing="false"/>
                </children>
             </HBox>
             <VBox fx:id="resultBox" styleClass="result-banner" visible="false" managed="false">
