@@ -1,9 +1,9 @@
 /* =====================================================================
    Pinnacle Gig — gaya aplikasi
-   Mode gelap polos: tanpa gradasi, dengan oranye sebagai satu-satunya warna
+   Mode gelap (.root) dan terang (.root.light): polos tanpa gradasi, dengan oranye sebagai satu-satunya warna
    merek. Hijau, kuning, merah, dan biru hanya dipakai untuk arti: berhasil,
    perlu perhatian, bahaya, dan keluar dari aplikasi (dokumen untuk klien).
-   Semua warna ditulis sekali di .root; aturan lain memakai namanya.
+   Setiap warna ditulis di kedua mode itu; aturan lain hanya memakai namanya.
    ===================================================================== */
 
 .root {
@@ -46,6 +46,11 @@
     -c-text-3:          #ABA6A1;   /* minimal 4,5:1 di semua latar netral */
     -c-focus:           #FFFFFF;   /* garis fokus; di tombol selalu berjarak celah gelap 2 px */
     -c-focus-gap:       #121212;
+    -c-primary-soft-hover: #4C2B17;
+    -c-danger-soft-hover:  #502425;
+    -c-thumb:           #4A4A4A;
+    -c-thumb-hover:     #6A6A6A;
+    -c-shadow:          rgba(0,0,0,0.55);
 
     /* Dasar untuk bagian bawaan JavaFX: menu, tooltip, kalender pilihan tanggal */
     -fx-base: #272727;
@@ -60,6 +65,48 @@
     -fx-font-size: 13px;
     -fx-text-fill: -c-text;
     -fx-background-color: -c-bg;
+}
+
+.root.light {
+    -c-primary-soft:    #FDE8DA;
+    -c-primary-soft-hover: #FAD6BF;
+    -c-primary-text:    #A83F08;
+
+    -c-success:         #2A9D60;
+    -c-success-soft:    #DDF3E6;
+    -c-success-text:    #12663A;
+    -c-warning:         #B97A00;
+    -c-warning-soft:    #FCEFCB;
+    -c-warning-text:    #7A4B00;
+    -c-danger-soft:     #FCE4E3;
+    -c-danger-soft-hover: #F8D0CE;
+    -c-danger-line:     #E0938F;
+    -c-danger-text:     #A51E24;
+    -c-info:            #2F86C7;
+    -c-info-soft:       #DFEEFA;
+    -c-info-text:       #17578A;
+
+    -c-bg:              #F5F4F2;
+    -c-sidebar:         #FFFFFF;
+    -c-surface:         #FFFFFF;
+    -c-surface-alt:     #F3F1EF;
+    -c-raised:          #E9E6E3;
+    -c-raised-hover:    #DDD9D5;
+    -c-field:           #FFFFFF;
+    -c-border:          #E2DEDA;
+    -c-border-strong:   #8F8882;
+    -c-text:            #1C1917;
+    -c-text-2:          #44403C;
+    -c-text-3:          #635D57;
+    -c-focus:           #1C1917;
+    -c-focus-gap:       #FFFFFF;
+    -c-thumb:           #C4BFBA;
+    -c-thumb-hover:     #9C9690;
+    -c-shadow:          rgba(0,0,0,0.25);
+
+    -fx-base: #F3F1EF;
+    -fx-background: #FFFFFF;
+    -fx-control-inner-background: #FFFFFF;
 }
 
 /* Ikon garis (com.rplbo.ukdw.todolistfix.Icon) */
@@ -344,7 +391,7 @@
 
 /* Bantuan AI di samping tombol utama: garis oranye supaya keduanya tidak berebut perhatian */
 .btn-ai { -fx-background-color: -c-primary-soft; -fx-text-fill: -c-primary-text; -fx-border-color: -c-primary; }
-.btn-ai:hover { -fx-background-color: #4C2B17; }
+.btn-ai:hover { -fx-background-color: -c-primary-soft-hover; }
 .btn-ai:pressed { -fx-background-color: -c-primary-soft; }
 .btn-ai .btn-glyph { -fx-stroke: -c-primary-text; }
 
@@ -353,7 +400,7 @@
 .btn-danger .btn-glyph { -fx-stroke: white; }
 
 .btn-soft-rose, .btn-icon-danger { -fx-background-color: -c-danger-soft; -fx-text-fill: -c-danger-text; -fx-border-color: -c-danger-line; }
-.btn-soft-rose:hover, .btn-icon-danger:hover { -fx-background-color: #502425; }
+.btn-soft-rose:hover, .btn-icon-danger:hover { -fx-background-color: -c-danger-soft-hover; }
 .btn-soft-rose .btn-glyph, .btn-icon-danger .btn-glyph { -fx-stroke: -c-danger-text; }
 
 .btn-sm { -fx-padding: 0 12 0 12; -fx-min-height: 32; -fx-font-size: 12px; }
@@ -564,8 +611,8 @@
 
 .scroll-bar { -fx-background-color: transparent; -fx-pref-width: 10; -fx-pref-height: 10; }
 .scroll-bar .track { -fx-background-color: transparent; -fx-border-color: transparent; }
-.scroll-bar .thumb { -fx-background-color: #4A4A4A; -fx-background-radius: 6; -fx-background-insets: 2; }
-.scroll-bar .thumb:hover { -fx-background-color: #6A6A6A; }
+.scroll-bar .thumb { -fx-background-color: -c-thumb; -fx-background-radius: 6; -fx-background-insets: 2; }
+.scroll-bar .thumb:hover { -fx-background-color: -c-thumb-hover; }
 .scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-background-color: transparent; }
 .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-shape: " "; -fx-padding: 0; }
 .scroll-pane > .corner { -fx-background-color: transparent; }
@@ -644,7 +691,7 @@
     -fx-background-radius: 14;
     -fx-border-color: -c-border-strong;
     -fx-border-radius: 14;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0, 0, 8);
+    -fx-effect: dropshadow(gaussian, -c-shadow, 24, 0, 0, 8);
 }
 .dialog-icon {
     -fx-min-width: 56; -fx-min-height: 56; -fx-max-width: 56; -fx-max-height: 56;

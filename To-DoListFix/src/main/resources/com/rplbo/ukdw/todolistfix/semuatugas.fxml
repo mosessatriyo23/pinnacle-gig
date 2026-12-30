@@ -105,7 +105,7 @@
                <VBox spacing="2">
                   <children>
                      <Label fx:id="lblPageTitle" text="Semua Tugas" styleClass="page-title"/>
-                     <Label text="Kelola, edit, dan selesaikan tugas-tugasmu" styleClass="page-subtitle"/>
+                     <Label text="Kelola dan selesaikan tugasmu" styleClass="page-subtitle"/>
                   </children>
                </VBox>
                <Region HBox.hgrow="ALWAYS"/>

@@ -119,7 +119,7 @@ public final class SessionHelper {
         }
     }
 
-    private static Preferences prefs() {
+    static Preferences prefs() {
         // -Dpinnacle.prefs.node=... dipakai pengujian supaya tidak menyentuh login asli pengguna.
         return Preferences.userRoot().node(System.getProperty("pinnacle.prefs.node", PREF_NODE));
     }

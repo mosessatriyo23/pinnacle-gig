@@ -26,6 +26,7 @@ import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import com.rplbo.ukdw.todolistfix.util.Theme;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.List;
@@ -41,6 +42,7 @@ public class ToDoListApplication extends Application {
     public void start(Stage stage) throws IOException {
         useIndonesianFormats();
         ShellChrome.deferScreenReaderActions(); // sebelum jendela pertama tampil
+        Theme.install();
         Platform.setImplicitExit(false);
         stage.initStyle(StageStyle.UNDECORATED);
 
