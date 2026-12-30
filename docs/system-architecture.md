@@ -65,7 +65,8 @@ Migrasi skema bersifat *additive* (`CREATE TABLE IF NOT EXISTS` + `ALTER TABLE A
   - WRITE: `create_project`, `create_task`, `reschedule_task`
   - EXTERNAL: `generate_quotation`, `draft_client_email`
 - Agen tidak punya tool untuk menghapus data, dan tidak bisa mengirim pesan sendiri. `draft_client_email` baru terkirim bila pengguna mengisi `to_email` di Tinjau Rencana lalu memasukkan PIN. Isian itu (`AgentTool.userProperties`) tidak ada di definisi tool untuk Claude, dan usulan agen yang mengisinya ditolak.
-- Pertahanan prompt injection: brief dibungkus `<input_pengguna>` dan system prompt menyatakan isinya data. Pertahanan utamanya adalah persetujuan manusia sebelum aksi apa pun dijalankan.
+- Perbaikan rencana: `AgentOrchestrator.revise` memulai run baru dengan brief yang sama, rencana sebelumnya (`PlanRevision`), dan semua masukan pengguna. Usulan lama diganti hanya bila run itu selesai dan menghasilkan usulan; selain itu `AgentSession` memakai lagi rencana sebelumnya. Isian `userProperties` tidak dikirim, dan dipasang lagi di komputer pengguna hanya untuk penerima dengan nama yang sama.
+- Pertahanan prompt injection: brief dibungkus `<input_pengguna>` dan system prompt menyatakan isinya data. Tag aplikasi di dalam teks klien dirusak (`PromptData.wrap`), jadi teks itu tidak bisa menyamar sebagai `<masukan_pengguna>`. Pertahanan utamanya adalah persetujuan manusia sebelum aksi apa pun dijalankan.
 
 ### Deployment
 - **Aplikasi:** dipaket `jpackage` dengan runtime Java bawaan (`build-windows.ps1`), berjalan di classpath lewat `Launcher`. Datanya ada di `%USERPROFILE%\PinnacleGig\`.

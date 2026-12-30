@@ -149,6 +149,23 @@ public final class AgentOrchestrator implements AutoCloseable {
      */
     public AgentRunResult run(String instruction, int userId, LocalDate today, AgentListener listener,
                               BooleanSupplier cancelled) {
+        return loop(userMessage(instruction, today), userId, listener, cancelled);
+    }
+
+    /**
+     * Menyusun ulang rencana sesuai masukan pengguna. Ini run baru yang lengkap: usulan lama tidak dipakai lagi, dan
+     * semua usulan barunya kembali menunggu persetujuan.
+     *
+     * @param instruction brief yang dipakai rencana sebelumnya
+     */
+    public AgentRunResult revise(String instruction, PlanRevision revision, int userId, LocalDate today,
+                                 AgentListener listener, BooleanSupplier cancelled) {
+        AgentRunResult result = loop(userMessage(instruction, today) + "\n\n" + revision.message(), userId, listener, cancelled);
+        revision.restoreRecipients(result.pendingActions());
+        return result;
+    }
+
+    private AgentRunResult loop(String firstMessage, int userId, AgentListener listener, BooleanSupplier cancelled) {
         AgentListener out = listener != null ? listener : AgentListener.NONE;
         String runId = UUID.randomUUID().toString().substring(0, 8);
         long start = System.currentTimeMillis();
@@ -171,7 +188,7 @@ public final class AgentOrchestrator implements AutoCloseable {
                 // Jika permintaan ditolak classifier, server mencoba model cadangan secara otomatis.
                 .fallbacksDefault()
                 .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
-                .addUserMessage(userMessage(instruction, today));
+                .addUserMessage(firstMessage);
         registry.toApiTools().forEach(params::addTool);
 
         try {

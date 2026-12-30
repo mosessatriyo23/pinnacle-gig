@@ -5,8 +5,11 @@ public final class PromptData {
 
     private PromptData() {}
 
-    /** Membungkus teks dengan tag. Tag yang sama di dalam teksnya dirusak, jadi isinya tidak bisa menutup bungkusnya. */
+    /**
+     * Membungkus teks dengan tag. Semua tag aplikasi memakai garis bawah, dan tag seperti itu di dalam teksnya dirusak,
+     * jadi isinya tidak bisa menutup bungkusnya atau menyamar sebagai bagian lain.
+     */
     public static String wrap(String tag, String text) {
-        return "<" + tag + ">\n" + text.trim().replaceAll("(?i)<(?=\\s*/?\\s*" + tag + ")", "(") + "\n</" + tag + ">";
+        return "<" + tag + ">\n" + text.trim().replaceAll("(?i)<(?=\\s*/?\\s*[a-z]+_[a-z])", "(") + "\n</" + tag + ">";
     }
 }

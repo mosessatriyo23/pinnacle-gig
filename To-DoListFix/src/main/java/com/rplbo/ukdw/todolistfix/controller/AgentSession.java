@@ -1,15 +1,22 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.agent.AgentEvent;
+import com.rplbo.ukdw.todolistfix.agent.AgentListener;
 import com.rplbo.ukdw.todolistfix.agent.AgentOrchestrator;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.ClaudeClientFactory;
 import com.rplbo.ukdw.todolistfix.agent.PlanExecutor;
+import com.rplbo.ukdw.todolistfix.agent.PlanRevision;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
@@ -88,15 +95,110 @@ public final class AgentSession {
     private static AtomicBoolean cancelSignal = new AtomicBoolean();
 
     static long startRun() {
+        trace.clear();
+        forgetRevisions();
+        runBrief = brief.trim();
+        return begin();
+    }
+
+    private static long begin() {
         cancelSignal.set(true);
         cancelSignal = new AtomicBoolean();
         generation++;
         runStartedAt = System.currentTimeMillis();
-        trace.clear();
         lastResult = null;
         executed = false;
         running.set(true);
         return generation;
+    }
+
+    /** Pekerjaan agen di background thread. */
+    @FunctionalInterface
+    interface Job {
+        AgentRunResult run(AgentOrchestrator agent, AgentListener listener, BooleanSupplier cancelled);
+    }
+
+    /** Mengerjakan run yang baru dimulai di background thread, lalu mencatat jejak dan hasilnya. */
+    static void launch(long run, Job job) {
+        BooleanSupplier cancelled = cancelled();
+        Task<AgentRunResult> task = new Task<>() {
+            @Override
+            protected AgentRunResult call() {
+                try (AgentOrchestrator agent = newOrchestrator()) {
+                    return job.run(agent, event -> Platform.runLater(() -> addTrace(run, event)), cancelled);
+                }
+            }
+        };
+        long started = System.currentTimeMillis();
+        task.setOnSucceeded(e -> finishRun(run, task.getValue()));
+        task.setOnFailed(e -> {
+            AppLog.error("Agen tidak bisa dijalankan", task.getException());
+            String message = "Agen berhenti karena kesalahan di aplikasi. Coba jalankan lagi." + AppLog.locationHint();
+            addTrace(run, AgentEvent.of(AgentEvent.Type.ERROR, null, null, message));
+            finishRun(run, new AgentRunResult("-", AgentRunResult.Status.FAILED, "", List.of(), 0, 0,
+                    System.currentTimeMillis() - started, message));
+        });
+        Thread worker = new Thread(task, "pinnacle-agent");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    // ---- memperbaiki rencana sesuai masukan pengguna
+
+    /** Brief yang dipakai rencana sekarang; isi kolom brief bisa sudah diubah setelahnya. */
+    private static String runBrief = "";
+    /** Rencana yang sedang diperbaiki; tetap dipakai bila perbaikannya gagal. Null bila tidak sedang memperbaiki. */
+    private static AgentRunResult planInRevision;
+    private static AgentRunResult failedRevision;
+    /** Masukan yang sudah dipakai rencana sekarang, supaya tidak dilupakan agen di perbaikan berikutnya. */
+    private static List<String> feedback = List.of();
+    private static String feedbackDraft = "";
+
+    private static void forgetRevisions() {
+        planInRevision = null;
+        failedRevision = null;
+        feedback = List.of();
+        feedbackDraft = "";
+    }
+
+    /** Meminta agen menyusun ulang rencana yang sedang ditinjau. Jejak lamanya tetap tampil di atas. */
+    static void revise(String request, int userId) {
+        AgentRunResult plan = lastResult;
+        List<String> all = new ArrayList<>(feedback);
+        all.add(request);
+        PlanRevision revision = new PlanRevision(plan.pendingActions(), all);
+        String usedBrief = runBrief;
+        planInRevision = plan;
+        failedRevision = null;
+        feedbackDraft = request;
+        long run = begin();
+        addTrace(run, AgentEvent.of(AgentEvent.Type.FEEDBACK, null, null, request));
+        launch(run, (agent, listener, cancelled) -> agent.revise(usedBrief, revision, userId, LocalDate.now(), listener, cancelled));
+    }
+
+    static boolean isRevising() { return isRunning() && planInRevision != null; }
+
+    /** Perbaikan terakhir yang tidak menghasilkan rencana baru, sehingga rencana sebelumnya masih berlaku; atau null. */
+    static AgentRunResult failedRevision() { return failedRevision; }
+
+    /** Masukan yang belum dipenuhi, supaya tidak perlu diketik ulang. */
+    static String feedbackDraft() { return feedbackDraft; }
+
+    private static void settle(AgentRunResult result) {
+        if (planInRevision == null) {
+            lastResult = result;
+        } else if (result.status() == AgentRunResult.Status.COMPLETED && result.hasPendingActions()) {
+            lastResult = result;
+            List<String> all = new ArrayList<>(feedback);
+            all.add(feedbackDraft);
+            feedback = List.copyOf(all);
+            feedbackDraft = "";
+        } else {
+            lastResult = planInRevision;
+            failedRevision = result;
+        }
+        planInRevision = null;
+        running.set(false);
     }
 
     static void addTrace(long runGeneration, AgentEvent event) {
@@ -106,8 +208,7 @@ public final class AgentSession {
     /** Mengembalikan false bila hasilnya diabaikan karena sesi sudah berganti. */
     static boolean finishRun(long runGeneration, AgentRunResult result) {
         if (runGeneration != generation) return false;
-        lastResult = result;
-        running.set(false);
+        settle(result);
         return true;
     }
 
@@ -125,9 +226,8 @@ public final class AgentSession {
         addTrace(generation, AgentEvent.of(AgentEvent.Type.CANCELLED, null, null, "Tidak ada data yang berubah."));
         cancelSignal.set(true);
         generation++;
-        lastResult = new AgentRunResult("-", AgentRunResult.Status.CANCELLED, "", List.of(), 0, 0,
-                System.currentTimeMillis() - runStartedAt, null);
-        running.set(false);
+        settle(new AgentRunResult("-", AgentRunResult.Status.CANCELLED, "", List.of(), 0, 0,
+                System.currentTimeMillis() - runStartedAt, null));
     }
 
     // ---- menjalankan rencana yang disetujui
@@ -159,6 +259,8 @@ public final class AgentSession {
         generation++;
         trace.clear();
         brief = "";
+        runBrief = "";
+        forgetRevisions();
         lastResult = null;
         running.set(false);
         executed = false;
