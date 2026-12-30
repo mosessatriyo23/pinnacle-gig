@@ -3,7 +3,7 @@
 Tiga belas brief fiktif untuk menilai kualitas rencana agen dengan Claude sungguhan. Setiap brief punya kriteria yang diperiksa program, jadi hasilnya bisa dibandingkan sebelum dan sesudah prompt, model, atau SDK berubah.
 
 > [!WARNING]
-> **Evaluasi ini memakai kredit API.** Perkiraannya US$2 sampai US$3 sekali jalan (lihat [Biaya](#biaya)). `mvn test` dan CI tidak pernah menjalankannya.
+> **Evaluasi ini memakai kredit API.** Perkiraannya US$2 sampai US$3 sekali jalan dengan Opus 5.5, atau kurang dari US$0,10 dengan Haiku 5.5 (lihat [Biaya](#biaya)). `mvn test` dan CI tidak pernah menjalankannya.
 
 Belum pernah dijalankan terhadap Claude, jadi belum ada skor dasar.
 
@@ -37,26 +37,33 @@ Hubungkan aplikasi ke Claude dulu (menu **Agen AI**, tombol **Pengaturan AI**), 
 mvn test "-Dtest=AgentEval" "-Dpinnacle.eval.live=true"
 ```
 
+Membandingkan Haiku dan Opus dengan brief yang sama:
+
+```powershell
+mvn test "-Dtest=AgentEval" "-Dpinnacle.eval.live=true" "-Dpinnacle.eval.model=claude-haiku-5-5,claude-opus-5-5"
+```
+
 | Pilihan | Guna |
 |---|---|
+| `"-Dpinnacle.eval.model=claude-haiku-5-5"` | Model yang dinilai, dipisah koma bila lebih dari satu (bawaan `claude-opus-5-5`). `PINNACLE_MODEL` tidak berpengaruh di sini. Model lain perlu ditambahkan harganya di `AgentEval.java` |
 | `"-Dpinnacle.eval.only=pajak,jadwal-bentrok"` | Hanya brief ini. Mulailah dengan satu brief untuk melihat biaya sebenarnya |
-| `"-Dpinnacle.eval.maxUsd=1"` | Berhenti bila biayanya sudah mencapai angka ini (bawaan 4). Diperiksa sebelum setiap brief, jadi satu brief terakhir bisa sedikit melewatinya |
+| `"-Dpinnacle.eval.maxUsd=1"` | Berhenti bila biayanya untuk semua model sudah mencapai angka ini (bawaan 4). Diperiksa sebelum setiap brief, jadi satu brief terakhir bisa sedikit melewatinya |
 
-Laporannya ditulis ke `To-DoListFix/target/evals/`, berisi skor, token, dan biaya per brief. Salin laporan yang ingin disimpan ke folder ini. Evaluasi berjalan di database sementara, jadi data di aplikasi tidak tersentuh.
+Laporannya ditulis ke `To-DoListFix/target/evals/`, berisi perbandingan antarmodel serta skor, token, dan biaya per brief. Maven menulis `BUILD FAILURE` bila ada satu kriteria saja yang gagal; laporannya tetap lengkap. Salin laporan yang ingin disimpan ke folder ini. Evaluasi berjalan di database sementara, jadi data di aplikasi tidak tersentuh.
 
-Lewat proxy, 13 brief memakai sekitar 65 dari jatah 300 permintaan per hari untuk satu kode akses.
+Lewat proxy, 13 brief memakai sekitar 65 dari jatah 300 permintaan per hari untuk satu kode akses, untuk setiap model. Proxy hanya menerima model di `ALLOWED_MODELS` (`proxy/wrangler.toml`), yang saat ini belum berisi Haiku.
 
 ## Biaya
 
-Perkiraan untuk satu brief, dihitung dari ukuran permintaan dan belum diukur. Harga `claude-opus-5-5` per sejuta token: input US$4, tulis cache US$5, baca cache US$0,20, output US$20 (dicek 28 Desember 2026).
+Perkiraan untuk satu brief, dihitung dari ukuran permintaan dan belum diukur. Harga `claude-opus-5-5` per sejuta token: input US$4, tulis cache US$5, baca cache US$0,20, output US$20. Harga `claude-haiku-5-5`: US$0,10, US$0,125, US$0,01, dan US$0,50 (dicek 28 Desember 2026).
 
-| Bagian | Token | US$ |
-|---|---|---|
-| Tulis cache (instruksi, tool, dan riwayat) | sekitar 10.000 | 0,05 |
-| Baca cache di sekitar 5 permintaan | sekitar 30.000 | 0,01 |
-| Output, termasuk pemikiran | 5.000 sampai 8.000 | 0,10 sampai 0,16 |
-| **Satu brief** | | **0,16 sampai 0,22** |
-| **13 brief** | | **sekitar 2 sampai 3** |
+| Bagian | Token | Opus 5.5 (US$) | Haiku 5.5 (US$) |
+|---|---|---|---|
+| Tulis cache (instruksi, tool, dan riwayat) | sekitar 10.000 | 0,05 | 0,001 |
+| Baca cache di sekitar 5 permintaan | sekitar 30.000 | 0,01 | 0,0003 |
+| Output, termasuk pemikiran | 5.000 sampai 8.000 | 0,10 sampai 0,16 | 0,003 sampai 0,004 |
+| **Satu brief** | | **0,16 sampai 0,22** | **sekitar 0,005** |
+| **13 brief** | | **sekitar 2 sampai 3** | **kurang dari 0,10** |
 
 ## Batas penilaian
 
