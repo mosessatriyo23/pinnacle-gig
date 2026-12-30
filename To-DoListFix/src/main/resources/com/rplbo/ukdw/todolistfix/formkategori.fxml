@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.rplbo.ukdw.todolistfix.Icon?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
@@ -10,7 +11,7 @@
       <HBox styleClass="modal-header, tone-emerald">
          <children>
             <StackPane styleClass="chip-icon">
-               <children><SVGPath content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="chip-glyph"/></children>
+               <children><Icon content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" size="18" styleClass="chip-glyph"/></children>
             </StackPane>
             <VBox spacing="2">
                <children>
@@ -59,7 +60,7 @@
             <HBox styleClass="ai-inline">
                <children>
                   <Button fx:id="btnAiKategori" text="Saran AI" styleClass="btn-ai, btn-sm" onAction="#handleAiKategoriSuggest" mnemonicParsing="false" minWidth="100.0">
-                     <graphic><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="btn-glyph" scaleX="0.7" scaleY="0.7"/></graphic>
+                     <graphic><Icon content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" size="16" styleClass="btn-glyph"/></graphic>
                   </Button>
                   <Label fx:id="lblAiKategori" text="Isi nama proyek, AI akan menyarankan deskripsinya." wrapText="true" styleClass="ai-inline-text" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                </children>
@@ -69,7 +70,9 @@
       <HBox styleClass="modal-footer">
          <children>
             <Button fx:id="btnBatal" text="Batal" styleClass="btn-ghost" cancelButton="true" onAction="#handleBatal" mnemonicParsing="false"/>
-            <Button fx:id="btnSimpan" text="Simpan" styleClass="btn-success" defaultButton="true" onAction="#simpanData" mnemonicParsing="false"/>
+            <Button fx:id="btnSimpan" text="Simpan" styleClass="btn-success" defaultButton="true" onAction="#simpanData" mnemonicParsing="false">
+               <graphic><Icon content="M5 12.5l4.5 4.5L19 7.5" size="16" styleClass="btn-glyph"/></graphic>
+            </Button>
          </children>
       </HBox>
    </children>

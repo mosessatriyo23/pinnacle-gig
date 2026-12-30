@@ -5,6 +5,7 @@ import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDao;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
+import com.rplbo.ukdw.todolistfix.model.ProjectStatus;
 import com.rplbo.ukdw.todolistfix.util.DialogUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
@@ -51,6 +52,13 @@ public class KategoriController implements Initializable {
     @FXML private Label lblTglBlnThn;
     @FXML private Label lblJumlahKategori;
 
+    @FXML private Label lblTotalFee;
+    @FXML private Label lblBelumLunas;
+    @FXML private Label lblTugasSelesai;
+    @FXML private HBox papan;
+    @FXML private ToggleButton btnPapan;
+    @FXML private ToggleButton btnDaftar;
+
     private int currentUserId;
 
 
@@ -59,14 +67,11 @@ public class KategoriController implements Initializable {
         this.kategoriDao = new KategoriDAOManager();
 
         tabell.setItems(observableDaftarKategori);
-        if (lblJumlahKategori != null) {
-            lblJumlahKategori.textProperty().bind(javafx.beans.binding.Bindings.size(observableDaftarKategori)
-                    .asString("Proyek (%d)"));
-        }
-
         this.currentUserId = SessionHelper.getUserId();
 
         configureTableColumns();
+        pasangPilihanTampilan();
+        tabell.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> ProjectBoard.select(papan, now));
         loadKategoriData();
         startClock();
     }
@@ -106,7 +111,7 @@ public class KategoriController implements Initializable {
         }
         if (feeKolom != null) {
             feeKolom.setCellValueFactory(c -> new SimpleStringProperty(
-                    c.getValue().getFee() == null ? "-" : String.format(java.util.Locale.forLanguageTag("id-ID"), "Rp %,d", c.getValue().getFee())));
+                    c.getValue().getFee() == null ? "-" : ProjectBoard.rupiah(c.getValue().getFee())));
         }
 
         namaKategori.setCellFactory(col -> new TableCell<>() {
@@ -148,7 +153,42 @@ public class KategoriController implements Initializable {
         ShellSupport.logout();
     }
 
+    private void pasangPilihanTampilan() {
+        ToggleGroup views = new ToggleGroup();
+        views.getToggles().addAll(btnPapan, btnDaftar);
+        views.selectedToggleProperty().addListener((o, was, now) -> {
+            if (now == null) was.setSelected(true); // selalu ada satu tampilan yang dipilih
+            else tampilkan();
+        });
+    }
+
+    private void tampilkan() {
+        // Tabel juga yang menampilkan pesan bila belum ada proyek atau datanya gagal dimuat.
+        boolean table = btnDaftar.isSelected() || observableDaftarKategori.isEmpty();
+        tabell.setVisible(table);
+        tabell.setManaged(table);
+        papan.setVisible(!table);
+        papan.setManaged(!table);
+    }
+
     private void loadKategoriData() {
+        muatProyek();
+        List<Kategori> projects = observableDaftarKategori;
+        lblJumlahKategori.setText(String.valueOf(projects.size()));
+        lblTotalFee.setText(ProjectBoard.rupiah(totalFee(projects, false)));
+        lblBelumLunas.setText(ProjectBoard.rupiah(totalFee(projects, true)));
+        lblTugasSelesai.setText(projects.stream().mapToInt(Kategori::getJumlahTugasSelesai).sum()
+                + " dari " + projects.stream().mapToInt(Kategori::getJumlahTugas).sum());
+        ProjectBoard.show(papan, projects, tabell.getSelectionModel()::select, k -> ProjectController.open(k.getId()));
+        tampilkan();
+    }
+
+    private static long totalFee(List<Kategori> projects, boolean unpaidOnly) {
+        return projects.stream().filter(k -> k.getFee() != null && !(unpaidOnly && k.getStatus() == ProjectStatus.LUNAS))
+                .mapToLong(Kategori::getFee).sum();
+    }
+
+    private void muatProyek() {
         observableDaftarKategori.clear();
 
         if (this.currentUserId == -1) {
@@ -210,14 +250,14 @@ public class KategoriController implements Initializable {
             }
             FormKategoriController.open(btnHome.getScene().getWindow(), selectedKategori, this::loadKategoriData);
         } else {
-            DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin diedit di tabel, lalu tekan Edit.");
+            DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin diedit, lalu tekan Edit.");
         }
     }
 
     @FXML
     private void handleBukaKategori() {
         Kategori selected = tabell.getSelectionModel().getSelectedItem();
-        if (selected == null) DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin dibuka di tabel, lalu tekan Buka proyek.");
+        if (selected == null) DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin dibuka, lalu tekan Buka proyek.");
         else ProjectController.open(selected.getId());
     }
 
@@ -257,7 +297,7 @@ public class KategoriController implements Initializable {
                 DialogUtil.showFailure("Proyek tidak terhapus");
             }
         } else {
-            DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin dihapus di tabel, lalu tekan Hapus.");
+            DialogUtil.showWarning("Pilih proyek dulu", "Klik proyek yang ingin dihapus, lalu tekan Hapus.");
         }
     }
 

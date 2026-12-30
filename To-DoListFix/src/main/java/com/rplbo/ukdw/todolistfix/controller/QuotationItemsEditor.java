@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.Icon;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -10,7 +11,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -34,7 +34,7 @@ final class QuotationItemsEditor extends VBox {
         for (Object item : items) {
             if (item instanceof Map<?, ?> m) addRow(text(m.get("description")), format(m.get("amount")));
         }
-        Button add = new Button("Tambah item");
+        Button add = new Button("Tambah item", new Icon(AgentUi.ICON_PLUS, 14, "btn-glyph"));
         add.getStyleClass().addAll("btn-ghost", "btn-sm");
         add.setMnemonicParsing(false);
         add.setOnAction(e -> addRow("", "").description().requestFocus());
@@ -60,11 +60,7 @@ final class QuotationItemsEditor extends VBox {
         value.setMinWidth(130);
         value.textProperty().addListener((o, a, b) -> refreshTotal());
 
-        SVGPath glyph = new SVGPath();
-        glyph.setContent(AgentUi.ICON_X);
-        glyph.getStyleClass().add("btn-glyph");
-        glyph.setScaleX(0.6);
-        glyph.setScaleY(0.6);
+        Icon glyph = new Icon(AgentUi.ICON_X, 16, "btn-glyph");
         Button remove = new Button();
         remove.setGraphic(glyph);
         remove.getStyleClass().addAll("btn-icon", "btn-icon-danger");

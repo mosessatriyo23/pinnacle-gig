@@ -6,7 +6,9 @@ import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class KategoriDAOManager implements KategoriDao {
 
@@ -117,7 +119,17 @@ public class KategoriDAOManager implements KategoriDao {
 
     @Override
     public boolean updateStatus(int id, int userId, ProjectStatus status) throws SQLException {
-        return update("status = ?", id, userId, status.stored());
+        // Diperiksa di perintah yang sama, supaya proyek yang sudah lunas tidak bisa berubah lewat jalan lain.
+        String allowed = Arrays.stream(ProjectStatus.values()).filter(from -> from.canBecome(status))
+                .map(from -> from.stored() == null ? "status IS NULL" : "status = '" + from.stored() + "'")
+                .collect(Collectors.joining(" OR "));
+        try (Connection conn = DatabaseUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE kategori SET status = ? WHERE id = ? AND user_id = ? AND (" + allowed + ")")) {
+            ps.setString(1, status.stored());
+            ps.setInt(2, id);
+            ps.setInt(3, userId);
+            return ps.executeUpdate() > 0;
+        }
     }
 
     @Override

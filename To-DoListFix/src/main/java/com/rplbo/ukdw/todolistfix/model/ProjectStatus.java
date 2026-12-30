@@ -10,6 +10,15 @@ public enum ProjectStatus {
 
     public String label() { return label; }
 
+    /** Berjalan dan Selesai bisa bolak-balik. Lunas hanya dari Selesai, dan setelah itu terkunci. */
+    public boolean canBecome(ProjectStatus next) {
+        return switch (this) {
+            case BERJALAN -> next == SELESAI;
+            case SELESAI -> next != SELESAI;
+            case LUNAS -> false;
+        };
+    }
+
     public String stored() { return this == BERJALAN ? null : label; }
 
     public static ProjectStatus of(String stored) {

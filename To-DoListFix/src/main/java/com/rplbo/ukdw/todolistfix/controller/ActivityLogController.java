@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.Icon;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.agent.AgentText;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
@@ -21,7 +22,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
 
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -154,7 +154,7 @@ public class ActivityLogController {
             hint.setWrapText(true);
             empty.getChildren().addAll(AgentUi.iconChip(AgentUi.ICON_LIST, "indigo"), title, hint);
             if (entries.isEmpty()) {
-                Button go = new Button("Buka Agen AI");
+                Button go = new Button("Buka Agen AI", new Icon(AgentUi.ICON_CHAT, 14, "btn-glyph"));
                 go.getStyleClass().add("btn-primary");
                 go.setOnAction(e -> ShellSupport.agent());
                 empty.getChildren().add(go);
@@ -197,7 +197,7 @@ public class ActivityLogController {
 
         long undoableCount = all.stream().filter(Entry::undoable).count();
         if (undoableCount > 1) {
-            Button undoRun = new Button("Batalkan semua");
+            Button undoRun = new Button("Batalkan semua", new Icon(AgentUi.ICON_UNDO, 14, "btn-glyph"));
             undoRun.getStyleClass().addAll("btn-soft-rose", "btn-sm");
             undoRun.setTooltip(new Tooltip("Batalkan " + undoableCount + " perubahan dari rencana ini"));
             undoRun.setOnAction(e -> undoRun(runId, undoableCount));
@@ -260,21 +260,15 @@ public class ActivityLogController {
             row.getChildren().add(open);
         }
         if (e.undoable()) {
-            Button undo = iconButton(ICON_UNDO, "Batalkan aksi ini", true);
+            Button undo = iconButton(AgentUi.ICON_UNDO, "Batalkan aksi ini", true);
             undo.setOnAction(ev -> undoAction(e));
             row.getChildren().add(undo);
         }
         return row;
     }
 
-    private static final String ICON_UNDO = "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3";
-
     private static Button iconButton(String svg, String tip, boolean danger) {
-        SVGPath glyph = new SVGPath();
-        glyph.setContent(svg);
-        glyph.getStyleClass().add("btn-glyph");
-        glyph.setScaleX(0.7);
-        glyph.setScaleY(0.7);
+        Icon glyph = new Icon(svg, 16, "btn-glyph");
         Button b = new Button();
         b.setGraphic(glyph);
         b.getStyleClass().add(danger ? "btn-icon-danger" : "btn-icon");

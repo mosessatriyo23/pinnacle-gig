@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ScreenFitTest {
 
     private static final List<String> SHELL_SCREENS = List.of("todolist", "agent", "reviewplan", "semuatugas",
-            "prioritas", "kategori", "proyek", "activitylog", "pengaturan", "pengaturan#tabAi", "pengaturan#tabMail", "pengaturan#tabData", "tambahtugas");
+            "prioritas", "kategori", "kategori#btnDaftar", "proyek", "activitylog", "pengaturan", "pengaturan#tabAi", "pengaturan#tabMail", "pengaturan#tabData", "tambahtugas");
     private static final List<String> WINDOW_SCREENS = List.of("login", "register", "edittugas", "formkategori",
             "pengaturanai", "pengaturangmail");
     private static final double[][] SIZES = {{1093, 576}, {1536, 816}};

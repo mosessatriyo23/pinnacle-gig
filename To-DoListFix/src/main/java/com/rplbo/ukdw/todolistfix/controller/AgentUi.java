@@ -1,11 +1,11 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.Icon;
 import com.rplbo.ukdw.todolistfix.agent.AgentText;
 import com.rplbo.ukdw.todolistfix.agent.RiskLevel;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
-import javafx.scene.shape.SVGPath;
 
 /** Ikon, nama langkah, dan badge persetujuan yang dipakai layar agen. */
 final class AgentUi {
@@ -27,6 +27,7 @@ final class AgentUi {
     static final String ICON_SHIFT = "M4 12h14M14 7l5 5-5 5";
     static final String ICON_FILE = "M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5";
     static final String ICON_MAIL = "M3 6h18v12H3zM3 7l9 6 9-6";
+    static final String ICON_UNDO = "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3";
     static final String ICON_LOCK = "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3";
 
     /** Penyebab gagal yang boleh dibaca pengguna. Pesan teknis (SQL, file) cukup ada di log. */
@@ -61,12 +62,7 @@ final class AgentUi {
     }
 
     static StackPane iconChip(String svg, String tone) {
-        SVGPath path = new SVGPath();
-        path.setContent(svg);
-        path.getStyleClass().add("chip-glyph");
-        path.setScaleX(0.8);
-        path.setScaleY(0.8);
-        StackPane chip = new StackPane(path);
+        StackPane chip = new StackPane(new Icon(svg, 18, "chip-glyph"));
         chip.getStyleClass().addAll("chip-icon", "chip-" + tone);
         return chip;
     }

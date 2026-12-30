@@ -243,15 +243,39 @@ class ProjectPageTest {
 
         openProject(1);
         press("btnPaid");
+        answer("Tandai proyek lunas?", "Batal");
+        assertEquals("Selesai", stored("status"));
+        assertTrue(fx(() -> this.<ToggleButton>node("btnFinished").isSelected()), "batal mengembalikan tombolnya");
+        press("btnPaid");
+        answer("Tandai proyek lunas?", "Tandai lunas");
         assertEquals("Lunas", stored("status"));
         assertEquals("Fee Rp2.000.000, sudah dibayar", text("lblFee"));
-        assertEquals("Status proyek menjadi Lunas.", text("lblNotice"));
-        press("btnNotice"); // Urungkan
-        assertEquals("Selesai", stored("status"));
-        press("btnPaid");
+        assertFalse(fx(() -> node("btnNotice").isVisible()), "lunas tidak bisa diurungkan");
         press("btnPaid"); // menekan status yang sama tidak mengosongkan pilihan
         assertTrue(fx(() -> this.<ToggleButton>node("btnPaid").isSelected()));
         assertEquals("Semua proyek sudah lunas", dashboardFee()[1]);
+    }
+
+    private List<String> statusChoices() throws Exception {
+        return fx(() -> List.of("btnRunning", "btnFinished", "btnPaid").stream().filter(id -> node(id).isVisible()).toList());
+    }
+
+    /** Berjalan, lalu Selesai yang masih bisa kembali, lalu Lunas yang terkunci. */
+    @Test
+    void onlyTheNextStatusesAreOffered() throws Exception {
+        openProject(1);
+        assertEquals(List.of("btnRunning", "btnFinished"), statusChoices());
+        sql("UPDATE kategori SET status = 'Selesai' WHERE id = 1");
+        openProject(1);
+        assertEquals(List.of("btnRunning", "btnFinished", "btnPaid"), statusChoices());
+        press("btnRunning");
+        assertNull(stored("status"));
+        assertEquals(List.of("btnRunning", "btnFinished"), statusChoices());
+        press("btnNotice"); // Urungkan
+        assertEquals("Selesai", stored("status"));
+        sql("UPDATE kategori SET status = 'Lunas' WHERE id = 1");
+        openProject(1);
+        assertEquals(List.of("btnPaid"), statusChoices());
     }
 
     // ---- revisi
@@ -454,6 +478,33 @@ class ProjectPageTest {
         fx(() -> {
             Node row = all(root(), Node.class).stream().filter(n -> "Buka proyek Branding".equals(n.getAccessibleText())).findFirst().orElseThrow();
             Event.fireEvent(row, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
+            return null;
+        });
+        assertEquals("Branding", text("lblProjectName"));
+    }
+
+    /** Kartu di papan memakai pilihan yang sama dengan tabel, jadi tombol di atasnya berlaku untuk keduanya. */
+    @Test
+    void theBoardShowsProjectsByStatusAndOpensThem() throws Exception {
+        sql("INSERT INTO kategori (id, nama_kategori, user_id, fee, status) VALUES (50, 'Sudah dibayar', 1, 1000000, 'Lunas')");
+        fx(() -> { ShellSupport.categories(); return null; });
+        assertEquals(List.of(1, 0, 1), fx(() -> root().lookupAll(".board-column").stream()
+                .map(column -> column.lookupAll(".board-card").size()).toList()));
+
+        fx(() -> {
+            Node card = root().lookupAll(".board-card").stream().filter(n -> n.getAccessibleText().contains("Sudah dibayar")).findFirst().orElseThrow();
+            Event.fireEvent(card, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.SPACE, false, false, false, false));
+            assertEquals("Proyek Sudah dibayar, dipilih", card.getAccessibleText());
+            assertEquals(1, root().lookupAll(".board-card.chosen").size());
+            return null;
+        });
+        press("btnBukaKategori");
+        assertEquals("Sudah dibayar", text("lblProjectName"));
+
+        fx(() -> { ShellSupport.categories(); return null; });
+        fx(() -> {
+            Node card = root().lookup(".board-card");
+            for (int i = 0; i < 2; i++) Event.fireEvent(card, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
             return null;
         });
         assertEquals("Branding", text("lblProjectName"));

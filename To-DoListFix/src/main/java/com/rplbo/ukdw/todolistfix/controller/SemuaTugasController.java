@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.Icon;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
 import com.rplbo.ukdw.todolistfix.model.Task;
@@ -140,15 +141,15 @@ public class SemuaTugasController implements Initializable, SearchableController
             return;
         }
         kolomAksiSelesai.setCellFactory(param -> new TableCell<Task, Void>() {
-            private final Button btnSelesaikan = rowButton("Selesai", "btn-success", SemuaTugasController.this::konfirmasiSelesai);
-            private final Button btnKembalikan = rowButton("Kembalikan", "btn-ghost",
+            private final Button btnSelesaikan = rowButton("Selesai", AgentUi.ICON_CHECK, SemuaTugasController.this::konfirmasiSelesai);
+            private final Button btnKembalikan = rowButton("Kembalikan", AgentUi.ICON_UNDO,
                     task -> ubahProgress(task, "Belum Selesai", "mengembalikan tugas"));
 
-            private Button rowButton(String text, String styleClass, Consumer<Task> action) {
-                Button button = new Button(text);
+            private Button rowButton(String text, String icon, Consumer<Task> action) {
+                Button button = new Button(text, new Icon(icon, 14, "btn-glyph"));
                 button.setMnemonicParsing(false);
                 button.setMinWidth(Region.USE_PREF_SIZE); // jangan terpotong menjadi "Kembalik..."
-                button.getStyleClass().addAll(styleClass, "btn-sm");
+                button.getStyleClass().add("btn-sm");
                 button.setOnAction(event -> {
                     if (getIndex() >= 0 && getIndex() < getTableView().getItems().size()) {
                         action.accept(getTableView().getItems().get(getIndex()));
@@ -307,11 +308,7 @@ public class SemuaTugasController implements Initializable, SearchableController
     }
 
     private static Button iconButton(String svgPath, String tooltip, boolean danger) {
-        javafx.scene.shape.SVGPath glyph = new javafx.scene.shape.SVGPath();
-        glyph.setContent(svgPath);
-        glyph.getStyleClass().add("btn-glyph");
-        glyph.setScaleX(0.7);
-        glyph.setScaleY(0.7);
+        Icon glyph = new Icon(svgPath, 16, "btn-glyph");
         Button button = new Button();
         button.setGraphic(glyph);
         button.getStyleClass().add("btn-icon");

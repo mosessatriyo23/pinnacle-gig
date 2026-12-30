@@ -50,7 +50,7 @@ class ContrastTest {
     private static final String STYLES = ToDoListApplication.class.getResource("/com/rplbo/ukdw/css/styles.css").toExternalForm();
     private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
     private static final List<String> SHELL = List.of("todolist", "agent", "reviewplan", "semuatugas", "prioritas",
-            "kategori", "proyek", "activitylog", "pengaturan", "pengaturan#tabAi", "pengaturan#tabMail", "pengaturan#tabData", "tambahtugas");
+            "kategori", "kategori#btnDaftar", "proyek", "activitylog", "pengaturan", "pengaturan#tabAi", "pengaturan#tabMail", "pengaturan#tabData", "tambahtugas");
     private static final List<String> WINDOWS = List.of("login", "register", "edittugas", "formkategori", "pengaturanai", "pengaturangmail");
 
     @TempDir

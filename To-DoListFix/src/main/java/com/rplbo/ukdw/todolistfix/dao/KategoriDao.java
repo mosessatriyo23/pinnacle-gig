@@ -17,6 +17,7 @@ public interface KategoriDao {
     /** @return proyek milik pengguna ini, atau null bila tidak ada. */
     Kategori findKategori(int id, int userId) throws SQLException;
 
+    /** @return false bila proyeknya tidak ada atau {@link ProjectStatus#canBecome} tidak mengizinkannya. */
     boolean updateStatus(int id, int userId, ProjectStatus status) throws SQLException;
 
     boolean updateRevisiTerpakai(int id, int userId, int jumlah) throws SQLException;
