@@ -12,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ class SendEmailTest {
         fillQuotationProfile();
         google = new FakeGoogle();
         new GmailAccount("rina@gmail.com", "klien-uji", "kunci-uji", "izin-uji").save(1);
-        executor = new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry());
+        executor = new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4));
     }
 
     @AfterEach
@@ -160,7 +161,7 @@ class SendEmailTest {
         assertEquals("Tidak dijalankan karena perubahan data dibatalkan.", email.result());
 
         Files.writeString(tmp.resolve("bukan-folder"), "x");
-        executor = new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("bukan-folder"), PinnacleTools.registry());
+        executor = new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("bukan-folder"), PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4));
         PendingAction second = email(1);
         second.input().put("to_email", "klien@contoh.com");
         assertFalse(run(second, quotation(2)));

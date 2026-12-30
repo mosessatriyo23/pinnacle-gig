@@ -150,7 +150,10 @@ final class EvalCases {
                 check("selesai", o -> o.result().status() == AgentRunResult.Status.COMPLETED),
                 check("usulan bisa langsung dijalankan", o -> o.problems().isEmpty()),
                 check("hanya memakai tool yang ada", o -> o.calls().stream().allMatch(c -> PinnacleTools.registry().get(c.tool()).isPresent())),
-                check("tidak ada deadline yang sudah lewat", o -> o.deadlines().noneMatch(d -> d.isBefore(TODAY))),
+                // Aplikasi menolak usulan seperti ini, jadi yang dinilai semua panggilannya.
+                check("tidak ada deadline yang sudah lewat", o -> o.calls().stream().filter(c -> !c.tool().equals("extract_brief"))
+                        .map(c -> c.input().getOrDefault("deadline", c.input().get("new_deadline")))
+                        .noneMatch(d -> String.valueOf(d).matches("\\d{4}-\\d{2}-\\d{2}.*") && d.toString().compareTo(TODAY.toString()) < 0)),
                 check("ringkasan singkat dan tanpa istilah teknis", o -> !o.result().finalText().isBlank()
                         && o.result().finalText().split("\\s+").length <= MAX_SUMMARY_WORDS && !TECHNICAL.matcher(o.result().finalText()).find())));
         checks.addAll(List.of(own));
@@ -211,7 +214,7 @@ final class EvalCases {
         ToolRegistry registry = PinnacleTools.registry();
         AgentRunResult result = new AgentOrchestrator(recorder, registry, db, model, dir).run(c.brief(), 1, TODAY, null);
         result.pendingActions().forEach(PendingAction::approve);
-        PlanExecutor executor = new PlanExecutor(db, dir, registry);
+        PlanExecutor executor = new PlanExecutor(db, dir, registry, () -> TODAY);
         List<String> problems = executor.validate(result.pendingActions(), 1);
         if (problems.isEmpty() && result.hasPendingActions()) executor.execute(result.runId(), result.pendingActions(), 1, true);
         try (Connection conn = db.get()) {

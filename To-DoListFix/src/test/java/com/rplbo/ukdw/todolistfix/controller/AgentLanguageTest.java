@@ -69,7 +69,7 @@ class AgentLanguageTest {
     }
 
     private PlanExecutor executor() {
-        return new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry());
+        return new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4));
     }
 
     /** Satu run lengkap dengan Claude tiruan: membaca, dua kesalahan agen, lalu empat usulan. */

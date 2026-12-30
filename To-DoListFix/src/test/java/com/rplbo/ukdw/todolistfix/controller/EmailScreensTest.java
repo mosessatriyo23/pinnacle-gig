@@ -36,6 +36,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -60,7 +61,7 @@ class EmailScreensTest {
         System.setProperty("pinnacle.prefs.node", "pinnacle-uji-email");
         google = new FakeGoogle();
         Browser.openWithForTests(opened::add);
-        AgentSession.configure(null, () -> new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry()));
+        AgentSession.configure(null, () -> new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4)));
         PinService.setPin(1, "123456");
     }
 
