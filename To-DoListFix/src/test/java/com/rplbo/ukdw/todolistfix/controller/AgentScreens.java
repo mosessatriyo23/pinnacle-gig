@@ -24,7 +24,7 @@ public final class AgentScreens {
 
     /** Rencana berisi keempat jenis usulan, satu kesalahan agen, dan satu run yang gagal di jejaknya. */
     public static AgentRunResult showPlan(Path dir) throws Exception {
-        AgentSession.configure(null, () -> new PlanExecutor(DatabaseUtil::getConnection, dir.resolve("out"), PinnacleTools.registry()));
+        AgentSession.configure(null, () -> new PlanExecutor(DatabaseUtil::getConnection, dir.resolve("out"), PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4)));
         ScriptedSender claude = new ScriptedSender()
                 .reply("tool_use", "[" + toolUse("t1", "submit_plan", "{\"steps\":[\"Baca brief\"]}") + "," + toolUse("t2", "list_tasks", "{}")
                         + "," + toolUse("t3", "delete_task", "{}")

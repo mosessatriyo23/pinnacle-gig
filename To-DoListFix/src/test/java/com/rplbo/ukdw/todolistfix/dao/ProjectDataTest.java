@@ -22,6 +22,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -144,7 +145,7 @@ class ProjectDataTest {
     /** Membatalkan proyek buatan agen tidak boleh menghapus status atau kontak yang ditambahkan pengguna. */
     @Test
     void undoStopsWhenTheUserHasUsedTheProject() throws Exception {
-        PlanExecutor executor = new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry());
+        PlanExecutor executor = new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4));
         executor.execute("r1", List.of(project("Dipakai")), 1, false);
         executor.execute("r2", List.of(project("Dari log lama")), 1, false);
         dao.updateKontak(dao.getKategoriByUserId(1).stream().filter(k -> k.getNamaKategori().equals("Dipakai")).findFirst().orElseThrow().getId(), 1, "a@contoh.com", null);

@@ -149,7 +149,7 @@ public final class AgentOrchestrator implements AutoCloseable {
      */
     public AgentRunResult run(String instruction, int userId, LocalDate today, AgentListener listener,
                               BooleanSupplier cancelled) {
-        return loop(userMessage(instruction, today), userId, listener, cancelled);
+        return loop(userMessage(instruction, today), userId, today, listener, cancelled);
     }
 
     /**
@@ -160,12 +160,12 @@ public final class AgentOrchestrator implements AutoCloseable {
      */
     public AgentRunResult revise(String instruction, PlanRevision revision, int userId, LocalDate today,
                                  AgentListener listener, BooleanSupplier cancelled) {
-        AgentRunResult result = loop(userMessage(instruction, today) + "\n\n" + revision.message(), userId, listener, cancelled);
+        AgentRunResult result = loop(userMessage(instruction, today) + "\n\n" + revision.message(), userId, today, listener, cancelled);
         revision.restoreRecipients(result.pendingActions());
         return result;
     }
 
-    private AgentRunResult loop(String firstMessage, int userId, AgentListener listener, BooleanSupplier cancelled) {
+    private AgentRunResult loop(String firstMessage, int userId, LocalDate today, AgentListener listener, BooleanSupplier cancelled) {
         AgentListener out = listener != null ? listener : AgentListener.NONE;
         String runId = UUID.randomUUID().toString().substring(0, 8);
         long start = System.currentTimeMillis();
@@ -235,7 +235,7 @@ public final class AgentOrchestrator implements AutoCloseable {
                 List<BetaContentBlockParam> results = new ArrayList<>();
                 for (BetaToolUseBlock use : toolUses) {
                     toolCalls++;
-                    results.add(handleToolUse(use, userId, pending, out));
+                    results.add(handleToolUse(use, userId, today, pending, out));
                 }
                 params.addUserMessageOfContentBlockParams(results);
             }
@@ -252,7 +252,7 @@ public final class AgentOrchestrator implements AutoCloseable {
         }
     }
 
-    private BetaContentBlockParam handleToolUse(BetaToolUseBlock use, int userId,
+    private BetaContentBlockParam handleToolUse(BetaToolUseBlock use, int userId, LocalDate today,
                                                 List<PendingAction> pending, AgentListener out) {
         Optional<AgentTool> found = registry.get(use.name());
         if (found.isEmpty()) {
@@ -275,7 +275,7 @@ public final class AgentOrchestrator implements AutoCloseable {
         }
 
         try (Connection conn = db.get()) {
-            ToolContext ctx = new ToolContext(userId, conn, outputDir, List.copyOf(pending));
+            ToolContext ctx = new ToolContext(userId, conn, outputDir, List.copyOf(pending), today);
             if (tool.risk() == RiskLevel.READ) {
                 String output = tool.execute(ctx, input);
                 out.onEvent("submit_plan".equals(tool.name())

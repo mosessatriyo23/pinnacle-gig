@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -95,7 +96,7 @@ class RevisePlanTest {
     }
 
     private void willPropose(String title, String summary) {
-        replies.add(message("tool_use", toolUse("t1", "create_task", "{\"title\":\"" + title + "\",\"deadline\":\"2027-01-12\",\"estimated_hours\":6}")));
+        replies.add(message("tool_use", toolUse("t1", "create_task", "{\"title\":\"" + title + "\",\"deadline\":\"" + LocalDate.now().plusDays(8) + "\",\"estimated_hours\":6}")));
         willSay(summary);
     }
 

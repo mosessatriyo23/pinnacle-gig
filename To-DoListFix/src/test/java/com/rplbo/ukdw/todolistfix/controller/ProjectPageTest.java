@@ -68,7 +68,7 @@ class ProjectPageTest {
         useTemporaryDatabase(tmp);
         google = new FakeGoogle();
         Browser.openWithForTests(opened::add);
-        AgentSession.configure(null, () -> new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry()));
+        AgentSession.configure(null, () -> new PlanExecutor(DatabaseUtil::getConnection, tmp.resolve("out"), PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4)));
         PinService.setPin(1, "123456");
         sql("INSERT INTO users (id, username, password) VALUES (2, 'budi', 'x')");
         sql("INSERT INTO kategori (id, nama_kategori, deskripsi, user_id, client_name, fee, revisi_kuota) VALUES "

@@ -10,12 +10,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Menjalankan dan membatalkan aksi yang disetujui pengguna.
@@ -35,8 +37,15 @@ public final class PlanExecutor {
     private final AgentOrchestrator.ConnectionProvider db;
     private final Path outputDir;
     private final Function<String, AgentTool> toolLookup;
+    private final Supplier<LocalDate> today;
 
     public PlanExecutor(AgentOrchestrator.ConnectionProvider db, Path outputDir, ToolRegistry registry) {
+        this(db, outputDir, registry, LocalDate::now);
+    }
+
+    /** @param today tanggal hari ini, supaya pengujian dengan tanggal tetap tidak bergantung pada jam komputer */
+    public PlanExecutor(AgentOrchestrator.ConnectionProvider db, Path outputDir, ToolRegistry registry, Supplier<LocalDate> today) {
+        this.today = today;
         this.db = db;
         this.outputDir = outputDir;
         this.toolLookup = name -> registry.get(name).orElse(null);
@@ -63,7 +72,7 @@ public final class PlanExecutor {
             Exception invalid = ToolInputs.validateReviewed(a.tool(), a.input());
             if (invalid == null) {
                 try {
-                    ToolContext ctx = new ToolContext(userId, conn, outputDir, List.copyOf(before));
+                    ToolContext ctx = new ToolContext(userId, conn, outputDir, List.copyOf(before), today.get());
                     a.setSummary(a.tool().summarize(ctx, a.input()));
                     a.tool().checkReady(ctx, a.input());
                 } catch (Exception e) {
@@ -102,7 +111,7 @@ public final class PlanExecutor {
                 try {
                     for (PendingAction a : writes) {
                         current = a;
-                        ToolContext ctx = new ToolContext(userId, conn, outputDir);
+                        ToolContext ctx = new ToolContext(userId, conn, outputDir, List.of(), today.get());
                         a.setResult(a.tool().execute(ctx, a.input()));
                         a.setUndoData(ctx.undoData());
                         a.setStatus(PendingAction.Status.EXECUTED);
@@ -140,7 +149,7 @@ public final class PlanExecutor {
                     continue;
                 }
                 try {
-                    a.setResult(a.tool().execute(new ToolContext(userId, conn, outputDir), a.input()));
+                    a.setResult(a.tool().execute(new ToolContext(userId, conn, outputDir, List.of(), today.get()), a.input()));
                     a.setStatus(PendingAction.Status.EXECUTED);
                 } catch (Exception e) {
                     AppLog.error("Aksi " + a.tool().name() + " gagal", e);

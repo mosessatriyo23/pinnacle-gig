@@ -60,7 +60,7 @@ class AgentOrchestratorTest {
     }
 
     private PlanExecutor executor() {
-        return new PlanExecutor(this::conn, outDir, PinnacleTools.registry());
+        return new PlanExecutor(this::conn, outDir, PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4));
     }
 
     private void sql(String statement) throws SQLException {
@@ -519,7 +519,7 @@ class AgentOrchestratorTest {
                 + "\"items\":[{\"description\":\"Logo\",\"amount\":1200000}]}");
         result.pendingActions().forEach(PendingAction::approve);
         Path notAFolder = Files.writeString(outDir.resolveSibling("terpakai"), "");
-        assertFalse(new PlanExecutor(this::conn, notAFolder, PinnacleTools.registry())
+        assertFalse(new PlanExecutor(this::conn, notAFolder, PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4))
                 .execute(result.runId(), result.pendingActions(), 1, true));
         String reason = result.pendingActions().get(0).result();
         assertTrue(reason.startsWith("Dokumen tidak bisa disimpan di " + notAFolder), reason);

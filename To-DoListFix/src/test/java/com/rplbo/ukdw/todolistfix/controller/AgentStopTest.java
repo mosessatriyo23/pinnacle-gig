@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -53,7 +54,7 @@ class AgentStopTest {
         };
         AgentSession.configure(
                 () -> new AgentOrchestrator(sender, PinnacleTools.registry(), DatabaseUtil::getConnection, "claude-opus-5-5", tmp, closed::incrementAndGet),
-                () -> new PlanExecutor(DatabaseUtil::getConnection, tmp, PinnacleTools.registry()));
+                () -> new PlanExecutor(DatabaseUtil::getConnection, tmp, PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4)));
     }
 
     @AfterEach
@@ -138,7 +139,7 @@ class AgentStopTest {
                 }
             }
             return DatabaseUtil.getConnection();
-        }, tmp, PinnacleTools.registry());
+        }, tmp, PinnacleTools.registry(), () -> LocalDate.of(2027, 1, 4));
         AgentSession.configure(() -> null, () -> slow);
 
         Screen s = fx(() -> {

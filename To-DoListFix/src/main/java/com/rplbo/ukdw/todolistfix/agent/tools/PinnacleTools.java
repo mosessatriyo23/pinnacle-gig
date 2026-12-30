@@ -253,22 +253,30 @@ public final class PinnacleTools {
                 .stringArray("scope", "Deliverable yang disepakati.", false)
                 .summary((ctx, in) -> {
                     String name = str(in, "name");
-                    if (findProjectId(ctx, name) != null) {
-                        throw new InputProblem("Proyek '" + name + "' sudah ada. Pakai nama itu di create_task.",
-                                "Proyek \"" + name + "\" sudah ada. Ganti namanya, atau hapus centang usulan ini.");
+                    Project saved = findProject(ctx, name);
+                    if (saved != null) {
+                        throw new InputProblem("Proyek '" + saved.name() + "' sudah ada. Pakai nama itu di create_task.",
+                                "Proyek \"" + saved.name() + "\" sudah ada. Ganti namanya, atau hapus centang usulan ini.");
                     }
-                    if (isProjectPlanned(ctx, name)) {
-                        throw new InputProblem("Proyek '" + name + "' sudah diusulkan di rencana ini. Jangan diusulkan dua kali.",
-                                "Proyek \"" + name + "\" sudah diusulkan di atas. Hapus centang salah satunya.");
+                    String planned = plannedProject(ctx, name);
+                    if (planned != null) {
+                        throw new InputProblem("Proyek '" + planned + "' sudah diusulkan di rencana ini. Jangan diusulkan dua kali.",
+                                "Proyek \"" + planned + "\" sudah diusulkan di atas. Hapus centang salah satunya.");
                     }
                     Double fee = optNum(in, "fee");
+                    if (fee != null && fee < 0) {
+                        throw new InputProblem("'fee' tidak boleh negatif. Kosongkan bila tidak disebut di brief.", "Fee tidak boleh kurang dari 0.");
+                    }
+                    if (optInt(in, "revision_quota") != null && optInt(in, "revision_quota") < 0) {
+                        throw new InputProblem("'revision_quota' tidak boleh negatif. Kosongkan bila tidak disebut di brief.", "Kuota revisi tidak boleh kurang dari 0.");
+                    }
                     return "Proyek baru \"" + name + "\" untuk " + str(in, "client_name")
                             + (fee != null ? ", fee " + rupiah(fee) : "")
                             + (optInt(in, "revision_quota") != null ? ", " + optInt(in, "revision_quota") + "x revisi" : "");
                 })
                 .handler((ctx, in) -> {
                     String name = str(in, "name");
-                    if (findProjectId(ctx, name) != null) throw new IllegalStateException("Proyek '" + name + "' sudah ada.");
+                    if (findProject(ctx, name) != null) throw new IllegalStateException("Proyek '" + name + "' sudah ada.");
                     String sql = "INSERT INTO kategori (nama_kategori, deskripsi, user_id, client_name, fee, revisi_kuota, scope_json) "
                             + "VALUES (?, ?, ?, ?, ?, ?, ?)";
                     try (PreparedStatement ps = ctx.connection().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -320,28 +328,30 @@ public final class PinnacleTools {
                     LocalDateTime dl = deadline(in, "deadline");
                     double h = num(in, "estimated_hours");
                     if (h <= 0 || h > 200) throw new InputProblem("estimated_hours harus antara 0 dan 200.", "Estimasi jam harus lebih dari 0 dan paling banyak 200.");
-                    String project = optStr(in, "project_name");
-                    if (project != null && findProjectId(ctx, project) == null && !isProjectPlanned(ctx, project)) {
-                        throw new InputProblem("Proyek '" + project + "' tidak ada. Pakai nama dari list_projects "
-                                + "atau usulkan dulu dengan create_project.", "Proyek \"" + project + "\" belum ada. Centang usulan "
+                    requireNotPast(ctx, dl);
+                    String typed = optStr(in, "project_name");
+                    Project saved = typed == null ? null : findProject(ctx, typed);
+                    String project = saved != null ? saved.name() : typed == null ? null : plannedProject(ctx, typed);
+                    if (typed != null && project == null) {
+                        throw new InputProblem("Proyek '" + typed + "' tidak ada. Pakai nama dari list_projects "
+                                + "atau usulkan dulu dengan create_project.", "Proyek \"" + typed + "\" belum ada. Centang usulan "
                                 + "yang membuat proyek itu, ganti nama proyeknya, atau hapus centang tugas ini.");
                     }
                     return "Tugas \"" + str(in, "title") + "\"" + (project != null ? " di " + project : "")
                             + ", deadline " + ctx.date(dl) + ", " + fmtHours(h);
                 })
                 .handler((ctx, in) -> {
-                    Integer projectId = null;
-                    String project = optStr(in, "project_name");
-                    if (project != null) {
-                        projectId = findProjectId(ctx, project);
-                        if (projectId == null) throw new IllegalStateException("Proyek '" + project + "' tidak ditemukan.");
+                    Project project = null;
+                    if (optStr(in, "project_name") != null) {
+                        project = findProject(ctx, optStr(in, "project_name"));
+                        if (project == null) throw new IllegalStateException("Proyek '" + optStr(in, "project_name") + "' tidak ditemukan.");
                     }
                     String sql = "INSERT INTO task (judul, deskripsi, kategori_id, prioritas, idUser, deadline, progress, estimasi_jam) "
                             + "VALUES (?, ?, ?, ?, ?, ?, 'Belum Selesai', ?)";
                     try (PreparedStatement ps = ctx.connection().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                         ps.setString(1, str(in, "title"));
                         ps.setString(2, optStr(in, "description"));
-                        if (projectId != null) ps.setInt(3, projectId); else ps.setNull(3, Types.INTEGER);
+                        if (project != null) ps.setInt(3, project.id()); else ps.setNull(3, Types.INTEGER);
                         ps.setBoolean(4, Boolean.TRUE.equals(in.get("priority")));
                         ps.setInt(5, ctx.userId());
                         ps.setString(6, deadline(in, "deadline").toString());
@@ -373,6 +383,10 @@ public final class PinnacleTools {
                 .summary((ctx, in) -> {
                     int taskId = integer(in, "task_id");
                     String[] task = findTask(ctx, taskId);
+                    if ("Selesai".equals(task[2])) {
+                        throw new InputProblem("Task " + taskId + " sudah selesai, jadi deadline-nya tidak perlu digeser.",
+                                "Tugas \"" + task[0] + "\" sudah selesai, jadi tidak perlu digeser. Hapus centang usulan ini.");
+                    }
                     for (PendingAction p : ctx.planned()) {
                         if (p.tool().name().equals("reschedule_task") && p.status() != PendingAction.Status.REJECTED
                                 && Integer.valueOf(taskId).equals(optInt(p.input(), "task_id"))) {
@@ -380,6 +394,7 @@ public final class PinnacleTools {
                                     "Tugas \"" + task[0] + "\" sudah digeser di usulan #" + p.seq() + ". Hapus centang salah satunya.");
                         }
                     }
+                    requireNotPast(ctx, deadline(in, "new_deadline"));
                     String from = task[1] == null ? "tanpa deadline" : ctx.date(storedDeadline(task[1]));
                     return "Geser \"" + task[0] + "\" dari " + from + " ke " + ctx.date(deadline(in, "new_deadline"))
                             + ". Alasan: " + str(in, "reason").replaceAll("\\.+$", "");
@@ -437,7 +452,13 @@ public final class PinnacleTools {
     }
 
     private static Quotation quotation(ToolContext ctx, Map<String, Object> in) throws SQLException {
-        return Quotation.of(in, QuotationProfile.find(ctx.connection(), ctx.userId()), LocalDate.now());
+        Quotation quotation = Quotation.of(in, QuotationProfile.find(ctx.connection(), ctx.userId()), ctx.today());
+        if (optStr(in, "valid_until") != null && quotation.validUntil().isBefore(ctx.today())) {
+            throw new InputProblem("'valid_until' " + quotation.validUntil() + " sudah lewat; hari ini " + ctx.today()
+                    + ". Kosongkan bila tidak disebut di brief.", "Masa berlaku penawaran (" + DateText.date(quotation.validUntil())
+                    + ") sudah lewat. Pilih hari ini atau setelahnya, atau kosongkan.");
+        }
+        return quotation;
     }
 
     private static Quotation requireProfile(Quotation quotation) {
@@ -509,26 +530,42 @@ public final class PinnacleTools {
 
     // ===================== helper =====================
 
-    private static Integer findProjectId(ToolContext ctx, String name) throws SQLException {
-        try (PreparedStatement ps = ctx.connection().prepareStatement(
-                "SELECT id FROM kategori WHERE user_id = ? AND nama_kategori = ?")) {
+    private record Project(int id, String name) {}
+
+    /** Proyek dengan nama ini, atau null. Nama yang sama persis didahulukan, lalu yang hanya beda huruf besar atau spasi. */
+    private static Project findProject(ToolContext ctx, String name) throws SQLException {
+        Project similar = null;
+        try (PreparedStatement ps = ctx.connection().prepareStatement("SELECT id, nama_kategori FROM kategori WHERE user_id = ? ORDER BY id")) {
             ps.setInt(1, ctx.userId());
-            ps.setString(2, name);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : null;
+                while (rs.next()) {
+                    Project project = new Project(rs.getInt(1), rs.getString(2));
+                    if (name.equals(project.name())) return project;
+                    if (similar == null && sameName(name, project.name())) similar = project;
+                }
             }
         }
+        return similar;
     }
 
-    /** Proyek yang diusulkan lewat create_project di rencana yang sama (yang tidak ditolak). */
-    private static boolean isProjectPlanned(ToolContext ctx, String name) {
+    /** Nama proyek ini di create_project yang tidak ditolak di rencana yang sama, atau null. */
+    private static String plannedProject(ToolContext ctx, String name) {
         for (PendingAction p : ctx.planned()) {
-            if (p.tool().name().equals("create_project") && p.status() != PendingAction.Status.REJECTED
-                    && name.equals(optStr(p.input(), "name"))) {
-                return true;
-            }
+            String planned = optStr(p.input(), "name");
+            if (p.tool().name().equals("create_project") && p.status() != PendingAction.Status.REJECTED && sameName(name, planned)) return planned;
         }
-        return false;
+        return null;
+    }
+
+    private static boolean sameName(String a, String b) {
+        return b != null && a.strip().replaceAll("\\s+", " ").equalsIgnoreCase(b.strip().replaceAll("\\s+", " "));
+    }
+
+    private static void requireNotPast(ToolContext ctx, LocalDateTime deadline) {
+        LocalDate day = deadline.toLocalDate();
+        if (!day.isBefore(ctx.today())) return;
+        throw new InputProblem("Deadline " + day + " sudah lewat; hari ini " + ctx.today() + ". Pakai hari ini atau setelahnya.",
+                "Deadline " + DateText.date(day) + " sudah lewat. Pilih hari ini atau setelahnya.");
     }
 
     /** Menambah satu tugas ke minggu deadline-nya; di luar rentang diabaikan. {@code hours} null berarti tanpa estimasi. */
@@ -597,15 +634,15 @@ public final class PinnacleTools {
                 + "jadi tidak dihapus. Hapus sendiri di halaman " + page + " bila tidak diperlukan.");
     }
 
-    /** @return {judul, deadline}; error bila task tidak ada atau bukan milik pengguna. */
+    /** @return {judul, deadline, progress}; error bila task tidak ada atau bukan milik pengguna. */
     private static String[] findTask(ToolContext ctx, int id) throws SQLException {
         try (PreparedStatement ps = ctx.connection().prepareStatement(
-                "SELECT judul, deadline FROM task WHERE id = ? AND idUser = ?")) {
+                "SELECT judul, deadline, progress FROM task WHERE id = ? AND idUser = ?")) {
             ps.setInt(1, id);
             ps.setInt(2, ctx.userId());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) throw new InputProblem("Task id " + id + " tidak ditemukan.", "Tugas ini sudah tidak ada.");
-                return new String[]{rs.getString(1), rs.getString(2)};
+                return new String[]{rs.getString(1), rs.getString(2), rs.getString(3)};
             }
         }
     }
