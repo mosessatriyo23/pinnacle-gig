@@ -43,7 +43,9 @@ New-Item -ItemType Directory -Force $out | Out-Null
 Compress-Archive -Path target\jpackage\PinnacleGig -DestinationPath "$out\PinnacleGig-$Version-windows-portable.zip" -Force
 
 if ($Installer) {
-    jpackage --type exe --dest $out --win-menu --win-shortcut --win-dir-chooser @common
+    # Dipasang untuk pengguna Windows yang sedang masuk saja, jadi tidak butuh hak administrator.
+    # Tanpa --win-menu-group, jpackage menaruh pintasannya di folder Start menu bernama "Unknown".
+    jpackage --type exe --dest $out --win-per-user-install --win-menu --win-menu-group "Pinnacle Gig" --win-shortcut --win-dir-chooser @common
     if ($LASTEXITCODE -ne 0) { throw "jpackage exe gagal (WiX Toolset 3 terpasang?)" }
 }
 Get-ChildItem $out | Format-Table Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }
