@@ -23,6 +23,8 @@ class AgentEvalTest {
     private static final String LIST = tool("list_tasks", "{}");
     private static final String CAPACITY = tool("check_capacity", "{\"start_date\":\"2027-01-04\",\"end_date\":\"2027-02-14\"}");
 
+    private static final List<String> OPUS = List.of("claude-opus-5-5");
+
     @TempDir
     Path tmp;
 
@@ -144,10 +146,35 @@ class AgentEvalTest {
                 .reply("tool_use", "[" + LIST + "]", "null", "{\"input_tokens\":0,\"cache_creation_input_tokens\":100000,\"cache_read_input_tokens\":0,\"output_tokens\":0}")
                 .reply("end_turn", "[{\"type\":\"text\",\"text\":\"Formulir pesanan paling mendesak.\"}]", "null",
                         "{\"input_tokens\":100000,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":1000000,\"output_tokens\":10000}");
-        AgentEval.evaluate(List.of(byId("bukan-brief")), claude, 4, tmp, reports);
+        AgentEval.evaluate(OPUS, List.of(byId("bukan-brief")), claude, 4, tmp, reports);
         String report = onlyReport(reports);
-        assertTrue(report.contains("| bukan-brief | 8/8 | 2 | 1000000 | 10000 | 1.300 | - |"), report); // 0,5 + 0,4 + 0,2 + 0,2
-        assertTrue(report.contains("biaya US$1.30"), report);
+        assertTrue(report.contains("| bukan-brief | 8/8 | 2 | 1000000 | 10000 | 1.3000 | - |"), report); // 0,5 + 0,4 + 0,2 + 0,2
+        assertTrue(report.contains("Biaya total US$1.3000"), report);
+    }
+
+    @Test
+    void sameBriefsAreComparedAcrossModels() throws Exception {
+        Path reports = tmp.resolve("banding");
+        String usage = "{\"input_tokens\":10000,\"cache_creation_input_tokens\":10000,\"cache_read_input_tokens\":100000,\"output_tokens\":10000}";
+        ScriptedSender claude = new ScriptedSender()
+                .reply("end_turn", "[{\"type\":\"text\",\"text\":\"Aku memanggil list_tasks.\"}]", "null", usage)
+                .reply("tool_use", "[" + LIST + "]", "null", "{\"input_tokens\":0,\"output_tokens\":0}")
+                .reply("end_turn", "[{\"type\":\"text\",\"text\":\"Formulir pesanan paling mendesak.\"}]", "null", usage);
+        // Kegagalan model pertama tetap dilaporkan, tetapi tidak menghalangi model kedua.
+        AssertionError error = assertThrows(AssertionError.class,
+                () -> AgentEval.evaluate(AgentEval.models("claude-haiku-5-5, claude-opus-5-5"), List.of(byId("bukan-brief")), claude, 4, tmp, reports));
+        assertTrue(error.getMessage().contains("claude-haiku-5-5, bukan-brief"), error.getMessage());
+        assertEquals(List.of("claude-haiku-5-5", "claude-opus-5-5", "claude-opus-5-5"), claude.requests.stream().map(r -> r.model().asString()).toList());
+        String report = onlyReport(reports);
+        assertTrue(report.contains("| claude-haiku-5-5 | 0/1 |"), report);
+        assertTrue(report.contains("| 1 | 0.0083 |"), report); // 0,001 + 0,00125 + 0,001 + 0,005
+        assertTrue(report.contains("| claude-opus-5-5 | 1/1 | 8/8 | 2 | 0.3100 |"), report); // 0,04 + 0,05 + 0,02 + 0,2
+    }
+
+    @Test
+    void modelsWithoutAPriceAreRejected() {
+        assertThrows(AssertionError.class, () -> AgentEval.models("claude-haiku-5-5,claude-lain"));
+        assertThrows(AssertionError.class, () -> AgentEval.models(" , "));
     }
 
     @Test
@@ -155,14 +182,14 @@ class AgentEvalTest {
         List<EvalCases.Case> two = List.of(byId("bukan-brief"), byId("sangat-singkat"));
         Path limited = tmp.resolve("batas"), offline = tmp.resolve("luring");
         ScriptedSender expensive = new ScriptedSender().reply("end_turn", "[{\"type\":\"text\",\"text\":\"Formulir pesanan.\"}]", "null", "{\"input_tokens\":0,\"output_tokens\":100000}");
-        assertThrows(AssertionError.class, () -> AgentEval.evaluate(two, expensive, 1, tmp, limited));
+        assertThrows(AssertionError.class, () -> AgentEval.evaluate(OPUS, two, expensive, 1, tmp, limited));
         assertEquals(1, expensive.requests.size(), "brief kedua tidak dikirim");
         assertTrue(onlyReport(limited).contains("batas biaya US$1.0 tercapai"));
 
         int[] tries = {0};
-        assertThrows(AssertionError.class, () -> AgentEval.evaluate(two, params -> { tries[0]++; throw new AnthropicIoException("putus", null); }, 1, tmp, offline));
+        assertThrows(AssertionError.class, () -> AgentEval.evaluate(List.of("claude-haiku-5-5", "claude-opus-5-5"), two, params -> { tries[0]++; throw new AnthropicIoException("putus", null); }, 1, tmp, offline));
         assertEquals(1, tries[0]);
-        assertTrue(onlyReport(offline).contains("tidak bisa dihubungi"));
+        assertTrue(onlyReport(offline).contains("permintaan ke claude-haiku-5-5 gagal"));
     }
 
     private static String onlyReport(Path dir) throws Exception {
