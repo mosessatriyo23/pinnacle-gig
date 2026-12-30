@@ -2,6 +2,7 @@ package com.rplbo.ukdw.todolistfix;
 
 import com.rplbo.ukdw.todolistfix.controller.SettingsController;
 import com.rplbo.ukdw.todolistfix.controller.UserCard;
+import com.rplbo.ukdw.todolistfix.util.Theme;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.event.ActionEvent;
@@ -22,6 +23,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -39,13 +41,15 @@ import java.util.Map;
  *   <li>aksi yang dijalankan pembaca layar tidak menahan pembaca layarnya saat membuka dialog;</li>
  *   <li>kartu pengguna di sidebar terisi dan membuka profilnya, dan menu "Pengaturan" ada di setiap halaman;</li>
  *   <li>fokus awal ada di menu halaman yang terbuka, bukan di menu pertama;</li>
- *   <li>tombol minimize di topbar layar aplikasi (jendelanya tanpa bingkai Windows).</li>
+ *   <li>tombol mode terang/gelap dan minimize di topbar layar aplikasi (jendelanya tanpa bingkai Windows).</li>
  * </ul>
  */
 public final class ShellChrome {
 
     private static final String DONE = "pinnacle.chrome";
     private static final String MINIMIZE_ICON = "M5 12h14";
+    private static final String SUN_ICON = "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4";
+    private static final String MOON_ICON = "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z";
     private static final String SETTINGS_ICON = "M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z";
 
     private ShellChrome() {}
@@ -53,6 +57,7 @@ public final class ShellChrome {
     static void decorate(Parent root, Stage stage) {
         if (root == null || root.getProperties().containsKey(DONE)) return;
         root.getProperties().put(DONE, Boolean.TRUE);
+        Theme.apply(root);
         Node card = root.lookup(".user-card");
         if (card != null) {
             UserCard.show(root);
@@ -61,7 +66,7 @@ public final class ShellChrome {
         }
         root.lookupAll(".nav-item").forEach(ShellChrome::describe);
         makeKeyboardReachable(root);
-        if (root.getStyleClass().contains("app-shell")) addMinimizeButton(root, stage);
+        if (root.getStyleClass().contains("app-shell")) addWindowButtons(root, stage);
         // Tanpa ini JavaFX memilih elemen pertama, jadi bingkai fokusnya selalu ada di "Dashboard".
         Node page = root.lookup(".nav-item.active");
         if (page != null) page.requestFocus();
@@ -208,18 +213,37 @@ public final class ShellChrome {
         sidebar.getChildren().add(sidebar.getChildren().indexOf(card) - 1, item);
     }
 
-    private static void addMinimizeButton(Parent root, Stage stage) {
+    private static void addWindowButtons(Parent root, Stage stage) {
         Node clock = root.lookup(".clock-pill");
         if (clock == null || !(clock.getParent() instanceof Pane bar)) return;
-        Button minimize = new Button();
+        Button theme = windowButton("btnTheme");
+        showThemeChoice(theme);
+        theme.setOnAction(e -> {
+            Theme.toggle();
+            showThemeChoice(theme);
+        });
+        Button minimize = windowButton("btnMinimize");
         minimize.setGraphic(new Icon(MINIMIZE_ICON, 16, "window-btn-icon"));
-        minimize.getStyleClass().add("window-btn");
         minimize.setTooltip(new Tooltip("Minimalkan"));
         minimize.setAccessibleText("Minimalkan jendela");
-        minimize.setMnemonicParsing(false);
         minimize.setOnAction(e -> stage.setIconified(true));
-        int at = bar.getChildren().indexOf(clock) + 1;
-        bar.getChildren().add(at, minimize);
-        if (bar instanceof HBox) HBox.setHgrow(minimize, javafx.scene.layout.Priority.NEVER);
+        HBox buttons = new HBox(8, theme, minimize);
+        buttons.setMinWidth(Region.USE_PREF_SIZE);
+        bar.getChildren().add(bar.getChildren().indexOf(clock) + 1, buttons);
+    }
+
+    private static Button windowButton(String id) {
+        Button button = new Button();
+        button.setId(id);
+        button.getStyleClass().add("window-btn");
+        return button;
+    }
+
+    /** Ikon dan namanya menunjukkan mode yang akan dipakai bila tombolnya ditekan. */
+    private static void showThemeChoice(Button button) {
+        String name = Theme.isLight() ? "Mode gelap" : "Mode terang";
+        button.setGraphic(new Icon(Theme.isLight() ? MOON_ICON : SUN_ICON, 18, "window-btn-icon"));
+        button.setTooltip(new Tooltip(name));
+        button.setAccessibleText(name);
     }
 }

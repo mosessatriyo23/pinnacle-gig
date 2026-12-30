@@ -2,6 +2,7 @@ package com.rplbo.ukdw.todolistfix;
 
 import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
+import com.rplbo.ukdw.todolistfix.util.Theme;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -41,6 +42,7 @@ public final class FxTestSupport {
     public static synchronized void requireToolkit() {
         if (available == null) available = start();
         Assumptions.assumeTrue(available, "JavaFX butuh layar");
+        Platform.runLater(() -> Theme.use(false)); // bukan pilihan pengguna di komputer ini
     }
 
     private static boolean start() {

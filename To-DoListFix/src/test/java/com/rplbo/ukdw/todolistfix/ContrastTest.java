@@ -3,6 +3,7 @@ package com.rplbo.ukdw.todolistfix;
 import com.rplbo.ukdw.todolistfix.controller.ProjectController;
 import com.rplbo.ukdw.todolistfix.controller.AgentScreens;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
+import com.rplbo.ukdw.todolistfix.util.Theme;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -81,6 +82,18 @@ class ContrastTest {
     }
 
     @Test
+    void allTextIsReadableInLightMode() throws Exception {
+        fx(() -> { Theme.use(true); return null; });
+        assertEquals(Set.of(), onEveryScreen(ContrastTest::checkText));
+    }
+
+    @Test
+    void theFocusLineIsVisibleInLightMode() throws Exception {
+        fx(() -> { Theme.use(true); return null; });
+        assertEquals(Set.of(), onEveryScreen(ContrastTest::checkFocus));
+    }
+
+    @Test
     void theFocusLineIsVisibleOnEveryControl() throws Exception {
         assertEquals(Set.of(), onEveryScreen(ContrastTest::checkFocus));
     }
@@ -152,6 +165,7 @@ class ContrastTest {
         ButtonType delete = new ButtonType("Hapus permanen", ButtonBar.ButtonData.OTHER);
         pane.getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK, delete);
         pane.lookupButton(delete).getStyleClass().add("btn-danger");
+        Theme.apply(pane);
         new Scene(pane, 420, 200);
         pane.applyCss();
         pane.layout();
