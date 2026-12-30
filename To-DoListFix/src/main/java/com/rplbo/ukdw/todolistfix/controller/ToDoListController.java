@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.Icon;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.ClickableHBox;
 import com.rplbo.ukdw.todolistfix.ClickableVBox;
@@ -33,11 +34,8 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
@@ -45,7 +43,6 @@ import javafx.event.ActionEvent;
 import javafx.application.Platform;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URL;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -62,6 +59,8 @@ import java.util.ResourceBundle;
 
 public class ToDoListController implements Initializable {
 
+    private static final String BINTANG = "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z";
+
     @FXML private Label lblJmMntDtk;
     @FXML private Label lblTglBlnThn;
     @FXML private Hyperlink lblMnthYrCal;
@@ -73,7 +72,6 @@ public class ToDoListController implements Initializable {
     @FXML private Label lblKeteranganTugas;
     @FXML private HBox kepalaDaftar;
     @FXML private TextField searchbox;
-    @FXML private ImageView btnSearch;
 
     // Tata letak: kartu Proyek dan Prioritas pindah ke bawah bila jendela sempit
     @FXML private Region pageScroll;
@@ -106,7 +104,6 @@ public class ToDoListController implements Initializable {
     private YearMonth currentYearMonth;
     private final TaskDao taskDao;
 
-    private static final String IMAGE_PATH_PREFIX = "/com/rplbo/ukdw/images/";
     private static final String FXML_PATH_PREFIX = "/com/rplbo/ukdw/todolistfix/";
 
     public ToDoListController() {
@@ -277,12 +274,12 @@ public class ToDoListController implements Initializable {
             }
 
             if (jumlahTugas > 0) {
-                Circle circleBiru = new Circle(2.5, Color.DODGERBLUE);
+                Circle circleBiru = titik("cal-dot");
                 eventBox.getChildren().add(circleBiru);
                 dayCell.getStyleClass().add("has-task");
             }
             if (adaTugasPrioritasHariIni) {
-                Circle circleOranye = new Circle(2.5, Color.web("#F59E0B"));
+                Circle circleOranye = titik("cal-dot", "priority");
                 eventBox.getChildren().add(circleOranye);
             }
             if (currentDateOfCell.equals(LocalDate.now())) {
@@ -351,30 +348,17 @@ public class ToDoListController implements Initializable {
         return hboxBaris;
     }
 
-    private Node tandaPrioritas(Task tugas) {
-        Node priorityNode;
-        if (tugas.isPrioritas()) {
-            ImageView prioritasIcon = new ImageView();
-            Image starImage = loadImage("star.png");
-            if (starImage != null && !starImage.isError()) {
-                prioritasIcon.setImage(starImage);
-                prioritasIcon.setFitWidth(10);
-                prioritasIcon.setFitHeight(10);
-                priorityNode = prioritasIcon;
-            } else {
-                Label starPlaceholder = new Label("★");
-                starPlaceholder.setTextFill(Color.ORANGE);
-                starPlaceholder.setStyle("-fx-font-size: 10px;");
-                priorityNode = starPlaceholder;
-            }
-        } else {
-            Region placeholder = new Region();
-            placeholder.setMinWidth(10);
-            placeholder.setPrefWidth(10);
-            priorityNode = placeholder;
-        }
+    private static Node tandaPrioritas(Task tugas) {
+        Icon bintang = new Icon(BINTANG, 12, "priority-star");
+        bintang.setVisible(tugas.isPrioritas()); // tetap mengambil tempat supaya judulnya sejajar
+        return bintang;
+    }
 
-        return priorityNode;
+    /** Titik penanda di kalender. */
+    private static Circle titik(String... gaya) {
+        Circle titik = new Circle(2.5);
+        titik.getStyleClass().addAll(gaya);
+        return titik;
     }
 
     @FXML public void onSearchBox(ActionEvent actionEvent) { performSearchAndNavigate(); }
@@ -556,20 +540,6 @@ public class ToDoListController implements Initializable {
 
     private void startClock() {
         ShellSupport.startClock(lblJmMntDtk, lblTglBlnThn);
-    }
-
-    private Image loadImage(String imageName) {
-        String fullPath = IMAGE_PATH_PREFIX + imageName;
-        try (InputStream is = ToDoListController.class.getResourceAsStream(fullPath)) {
-            if (is == null) {
-                AppLog.warn("Gambar tidak ditemukan: " + fullPath);
-                return null;
-            }
-            return new Image(is);
-        } catch (IOException e) {
-            AppLog.error("Gagal memuat gambar " + fullPath, e);
-            return null;
-        }
     }
 
     @FXML private void handlePrevMnthClick(MouseEvent event) { if(currentYearMonth!=null && calenderGrid != null) currentYearMonth = currentYearMonth.minusMonths(1); updateCalendar(); }

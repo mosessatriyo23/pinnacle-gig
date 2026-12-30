@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.rplbo.ukdw.todolistfix.Icon?>
 <?import com.rplbo.ukdw.todolistfix.ClickableStackPane?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
@@ -18,7 +19,7 @@
                         <VBox spacing="1">
                            <children>
                               <Label text="Pinnacle" styleClass="brand-name"/>
-                              <Label text="Gig Workspace" styleClass="brand-tag" style="-fx-text-fill: #EDE9FE;"/>
+                              <Label text="Gig Workspace" styleClass="brand-tag"/>
                            </children>
                         </VBox>
                      </children>
@@ -28,19 +29,19 @@
                   <Label text="Ubah brief klien menjadi rencana kerja, atur deadline, dan jaga semua proyek tetap on-track." wrapText="true" styleClass="auth-brand-text"/>
                   <HBox styleClass="auth-feature">
                      <children>
-                        <StackPane styleClass="auth-feature-dot"><children><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.62" scaleY="0.62"/></children></StackPane>
+                        <StackPane styleClass="auth-feature-dot"><children><Icon content="M5 12.5l4.5 4.5L19 7.5" size="14" styleClass="btn-glyph"/></children></StackPane>
                         <Label text="Tugas, proyek &amp; prioritas di satu dasbor" wrapText="true"/>
                      </children>
                   </HBox>
                   <HBox styleClass="auth-feature">
                      <children>
-                        <StackPane styleClass="auth-feature-dot"><children><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.62" scaleY="0.62"/></children></StackPane>
+                        <StackPane styleClass="auth-feature-dot"><children><Icon content="M5 12.5l4.5 4.5L19 7.5" size="14" styleClass="btn-glyph"/></children></StackPane>
                         <Label text="Saran AI untuk menyusun rencana kerja" wrapText="true"/>
                      </children>
                   </HBox>
                   <HBox styleClass="auth-feature">
                      <children>
-                        <StackPane styleClass="auth-feature-dot"><children><SVGPath content="M5 12.5l4.5 4.5L19 7.5" styleClass="btn-glyph" scaleX="0.62" scaleY="0.62"/></children></StackPane>
+                        <StackPane styleClass="auth-feature-dot"><children><Icon content="M5 12.5l4.5 4.5L19 7.5" size="14" styleClass="btn-glyph"/></children></StackPane>
                         <Label text="Kalender deadline yang selalu terlihat" wrapText="true"/>
                      </children>
                   </HBox>
@@ -55,7 +56,7 @@
             <HBox alignment="TOP_RIGHT">
                <children>
                   <ClickableStackPane fx:id="closeLogin" accessibleText="Tutup aplikasi" styleClass="close-btn" onMouseClicked="#onCloseLogin">
-                     <children><SVGPath content="M6 6l12 12M18 6L6 18" styleClass="close-glyph" scaleX="0.75" scaleY="0.75"/></children>
+                     <children><Icon content="M6 6l12 12M18 6L6 18" size="16" styleClass="close-glyph"/></children>
                   </ClickableStackPane>
                </children>
             </HBox>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.rplbo.ukdw.todolistfix.Icon?>
 <?import com.rplbo.ukdw.todolistfix.ClickableHBox?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
@@ -28,37 +29,37 @@
             <Label text="MENU UTAMA" styleClass="nav-section"/>
             <ClickableHBox fx:id="btnHome" styleClass="nav-item" onMouseClicked="#handleHomeClick">
                <children>
-                  <SVGPath fx:id="lgHome" content="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9" styleClass="nav-icon"/>
+                  <Icon fx:id="lgHome" content="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9" size="18" styleClass="nav-icon"/>
                   <Label fx:id="lblHome" text="Dashboard" styleClass="nav-label"/>
                </children>
             </ClickableHBox>
             <ClickableHBox fx:id="btnAgent" styleClass="nav-item" onMouseClicked="#handleAgentClick">
                <children>
-                  <SVGPath fx:id="lgAgent" content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="nav-icon"/>
+                  <Icon fx:id="lgAgent" content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" size="18" styleClass="nav-icon"/>
                   <Label fx:id="lblAgent" text="Agen AI" styleClass="nav-label"/>
                </children>
             </ClickableHBox>
             <ClickableHBox fx:id="btnLog" styleClass="nav-item" onMouseClicked="#handleLogClick">
                <children>
-                  <SVGPath fx:id="lgLog" content="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" styleClass="nav-icon"/>
+                  <Icon fx:id="lgLog" content="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" size="18" styleClass="nav-icon"/>
                   <Label fx:id="lblLog" text="Log Aktivitas" styleClass="nav-label"/>
                </children>
             </ClickableHBox>
             <ClickableHBox fx:id="btnSemuaTugas" styleClass="nav-item" onMouseClicked="#handleSemuaTugasClick">
                <children>
-                  <SVGPath fx:id="lgSemuaTugas" content="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" styleClass="nav-icon"/>
+                  <Icon fx:id="lgSemuaTugas" content="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" size="18" styleClass="nav-icon"/>
                   <Label fx:id="lblSemuaTugas1" text="Semua Tugas" styleClass="nav-label"/>
                </children>
             </ClickableHBox>
             <ClickableHBox fx:id="btnKategori" styleClass="nav-item, active" onMouseClicked="#handleKategoriClick">
                <children>
-                  <SVGPath fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" styleClass="nav-icon"/>
+                  <Icon fx:id="lgKategori" content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" size="18" styleClass="nav-icon"/>
                   <Label fx:id="lblKategori1" text="Proyek" styleClass="nav-label"/>
                </children>
             </ClickableHBox>
             <ClickableHBox fx:id="btnPrioritas" styleClass="nav-item" onMouseClicked="#handlePrioritasClick">
                <children>
-                  <SVGPath fx:id="lgPrioritas" content="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" styleClass="nav-icon"/>
+                  <Icon fx:id="lgPrioritas" content="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" size="18" styleClass="nav-icon"/>
                   <Label fx:id="lblPrioritas1" text="Prioritas" styleClass="nav-label"/>
                </children>
             </ClickableHBox>
@@ -67,7 +68,7 @@
                <children>
                   <StackPane styleClass="avatar">
                      <children>
-                        <SVGPath content="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 20.5a7.5 7.5 0 0 1 15 0" styleClass="avatar-icon" scaleX="0.75" scaleY="0.75"/>
+                        <Icon content="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size="18" styleClass="avatar-icon"/>
                      </children>
                   </StackPane>
                   <VBox spacing="1">
@@ -83,13 +84,13 @@
             </ClickableHBox>
             <ClickableHBox fx:id="btnLogOut" styleClass="nav-item" onMouseClicked="#handleLogoutClick">
                <children>
-                  <SVGPath fx:id="lgLogOut" content="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4" styleClass="nav-icon"/>
+                  <Icon fx:id="lgLogOut" content="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l4-4-4-4M14 12H4" size="18" styleClass="nav-icon"/>
                   <Label fx:id="lblLogOut" text="Keluar akun" styleClass="nav-label"/>
                </children>
             </ClickableHBox>
             <ClickableHBox fx:id="btnExit" styleClass="nav-item, danger" onMouseClicked="#handleExitClick">
                <children>
-                  <SVGPath fx:id="lgLogOut1" content="M12 3v8M6.5 6.5a8 8 0 1 0 11 0" styleClass="nav-icon"/>
+                  <Icon fx:id="lgLogOut1" content="M12 3v8M6.5 6.5a8 8 0 1 0 11 0" size="18" styleClass="nav-icon"/>
                   <Label fx:id="lblLogOut1" text="Tutup aplikasi" styleClass="nav-label"/>
                </children>
             </ClickableHBox>
@@ -109,7 +110,7 @@
                </VBox>
                <HBox styleClass="clock-pill" minWidth="-Infinity">
                   <children>
-                     <SVGPath content="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5V12l3 2" styleClass="clock-icon"/>
+                     <Icon content="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5V12l3 2" size="18" styleClass="clock-icon"/>
                      <VBox>
                         <children>
                            <Label fx:id="lblJmMntDtk" text="00:00:00" styleClass="clock-time"/>
@@ -123,7 +124,9 @@
          <VBox fx:id="paneMissing" styleClass="page-content">
             <children>
                <Label text="Proyek ini tidak ditemukan. Mungkin sudah dihapus." wrapText="true" styleClass="body-text"/>
-               <Button text="Buka daftar proyek" styleClass="btn-primary" onAction="#handleBack" mnemonicParsing="false"/>
+               <Button text="Buka daftar proyek" styleClass="btn-primary" onAction="#handleBack" mnemonicParsing="false">
+                  <graphic><Icon content="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" size="16" styleClass="btn-glyph"/></graphic>
+               </Button>
             </children>
          </VBox>
          <VBox fx:id="paneProject" styleClass="page-content, project-page" VBox.vgrow="ALWAYS">
@@ -131,7 +134,7 @@
             <HBox spacing="8" alignment="CENTER_LEFT">
                <children>
                   <Button fx:id="btnBack" text="Semua proyek" styleClass="btn-ghost, btn-sm" onAction="#handleBack" mnemonicParsing="false" minWidth="-Infinity">
-                     <graphic><SVGPath content="M15 5l-7 7 7 7" styleClass="btn-glyph" scaleX="0.7" scaleY="0.7"/></graphic>
+                     <graphic><Icon content="M15 5l-7 7 7 7" size="16" styleClass="btn-glyph"/></graphic>
                   </Button>
                   <Region HBox.hgrow="ALWAYS"/>
                   <Label text="Status" styleClass="field-label" minWidth="-Infinity"/>
@@ -139,7 +142,7 @@
                   <ToggleButton fx:id="btnFinished" text="Selesai" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
                   <ToggleButton fx:id="btnPaid" text="Lunas" styleClass="filter-chip" mnemonicParsing="false" minWidth="-Infinity"/>
                   <Button fx:id="btnEditProject" text="Edit proyek" styleClass="btn-soft-sky" onAction="#handleEdit" mnemonicParsing="false" minWidth="-Infinity">
-                     <graphic><SVGPath content="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" styleClass="btn-glyph" scaleX="0.72" scaleY="0.72"/></graphic>
+                     <graphic><Icon content="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" size="16" styleClass="btn-glyph"/></graphic>
                   </Button>
                </children>
             </HBox>
@@ -147,7 +150,9 @@
             <HBox fx:id="noticeBar" styleClass="undo-bar">
                <children>
                   <Label fx:id="lblNotice" styleClass="undo-text" wrapText="true" minHeight="-Infinity" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                  <Button fx:id="btnNotice" text="Urungkan" styleClass="btn-ghost, btn-sm" onAction="#handleNotice" mnemonicParsing="false" minWidth="-Infinity"/>
+                  <Button fx:id="btnNotice" text="Urungkan" styleClass="btn-ghost, btn-sm" onAction="#handleNotice" mnemonicParsing="false" minWidth="-Infinity">
+                     <graphic><Icon content="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" size="14" styleClass="btn-glyph"/></graphic>
+                  </Button>
                </children>
             </HBox>
             <HBox spacing="14">
@@ -168,8 +173,12 @@
                         <Region VBox.vgrow="ALWAYS"/>
                         <HBox spacing="8">
                            <children>
-                              <Button fx:id="btnRevision" text="Catat revisi" styleClass="btn-soft-sky, btn-sm" onAction="#handleRevision" mnemonicParsing="false" minWidth="-Infinity"/>
-                              <Button fx:id="btnRevisionLess" text="Kurangi" styleClass="btn-ghost, btn-sm" onAction="#handleRevisionLess" mnemonicParsing="false" minWidth="-Infinity"/>
+                              <Button fx:id="btnRevision" text="Catat revisi" styleClass="btn-soft-sky, btn-sm" onAction="#handleRevision" mnemonicParsing="false" minWidth="-Infinity">
+                                 <graphic><Icon content="M12 5v14M5 12h14" size="14" styleClass="btn-glyph"/></graphic>
+                              </Button>
+                              <Button fx:id="btnRevisionLess" text="Kurangi" styleClass="btn-ghost, btn-sm" onAction="#handleRevisionLess" mnemonicParsing="false" minWidth="-Infinity">
+                                 <graphic><Icon content="M5 12h14" size="14" styleClass="btn-glyph"/></graphic>
+                              </Button>
                            </children>
                         </HBox>
                      </children>
@@ -188,8 +197,12 @@
                         <Region VBox.vgrow="ALWAYS"/>
                         <HBox spacing="8">
                            <children>
-                              <Button fx:id="btnMessage" text="Tulis pesan" styleClass="btn-primary, btn-sm" onAction="#handleMessage" mnemonicParsing="false" minWidth="-Infinity"/>
-                              <Button fx:id="btnQuotation" text="Buat penawaran" styleClass="btn-soft-sky, btn-sm" onAction="#handleQuotation" mnemonicParsing="false" minWidth="-Infinity"/>
+                              <Button fx:id="btnMessage" text="Tulis pesan" styleClass="btn-primary, btn-sm" onAction="#handleMessage" mnemonicParsing="false" minWidth="-Infinity">
+                                 <graphic><Icon content="M4 5h16v11H9l-5 4z" size="14" styleClass="btn-glyph"/></graphic>
+                              </Button>
+                              <Button fx:id="btnQuotation" text="Buat penawaran" styleClass="btn-soft-sky, btn-sm" onAction="#handleQuotation" mnemonicParsing="false" minWidth="-Infinity">
+                                 <graphic><Icon content="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5" size="14" styleClass="btn-glyph"/></graphic>
+                              </Button>
                            </children>
                         </HBox>
                      </children>
@@ -201,7 +214,7 @@
                   <Label fx:id="lblTasks" text="Tugas" styleClass="card-title"/>
                   <Region HBox.hgrow="ALWAYS"/>
                   <Button fx:id="btnAddTask" text="Tambah tugas" styleClass="btn-primary" onAction="#handleAddTask" mnemonicParsing="false" minWidth="-Infinity">
-                     <graphic><SVGPath content="M12 5v14M5 12h14" styleClass="btn-glyph" scaleX="0.8" scaleY="0.8"/></graphic>
+                     <graphic><Icon content="M12 5v14M5 12h14" size="16" styleClass="btn-glyph"/></graphic>
                   </Button>
                </children>
             </HBox>

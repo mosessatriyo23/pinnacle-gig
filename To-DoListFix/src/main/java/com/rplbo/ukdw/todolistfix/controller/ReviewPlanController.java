@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.Icon;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.agent.AgentRunResult;
 import com.rplbo.ukdw.todolistfix.agent.AgentText;
@@ -33,7 +34,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -173,11 +173,7 @@ public class ReviewPlanController {
 
         if (!locked) {
             Button edit = new Button();
-            SVGPath glyph = new SVGPath();
-            glyph.setContent(AgentUi.ICON_EDIT);
-            glyph.getStyleClass().add("btn-glyph");
-            glyph.setScaleX(0.7);
-            glyph.setScaleY(0.7);
+            Icon glyph = new Icon(AgentUi.ICON_EDIT, 16, "btn-glyph");
             edit.setGraphic(glyph);
             edit.getStyleClass().add("btn-icon");
             edit.setTooltip(new Tooltip("Edit usulan"));
@@ -214,7 +210,7 @@ public class ReviewPlanController {
         delivery.setWrapText(true);
         delivery.setMinHeight(Control.USE_PREF_SIZE);
         delivery.getStyleClass().add("doc-total");
-        Button edit = new Button("Edit pesan");
+        Button edit = new Button("Edit pesan", new Icon(AgentUi.ICON_EDIT, 14, "btn-glyph"));
         edit.getStyleClass().add("btn-ghost");
         edit.setMinWidth(Region.USE_PREF_SIZE);
         edit.setOnAction(e -> editAction(a));
@@ -238,7 +234,7 @@ public class ReviewPlanController {
     private Node afterRun(PendingAction a) {
         HBox buttons = new HBox(8);
         if (a.status() == PendingAction.Status.FAILED && a.tool().sends(a.input())) {
-            Button again = new Button("Coba kirim lagi");
+            Button again = new Button("Coba kirim lagi", new Icon(AgentUi.ICON_MAIL, 14, "btn-glyph"));
             again.getStyleClass().add("btn-primary");
             again.setMinWidth(Region.USE_PREF_SIZE);
             again.setOnAction(e -> {
@@ -249,7 +245,7 @@ public class ReviewPlanController {
             });
             buttons.getChildren().add(again);
         }
-        Button whatsApp = new Button("Buka di WhatsApp");
+        Button whatsApp = new Button("Buka di WhatsApp", new Icon(AgentUi.ICON_CHAT, 14, "btn-glyph"));
         whatsApp.getStyleClass().add("btn-ghost");
         whatsApp.setMinWidth(Region.USE_PREF_SIZE);
         whatsApp.setOnAction(e -> ClientMessage.openWhatsApp(a.input()));
@@ -284,7 +280,7 @@ public class ReviewPlanController {
             docLine(box, "Pembayaran ke", profile.bankAccount());
         }
         if (locked) return;
-        Button edit = new Button(profile == null ? "Isi profil penawaran" : "Ubah profil penawaran");
+        Button edit = new Button(profile == null ? "Isi profil penawaran" : "Ubah profil penawaran", new Icon(AgentUi.ICON_EDIT, 14, "btn-glyph"));
         edit.getStyleClass().add(profile == null ? "btn-primary" : "btn-ghost");
         edit.setMinWidth(Region.USE_PREF_SIZE);
         edit.setOnAction(e -> editProfile());

@@ -22,10 +22,12 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.shape.SVGPath;
+import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+
+import java.util.Map;
 
 /**
  * Perlengkapan bersama untuk setiap layar, dipasang saat root layar diganti:
@@ -57,6 +59,7 @@ public final class ShellChrome {
             makeClickable(card, "Lihat profil", SettingsController::open);
             addSettingsItem((Pane) card.getParent(), card, root.getStyleClass().contains("settings-page"));
         }
+        root.lookupAll(".nav-item").forEach(ShellChrome::describe);
         makeKeyboardReachable(root);
         if (root.getStyleClass().contains("app-shell")) addMinimizeButton(root, stage);
         // Tanpa ini JavaFX memilih elemen pertama, jadi bingkai fokusnya selalu ada di "Dashboard".
@@ -170,11 +173,30 @@ public final class ShellChrome {
         return null;
     }
 
+    /** Keterangan singkat di bawah nama menu. */
+    private static final Map<String, String> MENU_HINTS = Map.of(
+            "btnHome", "Ringkasan hari ini",
+            "btnAgent", "Susun rencana dari chat",
+            "btnLog", "Riwayat kerja agen",
+            "btnSemuaTugas", "Daftar kerja dan arsip",
+            "btnKategori", "Klien, fee, dan status",
+            "btnPrioritas", "Yang harus didahulukan",
+            "btnSettings", "Akun, AI, dan email");
+
+    private static void describe(Node item) {
+        String hint = item.getId() == null ? null : MENU_HINTS.get(item.getId());
+        Node label = item.lookup(".nav-label");
+        if (hint == null || label == null || !(item instanceof Pane row)) return;
+        Label text = new Label(hint);
+        text.getStyleClass().add("nav-hint");
+        int at = row.getChildren().indexOf(label);
+        row.getChildren().remove(label);
+        row.getChildren().add(at, new VBox(label, text));
+    }
+
     /** Menu terakhir, tepat di atas ruang kosong yang memisahkan menu dari kartu pengguna. */
     private static void addSettingsItem(Pane sidebar, Node card, boolean active) {
-        SVGPath icon = new SVGPath();
-        icon.setContent(SETTINGS_ICON);
-        icon.getStyleClass().add("nav-icon");
+        Icon icon = new Icon(SETTINGS_ICON, 18, "nav-icon");
         Label label = new Label("Pengaturan");
         label.getStyleClass().add("nav-label");
         HBox item = new ClickableHBox();
@@ -189,11 +211,8 @@ public final class ShellChrome {
     private static void addMinimizeButton(Parent root, Stage stage) {
         Node clock = root.lookup(".clock-pill");
         if (clock == null || !(clock.getParent() instanceof Pane bar)) return;
-        SVGPath icon = new SVGPath();
-        icon.setContent(MINIMIZE_ICON);
-        icon.getStyleClass().add("window-btn-icon");
         Button minimize = new Button();
-        minimize.setGraphic(icon);
+        minimize.setGraphic(new Icon(MINIMIZE_ICON, 16, "window-btn-icon"));
         minimize.getStyleClass().add("window-btn");
         minimize.setTooltip(new Tooltip("Minimalkan"));
         minimize.setAccessibleText("Minimalkan jendela");

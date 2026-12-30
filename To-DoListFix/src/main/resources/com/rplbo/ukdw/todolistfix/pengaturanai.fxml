@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.rplbo.ukdw.todolistfix.Icon?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.*?>
@@ -9,7 +10,7 @@
       <HBox styleClass="modal-header, tone-indigo">
          <children>
             <StackPane styleClass="chip-icon">
-               <children><SVGPath content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" styleClass="chip-glyph"/></children>
+               <children><Icon content="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" size="18" styleClass="chip-glyph"/></children>
             </StackPane>
             <VBox spacing="2">
                <children>
@@ -59,7 +60,9 @@
             </StackPane>
             <HBox spacing="12" alignment="CENTER_LEFT">
                <children>
-                  <Button fx:id="btnTest" text="Tes koneksi" styleClass="btn-ghost, btn-sm" onAction="#handleTest" mnemonicParsing="false" minWidth="-Infinity"/>
+                  <Button fx:id="btnTest" text="Tes koneksi" styleClass="btn-ghost, btn-sm" onAction="#handleTest" mnemonicParsing="false" minWidth="-Infinity">
+                     <graphic><Icon content="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2" size="14" styleClass="btn-glyph"/></graphic>
+                  </Button>
                   <Label text="Tes mengirim satu pesan sangat pendek dan memakai sedikit kuota AI." wrapText="true" minHeight="-Infinity" styleClass="field-hint" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                </children>
             </HBox>
@@ -69,7 +72,9 @@
       <HBox styleClass="modal-footer">
          <children>
             <Button fx:id="btnCancel" text="Batal" styleClass="btn-ghost" cancelButton="true" onAction="#handleCancel" mnemonicParsing="false"/>
-            <Button fx:id="btnSave" text="Simpan" styleClass="btn-primary" defaultButton="true" onAction="#handleSave" mnemonicParsing="false"/>
+            <Button fx:id="btnSave" text="Simpan" styleClass="btn-primary" defaultButton="true" onAction="#handleSave" mnemonicParsing="false">
+               <graphic><Icon content="M5 12.5l4.5 4.5L19 7.5" size="16" styleClass="btn-glyph"/></graphic>
+            </Button>
          </children>
       </HBox>
    </children>

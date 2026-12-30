@@ -50,7 +50,7 @@ Semua gambar memakai akun demo dengan klien fiktif. Jawaban agen di gambar adala
 - **Kirim pesan ke klien**: email terkirim lewat Gmail milikmu sendiri, atau WhatsApp terbuka dengan pesan yang sudah terisi. Pesannya selalu bisa diedit dulu. Caranya ada di [panduan kirim pesan](docs/kirim-pesan.md).
 - **Log Aktivitas**: riwayat per rencana dengan filter status, tombol batalkan per aksi atau per rencana, dan tombol buka file penawaran/email.
 - **Manajemen tugas**: *dashboard* dengan kalender *deadline*, daftar semua tugas, proyek, dan prioritas.
-- **Halaman proyek**: klik dua kali satu proyek untuk melihat kemajuan tugasnya, mengubah statusnya (Berjalan, Selesai, Lunas), menghitung revisi terhadap kuota, dan menulis pesan atau membuat penawaran tanpa menjalankan agen.
+- **Halaman proyek**: klik dua kali satu proyek untuk melihat kemajuan tugasnya, mengubah statusnya (Berjalan, Selesai, lalu Lunas yang terkunci), menghitung revisi terhadap kuota, dan menulis pesan atau membuat penawaran tanpa menjalankan agen.
 - **Bantuan AI satu langkah**: saran cara mengerjakan tugas, deteksi prioritas, dan penulisan deskripsi proyek.
 
 ### Kriteria agentic AI

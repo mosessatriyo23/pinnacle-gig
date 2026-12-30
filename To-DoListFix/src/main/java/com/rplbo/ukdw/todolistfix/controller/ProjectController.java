@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
+import com.rplbo.ukdw.todolistfix.Icon;
 import com.rplbo.ukdw.todolistfix.agent.AgentText;
 import com.rplbo.ukdw.todolistfix.agent.PendingAction;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
@@ -21,6 +22,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -28,7 +30,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
 import javafx.stage.Window;
 
 import java.sql.SQLException;
@@ -135,7 +136,16 @@ public class ProjectController {
         withTooltip(lblDescription, description);
         lblDescription.setVisible(!description.isEmpty());
         lblDescription.setManaged(!description.isEmpty());
-        status.getToggles().stream().filter(t -> t.getUserData() == now).forEach(status::selectToggle);
+        for (Toggle toggle : status.getToggles()) {
+            ToggleButton button = (ToggleButton) toggle;
+            ProjectStatus target = (ProjectStatus) button.getUserData();
+            button.setVisible(target == now || now.canBecome(target));
+            button.setManaged(button.isVisible());
+            if (target == now) status.selectToggle(button);
+        }
+        boolean locked = now == ProjectStatus.LUNAS;
+        btnPaid.setGraphic(locked ? new Icon(AgentUi.ICON_LOCK, 14, "btn-glyph") : null);
+        btnPaid.setTooltip(locked ? new Tooltip("Proyek sudah lunas, jadi statusnya terkunci.") : null);
 
         showProgress(all, unfinished, now);
         showRevisions();
@@ -201,14 +211,14 @@ public class ProjectController {
         badge(colStatus, t -> DONE.equals(t.getProgress()) ? DONE : t.isPrioritas() ? "Prioritas" : "Belum selesai",
                 text -> DONE.equals(text) ? "badge-emerald" : "Prioritas".equals(text) ? "badge-amber" : "badge-slate");
         colAction.setCellFactory(col -> new TableCell<>() {
-            private final Button finish = button("Selesai", "btn-success");
-            private final Button restore = button("Kembalikan", "btn-ghost");
+            private final Button finish = button("Selesai", AgentUi.ICON_CHECK);
+            private final Button restore = button("Kembalikan", AgentUi.ICON_UNDO);
 
-            private Button button(String text, String styleClass) {
-                Button b = new Button(text);
+            private Button button(String text, String icon) {
+                Button b = new Button(text, new Icon(icon, 14, "btn-glyph"));
                 b.setMnemonicParsing(false);
                 b.setMinWidth(Region.USE_PREF_SIZE);
-                b.getStyleClass().addAll(styleClass, "btn-sm");
+                b.getStyleClass().add("btn-sm");
                 b.setOnAction(e -> toggleDone(getTableRow().getItem()));
                 return b;
             }
@@ -264,11 +274,7 @@ public class ProjectController {
     }
 
     private static Button editButton() {
-        SVGPath glyph = new SVGPath();
-        glyph.setContent(AgentUi.ICON_EDIT);
-        glyph.getStyleClass().add("btn-glyph");
-        glyph.setScaleX(0.7);
-        glyph.setScaleY(0.7);
+        Icon glyph = new Icon(AgentUi.ICON_EDIT, 16, "btn-glyph");
         Button b = new Button();
         b.setGraphic(glyph);
         b.getStyleClass().add("btn-icon");
@@ -314,7 +320,17 @@ public class ProjectController {
             reload(); // tombol yang diklik kembali ke status semula
             return;
         }
+        // Lunas mengunci status, jadi ditanyakan dulu dan tidak punya "Urungkan".
+        if (next == ProjectStatus.LUNAS && !DialogUtil.showDanger("Tandai proyek lunas?",
+                "Setelah lunas, statusnya terkunci dan tidak bisa kembali ke Selesai atau Berjalan.", "Tandai lunas")) {
+            reload();
+            return;
+        }
         if (!save("Status tidak tersimpan", () -> projects.updateStatus(project.getId(), userId, next))) return;
+        if (next == ProjectStatus.LUNAS) {
+            showNotice("Proyek sudah lunas. Statusnya terkunci.", null, null);
+            return;
+        }
         showNotice("Status proyek menjadi " + next.label() + ".", "Urungkan", () -> {
             showNotice(null, null, null);
             save("Status tidak tersimpan", () -> projects.updateStatus(project.getId(), userId, before));

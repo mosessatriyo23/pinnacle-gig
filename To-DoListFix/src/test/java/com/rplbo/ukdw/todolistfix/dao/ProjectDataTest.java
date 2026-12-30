@@ -131,7 +131,20 @@ class ProjectDataTest {
     }
 
     @Test
+    void aPaidProjectIsLocked() throws Exception {
+        assertFalse(dao.updateStatus(1, 1, ProjectStatus.LUNAS), "harus lewat Selesai dulu");
+        assertTrue(dao.updateStatus(1, 1, ProjectStatus.SELESAI));
+        assertTrue(dao.updateStatus(1, 1, ProjectStatus.BERJALAN));
+        assertTrue(dao.updateStatus(1, 1, ProjectStatus.SELESAI));
+        assertTrue(dao.updateStatus(1, 1, ProjectStatus.LUNAS));
+        assertFalse(dao.updateStatus(1, 1, ProjectStatus.SELESAI));
+        assertFalse(dao.updateStatus(1, 1, ProjectStatus.BERJALAN));
+        assertEquals(ProjectStatus.LUNAS, dao.findKategori(1, 1).getStatus());
+    }
+
+    @Test
     void theExportContainsTheNewFields() throws Exception {
+        dao.updateStatus(1, 1, ProjectStatus.SELESAI);
         dao.updateStatus(1, 1, ProjectStatus.LUNAS);
         dao.updateKontak(1, 1, "rina@contoh.com", null);
         Path file = tmp.resolve("data.json");

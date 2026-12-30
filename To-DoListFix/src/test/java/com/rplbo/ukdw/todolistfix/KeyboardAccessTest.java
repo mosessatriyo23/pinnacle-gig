@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class KeyboardAccessTest {
 
     private static final List<String> SCREENS = List.of("todolist", "agent", "reviewplan", "semuatugas", "prioritas",
-            "kategori", "proyek", "activitylog", "pengaturan", "tambahtugas", "edittugas", "formkategori", "pengaturanai", "pengaturangmail", "login", "register");
+            "kategori", "kategori#btnDaftar", "proyek", "activitylog", "pengaturan", "tambahtugas", "edittugas", "formkategori", "pengaturanai", "pengaturangmail", "login", "register");
 
     @TempDir Path dir;
 
