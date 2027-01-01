@@ -1,9 +1,11 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.ToDoListApplication;
+import com.rplbo.ukdw.todolistfix.dao.UserDAOManager;
 import com.rplbo.ukdw.todolistfix.model.User;
 import com.rplbo.ukdw.todolistfix.util.Accounts;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
+import com.rplbo.ukdw.todolistfix.util.DemoData;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
@@ -26,6 +28,18 @@ public class LoginController {
     @FXML private Button loginButton;
     @FXML private Hyperlink registerLink;
     @FXML private Label errorLabel;
+    @FXML private Label lblDemo;
+
+    @FXML
+    public void initialize() {
+        lblDemo.setText("Coba dulu dengan akun demo:  " + DemoData.USERNAME + "  /  " + DemoData.PASSWORD);
+        // Data dari versi lama, atau yang akun demonya sudah dihapus, tidak punya akun ini.
+        try {
+            lblDemo.setVisible(!new UserDAOManager().findByName(DemoData.USERNAME).isEmpty());
+        } catch (SQLException e) {
+            AppLog.error("Gagal mencari akun demo", e);
+        }
+    }
 
     @FXML
     private void navigateToRegister() {

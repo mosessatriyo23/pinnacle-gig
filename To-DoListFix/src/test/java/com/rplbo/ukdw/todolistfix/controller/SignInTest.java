@@ -1,6 +1,8 @@
 package com.rplbo.ukdw.todolistfix.controller;
 
 import com.rplbo.ukdw.todolistfix.FxTestSupport.Screen;
+import com.rplbo.ukdw.todolistfix.util.DatabaseUtil;
+import com.rplbo.ukdw.todolistfix.util.DemoData;
 import com.rplbo.ukdw.todolistfix.util.SessionHelper;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mindrot.jbcrypt.BCrypt;
 
 import java.nio.file.Path;
+import java.sql.Connection;
 import java.util.UUID;
 
 import static com.rplbo.ukdw.todolistfix.FxTestSupport.*;
@@ -74,6 +77,18 @@ class SignInTest {
         Screen s = fx(() -> load("register"));
         submit(s, "registerButton", "usernameField", name, "passwordField", password, "confirmPasswordField", repeat);
         return s;
+    }
+
+    /** Petunjuknya tidak boleh menawarkan akun yang tidak bisa dipakai masuk. */
+    @Test
+    void theDemoAccountIsOfferedOnlyWhenItExists() throws Exception {
+        sql("DELETE FROM users");
+        assertFalse(fx(() -> load("login").<Label>node("lblDemo").isVisible()), "data dari versi lama tidak punya akun ini");
+        try (Connection c = DatabaseUtil.getConnection()) { DemoData.seedIfEmpty(c); }
+        Label hint = fx(() -> load("login").node("lblDemo"));
+        assertTrue(hint.isVisible());
+        assertEquals("Coba dulu dengan akun demo:  juri  /  juri12345", hint.getText());
+        assertEquals("", login("juri", "juri12345"));
     }
 
     private static String message(Screen s) throws Exception {

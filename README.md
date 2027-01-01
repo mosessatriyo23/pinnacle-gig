@@ -233,9 +233,11 @@ Tanpa koneksi AI, *dashboard*, tugas, proyek, dan prioritas tetap bisa dicoba.
 
 | Username | Password |
 |---|---|
-| `demo` | `pinnacle123` |
+| `juri` | `juri12345` |
 
 Akun ini dibuat otomatis di komputermu saat aplikasi pertama kali dibuka. Isinya proyek dan tugas fiktif dengan tanggal yang mengikuti hari ini. PIN belum ada; kamu membuatnya sendiri saat pertama kali menyetujui penawaran atau email.
+
+Pernah memasang versi 0.11.0 atau sebelumnya? Datamu tetap dipakai, jadi akun demonya masih `demo` dengan password `pinnacle123`. Untuk mendapat akun yang baru, ikuti [Mengulang dari awal](#mengulang-dari-awal).
 
 ## Privasi
 
