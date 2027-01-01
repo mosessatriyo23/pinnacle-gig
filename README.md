@@ -49,9 +49,11 @@ Semua gambar memakai akun demo dengan klien fiktif. Jawaban agen di gambar adala
 - **Penawaran siap kirim**: nomor urut, masa berlaku, termin, dan rekening diisi dari profil penawaranmu. Pajak hanya muncul bila kamu sendiri yang mengisi nama dan tarifnya. Buka filenya di browser, lalu cetak ke PDF.
 - **Kirim pesan ke klien**: email terkirim lewat Gmail milikmu sendiri, atau WhatsApp terbuka dengan pesan yang sudah terisi. Pesannya selalu bisa diedit dulu. Caranya ada di [panduan kirim pesan](docs/kirim-pesan.md).
 - **Log Aktivitas**: riwayat per rencana dengan filter status, tombol batalkan per aksi atau per rencana, dan tombol buka file penawaran/email.
-- **Manajemen tugas**: *dashboard* dengan kalender *deadline*, daftar semua tugas, proyek, dan prioritas.
+- **Manajemen tugas**: *dashboard* dengan kalender *deadline*, daftar semua tugas, dan prioritas.
+- **Papan proyek**: proyek tersusun dalam kolom Berjalan, Selesai, dan Lunas. Tampilan daftar juga tersedia.
 - **Halaman proyek**: klik dua kali satu proyek untuk melihat kemajuan tugasnya, mengubah statusnya (Berjalan, Selesai, lalu Lunas yang terkunci), menghitung revisi terhadap kuota, dan menulis pesan atau membuat penawaran tanpa menjalankan agen.
 - **Bantuan AI satu langkah**: saran cara mengerjakan tugas, deteksi prioritas, dan penulisan deskripsi proyek.
+- **Mode gelap dan terang**: ganti lewat tombol di kanan atas. Pilihanmu diingat.
 
 ### Kriteria agentic AI
 
@@ -99,6 +101,7 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 **Keamanan:**
 - Tidak ada API key di kode.
 - Alamat proxy wajib `https://` (kecuali `localhost`), dan API key Anthropic tidak pernah dikirim ke proxy.
+- Koneksi bawaan di paket rilis hanya berisi alamat proxy dan satu kode akses khusus. Kode itu bisa dibaca siapa pun yang mengunduh paketnya, jadi pemakaiannya dibatasi dan kodenya dicabut setelah lomba. API key Anthropic tidak ikut di dalam paket.
 - Mode juri memakai proxy dengan kode akses, pembatasan model dan `max_tokens`, batas pemakaian per menit dan per hari, serta penguncian setelah berulang kali salah kode.
 - Teks *brief* diperlakukan sebagai data, bukan perintah, sebagai pertahanan terhadap *prompt injection*.
 - Agen tidak punya *tool* untuk menghapus data.
@@ -110,7 +113,7 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 
 - Windows 10 atau 11, 64-bit. Java tidak perlu dipasang karena sudah ada di dalam paket.
 - Internet, hanya untuk fitur AI dan pengiriman pesan. Fitur lainnya berjalan tanpa internet.
-- Untuk fitur AI: alamat proxy dan kode akses dari tim, atau API key Anthropic milikmu sendiri.
+- Untuk fitur AI: tidak perlu apa-apa bila paket rilisnya sudah membawa koneksi bawaan. Bila halaman Agen AI menampilkan "AI belum aktif", pakai alamat proxy dan kode akses dari tim, atau API key Anthropic milikmu sendiri.
 
 **Menjalankan dari kode sumber**
 
@@ -121,7 +124,7 @@ proxy/                      # Cloudflare Worker: proxy Claude untuk juri (key ha
 
 ## Environment Variable (Environment Variables)
 
-Semuanya opsional. Tanpa pengaturan apa pun aplikasi tetap terbuka, hanya fitur AI yang tidak aktif.
+Semuanya opsional. Tanpa pengaturan apa pun, aplikasi memakai koneksi AI bawaan dari paket rilis. Bila paketnya tidak membawa koneksi itu, atau aplikasi dijalankan dari kode sumber, hanya fitur AI yang tidak aktif.
 
 **Aplikasi desktop**
 
@@ -133,7 +136,7 @@ Semuanya opsional. Tanpa pengaturan apa pun aplikasi tetap terbuka, hanya fitur 
 | `ANTHROPIC_BASE_URL` | – | Alamat API lain untuk mode langsung |
 | `PINNACLE_MODEL` | `model` | Model Claude (default `claude-opus-5-5`) |
 
-Cara termudah mengisinya adalah lewat **Pengaturan**, tab **AI**, atau tombol **Pengaturan AI** di halaman Agen AI. Isinya disimpan sebagai properti di `~/PinnacleGig/config.properties`. Bila *environment variable* dan properti sama-sama diisi, *environment variable* yang dipakai. Bila ada proxy dan API key, proxy yang dipakai.
+Cara termudah mengisinya adalah lewat **Pengaturan**, tab **AI**, atau tombol **Pengaturan AI** di halaman Agen AI. Isinya disimpan sebagai properti di `~/PinnacleGig/config.properties`. Bila *environment variable* dan properti sama-sama diisi, *environment variable* yang dipakai. Bila ada proxy dan API key, proxy yang dipakai. Koneksi bawaan hanya dipakai selama keduanya kosong.
 
 **Proxy (server)**
 
@@ -142,6 +145,13 @@ Cara termudah mengisinya adalah lewat **Pengaturan**, tab **AI**, atau tombol **
 | `ANTHROPIC_API_KEY` | Secret | API key Anthropic yang asli |
 | `ACCESS_CODE` | Secret | Kode akses, boleh beberapa dan dipisahkan koma |
 | `ALLOWED_MODELS`, `MAX_TOKENS`, `MAX_BODY_BYTES`, `DAILY_LIMIT` | Variabel di `wrangler.toml` | Model yang boleh dipakai dan batas pemakaiannya |
+
+**Saat membuat paket rilis**
+
+| Nama | Jenis | Isi |
+|---|---|---|
+| `JURY_BASE_URL` | Secret GitHub Actions | Alamat proxy untuk koneksi bawaan |
+| `JURY_ACCESS_CODE` | Secret GitHub Actions | Satu kode akses khusus untuk koneksi bawaan, bukan API key |
 
 Secret tidak pernah ditulis di repo ini. Cara memasangnya ada di [panduan proxy](proxy/README.md).
 
@@ -200,7 +210,7 @@ Contoh ini memakan waktu sekitar tiga menit. *Brief* yang dipakai, dengan klien 
 **Jalankan agen**
 
 1. Masuk dengan [akun demo](#akun-demo-demo-credentials).
-2. Buka **Agen AI**, lalu klik **Aktifkan AI**. Isi alamat proxy dan kode akses dari tim, klik **Tes koneksi** (memakai sedikit kuota), lalu **Simpan**. Punya API key Anthropic? Pilih **API key sendiri** di dialog yang sama.
+2. Buka **Agen AI**. Bila tidak ada tulisan "AI belum aktif", lanjut ke langkah 3. Bila ada, klik **Aktifkan AI**, isi alamat proxy dan kode akses dari tim, klik **Tes koneksi** (memakai sedikit kuota), lalu **Simpan**. Punya API key Anthropic? Pilih **API key sendiri** di dialog yang sama.
 3. Klik **Pakai contoh brief**, lalu **Jalankan agen**. Setiap langkah agen tampil di sebelah kanan: rencana, data yang dibaca, dan aksi yang ditahan.
 
 **Tinjau, lalu setujui**
@@ -239,7 +249,7 @@ Akun ini dibuat otomatis di komputermu saat aplikasi pertama kali dibuka. Isinya
 | Saran di formulir | Judul, deskripsi, dan *deadline* tugas, atau nama proyek, yang sedang dibuka |
 | Analisis prioritas | Judul dan *deadline* paling banyak 8 tugas prioritas |
 
-Dalam mode proxy, permintaannya lewat Cloudflare Worker milik pengelola proxy. Worker itu tidak mencatat isinya. Username, password, PIN, profil dan foto, serta nama, kontak, dan rekening di profil penawaran tidak pernah dikirim. Alamat email dan nomor WhatsApp klien yang kamu isi di Tinjau Rencana atau di halaman proyek juga tidak. Hapus nomor telepon atau alamat klien dari *brief* bila tidak diperlukan.
+Lewat koneksi bawaan atau proxy, permintaannya melalui Cloudflare Worker milik pengelola proxy. Worker itu tidak mencatat isinya. Username, password, PIN, profil dan foto, serta nama, kontak, dan rekening di profil penawaran tidak pernah dikirim. Alamat email dan nomor WhatsApp klien yang kamu isi di Tinjau Rencana atau di halaman proyek juga tidak. Hapus nomor telepon atau alamat klien dari *brief* bila tidak diperlukan.
 
 **Yang dikirim ke Google dan WhatsApp.** Email dikirim lewat Gmail milikmu hanya setelah kamu mengisi penerimanya dan memasukkan PIN. Aplikasi hanya meminta izin mengirim, jadi inbox-mu tidak bisa dibaca. Izin itu disimpan di database lokal tanpa enkripsi, tidak ikut diekspor, dan dicabut saat kamu memilih **Putuskan Gmail**. Isi pesan untuk WhatsApp dibuka lewat tautan `wa.me` saat kamu menekan tombolnya.
 
@@ -266,16 +276,21 @@ SDK Anthropic membawa beberapa pustaka lain, antara lain OkHttp, Kotlin, dan Ope
 
 Layanan yang dipakai: Claude API (Anthropic), Gmail API (Google), tautan `wa.me` (WhatsApp), Cloudflare Workers, dan GitHub Actions. Lencana di bagian atas dibuat dengan [Shields.io](https://shields.io).
 
-**Aset.** Logo digambar oleh kode di [`make-icon.py`](To-DoListFix/packaging/make-icon.py). Ikon bintang prioritas berasal dari proyek RPLBO.
+**Aset.** Logo digambar oleh kode di [`make-icon.py`](To-DoListFix/packaging/make-icon.py). Ikon di dalam aplikasi berupa garis vektor yang ditulis langsung di file FXML dan kode, dan ditampilkan oleh [`Icon.java`](To-DoListFix/src/main/java/com/rplbo/ukdw/todolistfix/Icon.java).
 
 ### Deklarasi pemakaian AI
 
 | Alat | Dipakai untuk |
 |---|---|
-| Claude Code (Anthropic) dengan model Claude Opus 5.6 | Membantu menulis dan merapikan kode fitur, test, dan tampilan; mencari dan memperbaiki kesalahan; audit keamanan dan kemudahan pakai; serta menulis dokumentasi, termasuk README ini |
+| Claude Code (Anthropic) dengan model Claude Opus 5.5 (17–19 Desember 2026) dan Claude Opus 5.6 (sejak 27 Desember 2026) | Membantu menulis dan merapikan kode fitur, test, dan tampilan; mencari dan memperbaiki kesalahan; audit keamanan dan kemudahan pakai; serta menulis dokumentasi, termasuk README ini |
 | Claude Opus 5.5 lewat Claude API | Menjalankan agen dan bantuan AI di dalam aplikasi. Ini bagian dari produknya |
 
-Sebagian besar commit di repo ini dibuat dengan bantuan Claude Code dan ditandai `Co-Authored-By: Claude`. Arah fitur, persetujuan sebelum perubahan digabung ke `main`, dan uji coba dengan akun sungguhan dilakukan oleh tim. Isi karya tetap menjadi tanggung jawab tim.
+Hampir semua commit kode di repo ini dibuat dengan bantuan Claude Code, selain pembaruan versi pustaka oleh Dependabot. Sebagian besar ditandai `Co-Authored-By: Claude`. Sepuluh commit berikut juga dibuat dengan bantuan Claude Code, tetapi tidak bertanda:
+
+- 18–19 Desember 2026: `720de99`, `50fbcbb`, `4238029`, `7bd7441`, `6f4c290`, `f1009c2`, `6f68db9`
+- 30 Desember 2026: `28b9ccd`, `e8be957`, `f1dd40d`
+
+Arah fitur, persetujuan sebelum perubahan digabung ke `main`, dan uji coba dengan akun sungguhan dilakukan oleh tim. Isi karya tetap menjadi tanggung jawab tim.
 
 ### Asal proyek
 
