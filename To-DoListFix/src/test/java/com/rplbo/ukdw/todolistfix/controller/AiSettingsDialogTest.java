@@ -52,6 +52,7 @@ class AiSettingsDialogTest {
     void tearDown() throws Exception {
         SessionHelper.setCurrentUser(-1);
         System.clearProperty("anthropic.baseUrl");
+        System.clearProperty("pinnacle.builtin");
         if (ready) fx(() -> { List.copyOf(Window.getWindows()).forEach(Window::hide); return null; });
     }
 
@@ -152,6 +153,28 @@ class AiSettingsDialogTest {
         assertEquals("key-tiruan", ClaudeClientFactory.apiKey(), "kolom proxy yang kosong tidak menghapus API key");
         submitKey(reopened, "btnSave", "");
         assertNull(ClaudeClientFactory.apiKey(), "mengosongkan kolomnya sendiri menghapus key");
+    }
+
+    /** Juri memasang rilis, masuk, lalu langsung menjalankan agen. */
+    @Test
+    void theBuiltInConnectionWorksWithoutTheDialogAndItsCodeStaysHidden() throws Exception {
+        try (FakeProxy jury = FakeProxy.answering("ok")) {
+            Path file = Files.writeString(tmp.resolve("koneksi-bawaan.properties"), "api.base_url=" + jury.url() + "\naccess_code=kode-bawaan\n");
+            System.setProperty("pinnacle.builtin", file.toString());
+            Screen agent = agent();
+            assertFalse(fx(() -> agent.<HBox>node("aiNotice").isVisible() || agent.<Button>node("btnRun").isDisabled()));
+            assertTrue(fx(() -> load("pengaturan").<Label>node("lblAi").getText()).startsWith("AI aktif lewat koneksi bawaan aplikasi"));
+
+            Screen s = dialog();
+            assertTrue(fx(() -> s.<Label>node("lblSource").isVisible()));
+            assertEquals("", fx(() -> s.<TextField>node("txtBaseUrl").getText() + s.<TextField>node("txtAccessCode").getText()));
+            assertEquals("Terhubung. AI siap dipakai.", submit(s, "btnTest", "", ""));
+            assertTrue(jury.requests.get(0).contains("Bearer kode-bawaan"));
+            submit(s, "btnSave", "", "");
+            assertFalse(Files.exists(ClaudeClientFactory.configFile())
+                    && Files.readString(ClaudeClientFactory.configFile()).contains("kode-bawaan"), "kode bawaan tidak ikut tersimpan");
+            assertTrue(ClaudeClientFactory.usesBuiltIn());
+        }
     }
 
     @Test

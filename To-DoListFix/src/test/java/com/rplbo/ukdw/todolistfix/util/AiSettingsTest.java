@@ -37,8 +37,16 @@ class AiSettingsTest {
     void tearDown() {
         System.clearProperty("pinnacle.config");
         System.clearProperty("anthropic.baseUrl");
+        System.clearProperty("pinnacle.builtin");
         AiService.reconnect();
         AppLog.close();
+    }
+
+    /** Seperti di paket rilis: alamat proxy dan kode akses juri ada di file di sebelah jar. */
+    private void builtIn(String content) throws Exception {
+        Path builtIn = dir.resolve("koneksi-bawaan.properties");
+        Files.writeString(builtIn, content);
+        System.setProperty("pinnacle.builtin", builtIn.toString());
     }
 
     private Properties saved() throws Exception {
@@ -91,6 +99,70 @@ class AiSettingsTest {
             AiService.testConnection(null, SECRET);
             assertEquals(2, anthropic.requests.size());
             for (String request : anthropic.requests) assertTrue(request.contains("Bearer " + SECRET), "key dikirim di header");
+        }
+    }
+
+    @Test
+    void theReleaseWorksWithoutAnySettings() throws Exception {
+        Assumptions.assumeFalse(ClaudeClientFactory.keySetByEnvironment(), "ANTHROPIC_* di environment menang atas koneksi bawaan");
+        try (FakeProxy jury = FakeProxy.answering("dari proxy juri")) {
+            builtIn("api.base_url=" + jury.url() + "\naccess_code=" + SECRET + "\n");
+            assertTrue(ClaudeClientFactory.isActive());
+            assertTrue(ClaudeClientFactory.usesBuiltIn());
+            assertEquals("dari proxy juri", AiService.suggestTask("Logo", ""));
+            assertTrue(jury.requests.get(0).contains("Bearer " + SECRET));
+            assertFalse(Files.exists(file), "kode bawaan tidak disalin ke pengaturan pengguna");
+        }
+    }
+
+    @Test
+    void theUsersOwnConnectionReplacesTheBuiltInOne() throws Exception {
+        Assumptions.assumeFalse(ClaudeClientFactory.keySetByEnvironment(), "ANTHROPIC_* di environment menang atas koneksi bawaan");
+        builtIn("api.base_url=https://juri.example\naccess_code=kode-juri\n");
+        ClaudeClientFactory.saveApiKey(SECRET);
+        assertFalse(ClaudeClientFactory.usesProxy(), "API key pengguna tidak boleh kalah dari koneksi bawaan");
+        assertNull(ClaudeClientFactory.accessCode());
+        ClaudeClientFactory.saveProxy("https://proxy.example", "kode-sendiri");
+        assertEquals("https://proxy.example", ClaudeClientFactory.baseUrl());
+        assertEquals("kode-sendiri", ClaudeClientFactory.accessCode());
+        Files.writeString(file, "api.base_url=https://proxy.example\n");
+        assertFalse(ClaudeClientFactory.isActive(), "kode bawaan tidak boleh terkirim ke alamat milik pengguna");
+        assertNull(ClaudeClientFactory.accessCode());
+        ClaudeClientFactory.saveProxy(null, null);
+        assertEquals("https://juri.example", ClaudeClientFactory.baseUrl(), "mengosongkan pengaturan kembali ke koneksi bawaan");
+    }
+
+    @Test
+    void aMissingOrIncompleteBuiltInConnectionIsIgnored() throws Exception {
+        Assumptions.assumeFalse(ClaudeClientFactory.keySetByEnvironment(), "ada API key di environment");
+        System.setProperty("pinnacle.builtin", dir.resolve("tidak-ada.properties").toString());
+        assertEquals(ClaudeClientFactory.NOT_SET, ClaudeClientFactory.problem());
+        builtIn("api.base_url=https://juri.example\n");
+        assertEquals(ClaudeClientFactory.NOT_SET, ClaudeClientFactory.problem());
+    }
+
+    /** Pengguna tidak bisa memperbaiki kode bawaan, jadi langkah berikutnya bukan memeriksa kodenya. */
+    @Test
+    void aRevokedBuiltInCodeIsExplained() throws Exception {
+        Assumptions.assumeFalse(ClaudeClientFactory.keySetByEnvironment(), "ANTHROPIC_* di environment menang atas koneksi bawaan");
+        try (FakeProxy jury = FakeProxy.failing(401, "authentication_error")) {
+            builtIn("api.base_url=" + jury.url() + "\naccess_code=" + SECRET + "\n");
+            String revoked = "Koneksi AI bawaan sudah tidak berlaku. Hubungkan AI dengan API key Anthropic milikmu di Pengaturan AI.";
+            assertEquals(revoked, assertThrows(AiException.class, () -> AiService.suggestTask("Logo", "")).getMessage());
+            assertEquals(revoked, assertThrows(AiException.class, () -> AiService.testConnection(jury.url(), SECRET)).getMessage());
+            assertEquals("Kode akses AI ditolak. Periksa lagi kodenya di Pengaturan AI.",
+                    assertThrows(AiException.class, () -> AiService.testConnection(jury.url(), "kode-ketikan")).getMessage());
+        }
+    }
+
+    /** Semua pengguna paket rilis berbagi satu jatah harian. */
+    @Test
+    void theSharedDailyLimitOffersAnotherWay() throws Exception {
+        Assumptions.assumeFalse(ClaudeClientFactory.keySetByEnvironment(), "ANTHROPIC_* di environment menang atas koneksi bawaan");
+        try (FakeProxy jury = new FakeProxy(429, "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"x\"}}", "Retry-After: 18000\r\n")) {
+            builtIn("api.base_url=" + jury.url() + "\naccess_code=" + SECRET + "\n");
+            assertEquals("Batas pemakaian AI sudah tercapai. Coba lagi dalam 5 jam, atau pakai API key Anthropic milikmu di Pengaturan AI.",
+                    assertThrows(AiException.class, () -> AiService.testConnection(jury.url(), SECRET)).getMessage());
         }
     }
 

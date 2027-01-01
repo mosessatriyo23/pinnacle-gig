@@ -52,7 +52,36 @@ node --test
 
 ## Yang diberikan ke juri
 
-Berikan URL dan kode akses lewat catatan pengiriman lomba. Jangan tulis di repo publik. Cara memasukkannya: buka **Agen AI**, klik **Pengaturan AI**, isi keduanya, klik **Tes koneksi**, lalu **Simpan**.
+### Koneksi bawaan di paket rilis
+
+Paket dari halaman Releases bisa membawa alamat proxy dan satu kode akses, jadi juri cukup memasang aplikasi lalu menjalankan agen. Nilainya diambil dari secret GitHub Actions saat tag `v*` dibuat. Paket dari `main` dan PR tidak membawanya.
+
+1. Buat kode baru khusus untuk paket rilis. Jangan pakai kode yang kamu pakai sendiri.
+2. Tambahkan kode itu di proxy. Perintah ini mengganti seluruh isi secret, jadi tulis semua kode yang masih berlaku, dipisahkan koma:
+
+   ```powershell
+   npx wrangler secret put ACCESS_CODE
+   ```
+
+3. Simpan alamat dan kode barunya sebagai secret repo. Kedua perintah meminta nilainya, jadi tidak tersimpan di riwayat terminal:
+
+   ```powershell
+   gh secret set JURY_BASE_URL
+   ```
+
+   ```powershell
+   gh secret set JURY_ACCESS_CODE
+   ```
+
+4. Buat tag `v*`. Bila secret-nya kosong, rilis tetap terbit tanpa koneksi bawaan dan GitHub Actions menampilkan peringatan.
+
+**Batasnya.** Kode di dalam paket bisa dibaca siapa pun yang mengunduhnya, dan semua pengguna paket berbagi satu jatah harian. Karena itu batas belanja di Claude Console wajib dipasang sebelum rilis. Pertimbangkan juga menurunkan `DAILY_LIMIT` di `wrangler.toml`.
+
+Bila jatah bersama habis atau kodenya dicabut, aplikasi menyarankan memakai API key sendiri. Pengaturan pengguna selalu didahulukan daripada koneksi bawaan.
+
+### Mengisi sendiri
+
+Bila paketnya tidak membawa koneksi bawaan, berikan URL dan kode akses lewat catatan pengiriman lomba. Jangan tulis di repo publik. Cara memasukkannya: buka **Agen AI**, klik **Pengaturan AI**, isi keduanya, klik **Tes koneksi**, lalu **Simpan**.
 
 Tanpa membuka aplikasi, isinya juga bisa ditulis langsung di `%USERPROFILE%\PinnacleGig\config.properties`:
 
@@ -63,4 +92,4 @@ access_code=pg-juri-7f3k9q
 
 atau lewat environment variable `PINNACLE_API_BASE_URL` dan `PINNACLE_ACCESS_CODE`.
 
-Setelah lomba, cabut aksesnya dengan `npx wrangler secret put ACCESS_CODE` (isi kode baru) atau `npx wrangler delete`.
+Setelah lomba, cabut aksesnya dengan `npx wrangler secret put ACCESS_CODE` (isi kode baru, tanpa kode di paket rilis) atau `npx wrangler delete`.

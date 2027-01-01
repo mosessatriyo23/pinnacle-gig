@@ -179,7 +179,8 @@ public class SettingsController {
         boolean unset = ClaudeClientFactory.NOT_SET.equals(problem);
         lblAi.setText(unset ? "AI belum aktif. Hubungkan dengan kode akses proxy atau API key Anthropic supaya agen dan tombol AI bisa dipakai."
                 : problem != null ? problem
-                : "AI aktif " + (ClaudeClientFactory.usesProxy() ? "lewat proxy." : ClaudeClientFactory.keySetByEnvironment()
+                : "AI aktif " + (ClaudeClientFactory.usesBuiltIn() ? "lewat koneksi bawaan aplikasi, dengan jatah harian bersama."
+                        : ClaudeClientFactory.usesProxy() ? "lewat proxy." : ClaudeClientFactory.keySetByEnvironment()
                         ? "dengan API key dari environment variable." : "dengan API key yang tersimpan di komputer ini.")
                         + " Model yang dipakai: " + ClaudeClientFactory.model() + ".");
         btnAi.setText(unset ? "Hubungkan AI" : "Ubah koneksi AI");

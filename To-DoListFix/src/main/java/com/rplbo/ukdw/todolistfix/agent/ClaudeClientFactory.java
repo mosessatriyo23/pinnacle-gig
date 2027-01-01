@@ -23,6 +23,9 @@ import java.util.Properties;
  *    Key Anthropic asli hanya ada di server proxy; aplikasi cukup memegang kode akses.
  *    API key Anthropic tidak pernah dikirim ke alamat proxy.
  *
+ * Paket rilis bisa membawa koneksi bawaan: alamat proxy dan kode akses khusus juri, dalam file di sebelah jar
+ * (ditulis build-windows.ps1). Dipakai hanya selama pengguna belum mengatur koneksinya sendiri.
+ *
  * Alamat selain https:// ditolak, kecuali di komputer sendiri (localhost dan 127.0.0.1).
  *
  * Setiap nilai bisa diisi lewat environment variable atau file
@@ -42,6 +45,8 @@ public final class ClaudeClientFactory {
     private static final String BASE_URL_KEY = "api.base_url";
     private static final String ACCESS_CODE_KEY = "access_code";
     private static final String API_KEY_KEY = "api_key";
+    /** Diisi paket rilis dengan lokasi file koneksi bawaan. Filenya boleh tidak ada. */
+    private static final String BUILT_IN_PROPERTY = "pinnacle.builtin";
 
     private ClaudeClientFactory() {}
 
@@ -131,13 +136,25 @@ public final class ClaudeClientFactory {
     }
 
     /** Alamat proxy yang berlaku, atau null. */
-    public static String baseUrl() { return setting(BASE_URL_ENV, BASE_URL_KEY); }
+    public static String baseUrl() { return usesBuiltIn() ? builtIn(BASE_URL_KEY) : setting(BASE_URL_ENV, BASE_URL_KEY); }
 
     /** Kode akses yang berlaku, atau null. Jangan ditulis ke log atau pesan. */
-    public static String accessCode() { return setting(ACCESS_CODE_ENV, ACCESS_CODE_KEY); }
+    public static String accessCode() { return usesBuiltIn() ? builtIn(ACCESS_CODE_KEY) : setting(ACCESS_CODE_ENV, ACCESS_CODE_KEY); }
 
     /** API key Anthropic dari file pengaturan, atau null. Jangan ditulis ke log atau pesan. */
-    public static String apiKey() { return fromFile(API_KEY_KEY); }
+    public static String apiKey() { return fromFile(configFile(), API_KEY_KEY); }
+
+    /** Memakai koneksi dari paket rilis, karena pengguna belum mengatur proxy maupun API key. */
+    public static boolean usesBuiltIn() {
+        return setting(BASE_URL_ENV, BASE_URL_KEY) == null && setting(ACCESS_CODE_ENV, ACCESS_CODE_KEY) == null
+                && !keySetByEnvironment() && apiKey() == null
+                && builtIn(BASE_URL_KEY) != null && builtIn(ACCESS_CODE_KEY) != null;
+    }
+
+    private static String builtIn(String propertyName) {
+        String file = System.getProperty(BUILT_IN_PROPERTY);
+        return file == null ? null : fromFile(Path.of(file), propertyName);
+    }
 
     public static String model() {
         String m = setting("PINNACLE_MODEL", "model");
@@ -220,11 +237,10 @@ public final class ClaudeClientFactory {
 
     /** Nilai dari environment variable, kalau tidak ada dari config.properties. */
     private static String setting(String envName, String propertyName) {
-        return hasEnv(envName) ? System.getenv(envName).trim() : fromFile(propertyName);
+        return hasEnv(envName) ? System.getenv(envName).trim() : fromFile(configFile(), propertyName);
     }
 
-    private static String fromFile(String propertyName) {
-        Path file = configFile();
+    private static String fromFile(Path file, String propertyName) {
         if (!Files.isRegularFile(file)) return null;
         try {
             String v = read(file).getProperty(propertyName);

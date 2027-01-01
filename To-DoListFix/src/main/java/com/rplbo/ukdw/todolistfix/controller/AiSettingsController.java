@@ -59,8 +59,10 @@ public class AiSettingsController {
 
     @FXML
     public void initialize() {
-        txtBaseUrl.setText(nullToEmpty(ClaudeClientFactory.baseUrl()));
-        txtAccessCode.setText(nullToEmpty(ClaudeClientFactory.accessCode()));
+        boolean builtIn = ClaudeClientFactory.usesBuiltIn();
+        // Kode bawaan tidak diisikan, supaya tidak ikut tersimpan sebagai pengaturan pengguna dan basi di sana.
+        txtBaseUrl.setText(builtIn ? "" : nullToEmpty(ClaudeClientFactory.baseUrl()));
+        txtAccessCode.setText(builtIn ? "" : nullToEmpty(ClaudeClientFactory.accessCode()));
         txtApiKey.setText(nullToEmpty(ClaudeClientFactory.apiKey()));
         boolean keyInUse = !ClaudeClientFactory.usesProxy()
                 && (ClaudeClientFactory.keySetByEnvironment() || ClaudeClientFactory.apiKey() != null);
@@ -78,6 +80,8 @@ public class AiSettingsController {
             txtAccessCode.setDisable(true);
             btnApiKey.setDisable(true);
             btnSave.setDisable(true);
+        } else if (builtIn) {
+            showSource("AI sudah aktif lewat koneksi bawaan aplikasi. Isi di bawah hanya bila ingin memakai koneksi sendiri.");
         } else if (keyInUse && ClaudeClientFactory.keySetByEnvironment()) {
             showSource("AI sudah aktif memakai API key dari environment variable. Pilih \"Kode akses proxy\" hanya bila ingin memakai proxy.");
         }
@@ -105,20 +109,22 @@ public class AiSettingsController {
         boolean environmentKey = btnApiKey.isSelected() && ClaudeClientFactory.keySetByEnvironment();
         Connection typed = environmentKey ? new Connection(null, null) : read();
         if (typed == null) return;
-        if (typed.secret == null && !environmentKey) {
+        boolean builtIn = typed.secret == null && btnProxy.isSelected() && ClaudeClientFactory.usesBuiltIn();
+        if (typed.secret == null && !environmentKey && !builtIn) {
             askToFillIn();
             return;
         }
+        Connection tested = builtIn ? new Connection(ClaudeClientFactory.baseUrl(), ClaudeClientFactory.accessCode()) : typed;
         Task<Void> test = new Task<>() {
             @Override
             protected Void call() {
-                AiService.testConnection(typed.baseUrl, typed.secret);
+                AiService.testConnection(tested.baseUrl, tested.secret);
                 return null;
             }
         };
         test.setOnSucceeded(e -> {
             setBusy(false);
-            showStatus("Terhubung. AI siap dipakai" + (btnSave.isDisabled() ? "." : " setelah kamu simpan."), true);
+            showStatus("Terhubung. AI siap dipakai" + (builtIn || btnSave.isDisabled() ? "." : " setelah kamu simpan."), true);
         });
         test.setOnFailed(e -> {
             setBusy(false);
