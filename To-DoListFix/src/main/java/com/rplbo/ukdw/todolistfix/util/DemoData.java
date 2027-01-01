@@ -16,8 +16,8 @@ import java.time.LocalDate;
  */
 public final class DemoData {
 
-    public static final String USERNAME = "demo";
-    public static final String PASSWORD = "pinnacle123";
+    public static final String USERNAME = "juri";
+    public static final String PASSWORD = "juri12345";
 
     private DemoData() {}
 

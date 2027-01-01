@@ -90,7 +90,7 @@
                   <Hyperlink fx:id="registerLink" text="Daftar sekarang" styleClass="link" onAction="#navigateToRegister" mnemonicParsing="false"/>
                </children>
             </HBox>
-            <Label text="Coba dulu dengan akun demo:  demo  /  pinnacle123" styleClass="demo-hint" maxWidth="Infinity" alignment="CENTER"/>
+            <Label fx:id="lblDemo" visible="false" styleClass="demo-hint" maxWidth="Infinity" alignment="CENTER"/>
             <Region VBox.vgrow="ALWAYS"/>
          </children>
       </VBox>
