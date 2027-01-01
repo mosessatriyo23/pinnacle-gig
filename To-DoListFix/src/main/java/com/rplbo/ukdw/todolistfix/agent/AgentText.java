@@ -25,17 +25,18 @@ public final class AgentText {
     private static final Pattern ISO_DATE = Pattern.compile(
             "(?<![\\w\\\\/.-])(\\d{4}-\\d{2}-\\d{2})(?:T(\\d{2}:\\d{2})(?::\\d{2})?)?(?![\\w-])");
 
-    private static final Map<String, String> TOOLS = Map.of(
-            "extract_brief", "Membaca brief klien",
-            "submit_plan", "Menyusun rencana",
-            "list_projects", "Membaca daftar proyek",
-            "list_tasks", "Membaca daftar tugas",
-            "check_capacity", "Mengecek kapasitas mingguan",
-            "create_project", "Buat proyek baru",
-            "create_task", "Buat tugas",
-            "reschedule_task", "Geser deadline tugas",
-            "generate_quotation", "Buat penawaran harga",
-            "draft_client_email", "Email ke klien");
+    private static final Map<String, String> TOOLS = Map.ofEntries(
+            Map.entry("extract_brief", "Membaca brief klien"),
+            Map.entry("submit_plan", "Menyusun rencana"),
+            Map.entry("list_projects", "Membaca daftar proyek"),
+            Map.entry("list_tasks", "Membaca daftar tugas"),
+            Map.entry("check_capacity", "Mengecek kapasitas mingguan"),
+            Map.entry("create_project", "Buat proyek baru"),
+            Map.entry("create_task", "Buat tugas"),
+            Map.entry("reschedule_task", "Geser deadline tugas"),
+            Map.entry("generate_quotation", "Buat penawaran harga"),
+            Map.entry("draft_client_email", "Email ke klien"),
+            Map.entry("save_client_contact", "Simpan kontak klien"));
 
     private static final Map<String, String> FIELDS = Map.ofEntries(
             Map.entry("title", "Judul tugas"), Map.entry("deadline", "Deadline"),

@@ -1,5 +1,6 @@
 package com.rplbo.ukdw.todolistfix.agent;
 
+import com.rplbo.ukdw.todolistfix.agent.tools.ClientContact;
 import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,7 +24,8 @@ import java.util.function.Supplier;
  * Menjalankan dan membatalkan aksi yang disetujui pengguna.
  * - Sebelum apa pun dijalankan, semua aksi yang disetujui divalidasi ulang (input bisa sudah diedit di
  *   Review Plan, dan aksi yang dirujuk bisa saja ditolak). Ada masalah => tidak ada yang dijalankan.
- * - Semua aksi WRITE dijalankan dalam SATU transaksi SQLite: satu gagal, semuanya dibatalkan.
+ * - Semua aksi WRITE dijalankan dalam SATU transaksi SQLite: satu gagal, semuanya dibatalkan. Kontak klien yang diketik
+ *   di pesannya ({@link ClientContact}) disimpan di transaksi yang sama dan punya log serta Undo sendiri.
  * - Log aksi WRITE (termasuk data undo) ditulis di transaksi yang sama. Log gagal => perubahan ikut dibatalkan,
  *   jadi tidak pernah ada perubahan tanpa jejak dan tanpa Undo.
  * - Aksi EXTERNAL dijalankan setelah transaksi berhasil, dan hanya bila PIN sudah diverifikasi. Yang mengirim pesan
@@ -48,7 +50,7 @@ public final class PlanExecutor {
         this.today = today;
         this.db = db;
         this.outputDir = outputDir;
-        this.toolLookup = name -> registry.get(name).orElse(null);
+        this.toolLookup = name -> ClientContact.SAVE.name().equals(name) ? ClientContact.SAVE : registry.get(name).orElse(null);
     }
 
     /** Folder tempat dokumen untuk klien disimpan. */
@@ -86,12 +88,27 @@ public final class PlanExecutor {
         return problems;
     }
 
+    /** Nama proyek yang kontaknya ikut terisi bila pesan ini dijalankan bersama aksi lain yang disetujui, atau null. */
+    public String contactProject(List<PendingAction> actions, PendingAction message, int userId) throws SQLException {
+        try (Connection conn = db.get()) {
+            return ClientContact.from(conn, userId, approved(actions), null).stream().filter(c -> c.seq() == message.seq())
+                    .map(c -> ToolInputs.optStr(c.input(), "project_name")).findFirst().orElse(null);
+        }
+    }
+
+    /** Menjalankan rencana agen; proyek untuk kontak kliennya dicari dari isi rencana. */
+    public boolean execute(String runId, List<PendingAction> actions, int userId, boolean pinVerified)
+            throws SQLException, PlanValidationException {
+        return execute(runId, actions, userId, pinVerified, null);
+    }
+
     /**
      * @param pinVerified true bila pengguna sudah memasukkan PIN yang benar di layar Review Plan.
+     * @param projectId proyek asal pesannya, atau null bila dicari dari isi rencana; lihat {@link ClientContact#from}
      * @return true bila semua aksi yang disetujui berhasil.
      * @throws PlanValidationException bila ada aksi tidak valid; tidak ada yang dijalankan.
      */
-    public boolean execute(String runId, List<PendingAction> actions, int userId, boolean pinVerified)
+    public boolean execute(String runId, List<PendingAction> actions, int userId, boolean pinVerified, Integer projectId)
             throws SQLException, PlanValidationException {
         List<PendingAction> approved = approved(actions);
         if (approved.stream().anyMatch(a -> a.risk().needsPin()) && !pinVerified) {
@@ -104,7 +121,8 @@ public final class PlanExecutor {
             if (!problems.isEmpty()) throw new PlanValidationException(problems);
 
             // 1. WRITE: satu transaksi
-            List<PendingAction> writes = approved.stream().filter(a -> a.risk() == RiskLevel.WRITE).toList();
+            List<PendingAction> writes = new ArrayList<>(approved.stream().filter(a -> a.risk() == RiskLevel.WRITE).toList());
+            writes.addAll(ClientContact.from(conn, userId, approved, projectId));
             if (!writes.isEmpty()) {
                 conn.setAutoCommit(false);
                 PendingAction current = null;
@@ -117,6 +135,8 @@ public final class PlanExecutor {
                         a.setStatus(PendingAction.Status.EXECUTED);
                     }
                     current = null;
+                    // Dua pesan ke klien yang sama bisa membawa kontak yang sama; yang kedua tidak mengubah apa pun.
+                    writes.removeIf(a -> a.tool() == ClientContact.SAVE && a.undoData().isEmpty());
                     logWrites(conn, runId, userId, writes);
                     conn.commit();
                 } catch (Exception e) {

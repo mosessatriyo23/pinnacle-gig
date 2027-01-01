@@ -125,7 +125,9 @@ class EmailScreensTest {
     @Test
     void theMessageCanBeEditedBeforeItIsSent() throws Exception {
         connect();
+        sql("INSERT INTO kategori (id, nama_kategori, user_id, client_name) VALUES (1, 'Branding', 1, 'Mbak Rina')");
         PendingAction email = review("Teks asli dari agen");
+        assertFalse(texts().contains("Kontaknya ikut disimpan"), "belum ada kontak yang diisi");
         assertTrue(texts().contains("Disimpan sebagai draf. Isi email penerima lewat Edit pesan"), texts());
 
         press("Edit pesan");
@@ -143,7 +145,8 @@ class EmailScreensTest {
         });
         waitFor("hasil edit tampil", () -> "Teks hasil edit & siap kirim".equals(email.input().get("body")));
         String shown = texts();
-        for (String part : List.of("Kepada: Mbak Rina (klien@contoh.com)", "Teks hasil edit & siap kirim", "langsung terkirim dari rina@gmail.com dan tidak bisa ditarik")) {
+        for (String part : List.of("Kepada: Mbak Rina (klien@contoh.com)", "Teks hasil edit & siap kirim", "langsung terkirim dari rina@gmail.com dan tidak bisa ditarik",
+                "Kontaknya ikut disimpan di proyek \"Branding\".")) {
             assertTrue(shown.contains(part), part + " tidak tampil: " + shown);
         }
         assertEquals(0, google.emails().size(), "mengedit tidak mengirim");
@@ -152,6 +155,7 @@ class EmailScreensTest {
         enterPin("klien@contoh.com");
         waitFor("terkirim", () -> email.status() == PendingAction.Status.EXECUTED && find("Buka di WhatsApp") != null);
         assertEquals(List.of("Teks hasil edit & siap kirim"), google.emails().stream().map(FakeGoogle::body).toList());
+        assertEquals(1, count("SELECT COUNT(*) FROM kategori WHERE client_email = 'klien@contoh.com' AND client_whatsapp = '0812-3456-7890'"));
 
         press("Buka di WhatsApp");
         waitFor("tautan", () -> !opened.isEmpty());

@@ -557,7 +557,7 @@ public final class PinnacleTools {
         return null;
     }
 
-    private static boolean sameName(String a, String b) {
+    static boolean sameName(String a, String b) {
         return b != null && a.strip().replaceAll("\\s+", " ").equalsIgnoreCase(b.strip().replaceAll("\\s+", " "));
     }
 

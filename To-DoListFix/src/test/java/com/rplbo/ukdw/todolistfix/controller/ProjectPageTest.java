@@ -364,6 +364,28 @@ class ProjectPageTest {
         assertEquals(List.of("Teks hasil edit"), google.emails().stream().map(FakeGoogle::body).toList());
         waitFor("pemberitahuan", () -> "Email terkirim ke klien@contoh.com.".equals(((Label) node("lblNotice")).getText()));
         assertEquals(1, count("SELECT COUNT(*) FROM agent_log WHERE tool_name = 'draft_client_email' AND status = 'EXECUTED'"));
+        assertEquals("klien@contoh.com", text("lblContact"));
+    }
+
+    /** Nama penerimanya boleh berbeda dari nama klien, dan nama proyeknya boleh kembar: proyeknya sudah pasti. */
+    @Test
+    void newContactsAreKeptEvenWhenTheEmailFails() throws Exception {
+        sql("INSERT INTO kategori (id, nama_kategori, user_id, client_name) VALUES (9, 'Branding', 1, 'Kopi Senja')");
+        new GmailAccount("rina@gmail.com", "klien-uji", "kunci-uji", "izin-uji").save(1);
+        google.on("/token", 0, "");
+        DialogPane message = writeMessage("klien@contoh.com", "Halo");
+        fx(() -> { ((TextField) message.lookup("#messageName")).setText("Mas Dimas"); return null; });
+        submitLater(message);
+        enterPin("klien@contoh.com");
+        waitFor("penjelasan", () -> message(message).contains("Google tidak bisa dihubungi"));
+        fx(() -> {
+            ((TextField) message.lookup("#messageWhatsapp")).setText("0812-3456-7890");
+            ((Button) message.lookup("#messageOpenWhatsapp")).fire();
+            button(message, ButtonBar.ButtonData.CANCEL_CLOSE).fire();
+            return null;
+        });
+        waitFor("kontak tampil", () -> "klien@contoh.com · 0812-3456-7890".equals(((Label) node("lblContact")).getText()));
+        assertEquals(1, count("SELECT COUNT(*) FROM kategori WHERE client_email IS NOT NULL OR client_whatsapp IS NOT NULL"), "proyek kembarannya tetap kosong");
     }
 
     @Test

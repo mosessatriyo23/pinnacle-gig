@@ -6,6 +6,7 @@ import com.rplbo.ukdw.todolistfix.agent.PlanValidationException;
 import com.rplbo.ukdw.todolistfix.agent.tools.PinnacleTools;
 import com.rplbo.ukdw.todolistfix.dao.KategoriDAOManager;
 import com.rplbo.ukdw.todolistfix.model.Kategori;
+import com.rplbo.ukdw.todolistfix.util.AppLog;
 import com.rplbo.ukdw.todolistfix.util.Gmail;
 import com.rplbo.ukdw.todolistfix.util.GmailAccount;
 import com.rplbo.ukdw.todolistfix.util.QuotationProfile;
@@ -92,7 +93,8 @@ final class ClientDialogs {
         HBox foot = new HBox(12, delivery, whatsApp);
         foot.setAlignment(Pos.CENTER_LEFT);
 
-        FormDialog dialog = new FormDialog(owner, "Tulis pesan", "Untuk proyek \"" + project.getNamaKategori() + "\". Belum ada yang terkirim sebelum kamu menekan kirim.",
+        FormDialog dialog = new FormDialog(owner, "Tulis pesan", "Untuk proyek \"" + project.getNamaKategori() + "\". Belum ada yang terkirim sebelum kamu menekan kirim."
+                + (project.getClientEmail() == null || project.getClientWhatsapp() == null ? " Kontak yang baru kamu isi ikut disimpan di proyek ini." : ""),
                 FormDialog.body(row(FormDialog.field("Nama penerima", name), FormDialog.field("Subjek email", subject)),
                         row(FormDialog.field("Email", email), FormDialog.field("WhatsApp", phone)), FormDialog.field("Pesan", body), foot));
         dialog.startAt(client.isEmpty() ? name : body);
@@ -104,10 +106,11 @@ final class ClientDialogs {
                 dialog.showProblem("Nomor WhatsApp tidak sah. Contohnya 0812-3456-7890.");
             } else {
                 ClientMessage.openWhatsApp(input("body", text(body), "to_whatsapp", text(phone)));
+                keepNumber(userId, project, text(phone));
                 dialog.showSuccess("WhatsApp dibuka di browser. Tekan kirim di sana.");
             }
         });
-        return run(dialog, action, "Memproses…", userId, () -> {
+        return run(dialog, action, "Memproses…", userId, project, () -> {
             if (text(body).isEmpty()) return "Tulis pesannya dulu.";
             return null;
         }, () -> action("draft_client_email", input("to_name", text(name), "subject", text(subject), "to_email", text(email),
@@ -134,7 +137,7 @@ final class ClientDialogs {
         List<String> errors = new ArrayList<>();
         Map<String, Object> edited = new LinkedHashMap<>();
         FormDialog dialog = new FormDialog(owner, "Buat penawaran", "Nama, rekening, dan pajakmu diisi dari profil penawaran. Filenya disimpan di komputer ini.", scroll);
-        return run(dialog, new SimpleStringProperty("Buat penawaran"), "Membuat penawaran…", userId, () -> {
+        return run(dialog, new SimpleStringProperty("Buat penawaran"), "Membuat penawaran…", userId, project, () -> {
             errors.clear();
             edited.clear();
             edited.putAll(form.read(errors));
@@ -142,12 +145,25 @@ final class ClientDialogs {
         }, () -> action("generate_quotation", edited));
     }
 
+    /** Membuka WhatsApp tidak menjalankan aksi apa pun, jadi nomor yang belum ada di proyek disimpan di sini. */
+    private static void keepNumber(int userId, Kategori project, String number) {
+        if (number.isEmpty()) return;
+        try {
+            KategoriDAOManager projects = new KategoriDAOManager();
+            // Dibaca ulang: emailnya bisa baru saja tersimpan oleh pengiriman yang gagal di dialog yang sama.
+            Kategori now = projects.findKategori(project.getId(), userId);
+            if (now != null && now.getClientWhatsapp() == null) projects.updateKontak(now.getId(), userId, now.getClientEmail(), number);
+        } catch (SQLException e) {
+            AppLog.error("Nomor WhatsApp klien tidak tersimpan", e);
+        }
+    }
+
     private interface Check { String problem(); }
 
     private interface Draft { PendingAction action(); }
 
     /** Memeriksa isian, meminta PIN, lalu menjalankannya di latar. Bila gagal, dialog dan isiannya tetap ada. */
-    private static PendingAction run(FormDialog dialog, ObservableValue<String> label, String busy, int userId, Check check, Draft draft) {
+    private static PendingAction run(FormDialog dialog, ObservableValue<String> label, String busy, int userId, Kategori project, Check check, Draft draft) {
         PendingAction[] current = new PendingAction[1];
         boolean done = dialog.askWhile(label, busy, () -> {
             String problem = check.problem();
@@ -160,7 +176,8 @@ final class ClientDialogs {
         }, () -> {
             PendingAction action = current[0];
             try {
-                AgentSession.executor().execute(RUN_PREFIX + UUID.randomUUID().toString().substring(0, 8), List.of(action), userId, true);
+                AgentSession.executor().execute(RUN_PREFIX + UUID.randomUUID().toString().substring(0, 8), List.of(action), userId, true,
+                        project.getId());
             } catch (PlanValidationException e) {
                 return withoutNumber(e.problems().get(0));
             }
