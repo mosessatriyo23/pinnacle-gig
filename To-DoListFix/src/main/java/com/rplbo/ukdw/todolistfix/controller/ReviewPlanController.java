@@ -206,7 +206,7 @@ public class ReviewPlanController {
             if (a.status() == PendingAction.Status.EXECUTED || a.status() == PendingAction.Status.FAILED) box.getChildren().add(afterRun(a));
             return;
         }
-        Label delivery = new Label(delivery(address));
+        Label delivery = new Label(delivery(address) + savedContact(a));
         delivery.setWrapText(true);
         delivery.setMinHeight(Control.USE_PREF_SIZE);
         delivery.getStyleClass().add("doc-total");
@@ -229,6 +229,17 @@ public class ReviewPlanController {
         boolean quotation = actions.stream().anyMatch(x -> x.status() == PendingAction.Status.APPROVED && x.input().get("items") != null);
         return ClientMessage.sending(gmail)
                 + (quotation ? " File penawaran tidak ikut terlampir." : "") + whatsApp;
+    }
+
+    /** Kontak yang baru diketik ikut mengisi kartu klien di proyeknya; kosong bila tidak ada yang berubah di sana. */
+    private String savedContact(PendingAction a) {
+        try {
+            String project = AgentSession.executor().contactProject(actions, a, SessionHelper.getUserId());
+            return project == null ? "" : " Kontaknya ikut disimpan di proyek \"" + project + "\".";
+        } catch (SQLException e) {
+            AppLog.error("Gagal memeriksa kontak proyek", e);
+            return "";
+        }
     }
 
     private Node afterRun(PendingAction a) {

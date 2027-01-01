@@ -376,7 +376,12 @@ public class ProjectController {
     }
 
     @FXML
-    private void handleMessage() { showResult(ClientDialogs.message(window(), userId, project)); }
+    private void handleMessage() {
+        PendingAction sent = ClientDialogs.message(window(), userId, project);
+        // Kontak yang baru diisi tersimpan walaupun emailnya gagal atau pesannya hanya dibuka di WhatsApp.
+        reload();
+        showResult(sent);
+    }
 
     @FXML
     private void handleQuotation() {

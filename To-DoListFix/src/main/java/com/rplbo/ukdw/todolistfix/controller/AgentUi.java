@@ -57,6 +57,7 @@ final class AgentUi {
             case "reschedule_task" -> ICON_SHIFT;
             case "generate_quotation" -> ICON_FILE;
             case "draft_client_email" -> ICON_MAIL;
+            case "save_client_contact" -> ICON_EDIT;
             default -> ICON_EYE;
         };
     }
