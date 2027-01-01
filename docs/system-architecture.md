@@ -72,18 +72,20 @@ Migrasi skema bersifat *additive* (`CREATE TABLE IF NOT EXISTS` + `ALTER TABLE A
 ### Deployment
 - **Aplikasi:** dipaket `jpackage` dengan runtime Java bawaan (`build-windows.ps1`), berjalan di classpath lewat `Launcher`. Datanya ada di `%USERPROFILE%\PinnacleGig\`.
 - **Proxy:** `wrangler deploy` ke Cloudflare Workers. Secret yang dipakai `ANTHROPIC_API_KEY` dan `ACCESS_CODE`.
-- **CI:** setiap push ke `main` menjalankan test (Ubuntu) dan membuat paket Windows. Tag `v*` membuat GitHub Release. **Sampai tanggal audit belum ada tag maupun Release.**
+- **CI:** setiap push ke `main` menjalankan test (Ubuntu) dan membuat paket Windows. Tag `v*` membuat GitHub Release. Bila secret `JURY_BASE_URL` dan `JURY_ACCESS_CODE` diisi, paket dari tag membawa koneksi AI bawaan.
 
 ### Konfigurasi
 
 | Env | Properti (`~/PinnacleGig/config.properties`) |
 |---|---|
-| `ANTHROPIC_API_KEY` | – |
+| `ANTHROPIC_API_KEY` | `api_key` |
 | `PINNACLE_API_BASE_URL` | `api.base_url` |
 | `PINNACLE_ACCESS_CODE` | `access_code` |
 | `PINNACLE_MODEL` | `model` |
 
 Dialog **Pengaturan AI** (`AiSettingsController`) menulis `api.base_url` dan `access_code` ke file yang sama tanpa mengubah kunci lain, lalu `AiService` dan `AgentSession` membuat klien baru tanpa perlu membuka ulang aplikasi. Environment variable selalu didahulukan.
+
+Bila proxy dan API key sama-sama belum diatur, `ClaudeClientFactory` memakai koneksi bawaan dari `koneksi-bawaan.properties` di folder aplikasi. Lokasinya diberikan paket rilis lewat `-Dpinnacle.builtin`. Isinya alamat proxy dan kode akses khusus juri, tidak pernah API key, dan tidak disalin ke pengaturan pengguna.
 
 ### Residensi data
 

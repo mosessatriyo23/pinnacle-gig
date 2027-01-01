@@ -20,7 +20,7 @@ public class AiException extends RuntimeException {
 
     /** Seperti {@link #from(Exception, boolean)}, untuk pengaturan yang sedang berlaku. */
     public static AiException from(Exception e) {
-        return from(e, ClaudeClientFactory.usesProxy());
+        return from(e, ClaudeClientFactory.usesProxy(), ClaudeClientFactory.usesBuiltIn());
     }
 
     /**
@@ -29,10 +29,15 @@ public class AiException extends RuntimeException {
      * @param proxy permintaannya lewat proxy; false bila memakai API key Anthropic. Langkah perbaikannya berbeda.
      */
     public static AiException from(Exception e, boolean proxy) {
-        return e instanceof AiException ai ? ai : new AiException(messageFor(e, proxy), e);
+        return from(e, proxy, false);
     }
 
-    private static String messageFor(Exception e, boolean proxy) {
+    /** @param builtIn proxy-nya dari koneksi bawaan paket rilis, jadi kodenya tidak bisa diperbaiki pengguna */
+    private static AiException from(Exception e, boolean proxy, boolean builtIn) {
+        return e instanceof AiException ai ? ai : new AiException(messageFor(e, proxy, builtIn), e);
+    }
+
+    private static String messageFor(Exception e, boolean proxy, boolean builtIn) {
         if (e instanceof AnthropicServiceException api) {
             if (outOfCredit(api)) {
                 return proxy ? "Kredit AI milik pengelola proxy sudah habis. Hubungi pengelola proxy."
@@ -47,6 +52,9 @@ public class AiException extends RuntimeException {
             }
         }
         if (e instanceof UnauthorizedException || e instanceof PermissionDeniedException) {
+            if (builtIn) {
+                return "Koneksi AI bawaan sudah tidak berlaku. Hubungkan AI dengan API key Anthropic milikmu di Pengaturan AI.";
+            }
             if (proxy) return "Kode akses AI ditolak. Periksa lagi kodenya di Pengaturan AI.";
             return e instanceof UnauthorizedException ? "API key ditolak. Periksa lagi key-nya di Pengaturan AI."
                     : "API key ini tidak punya izin memakai layanan AI. Periksa aksesnya di platform.claude.com.";
@@ -58,7 +66,8 @@ public class AiException extends RuntimeException {
         if (e instanceof RateLimitException limit) {
             Duration wait = retryAfter(limit);
             return wait.compareTo(Duration.ofMinutes(2)) < 0 ? "Terlalu banyak permintaan ke AI. Tunggu sebentar, lalu coba lagi."
-                    : "Batas pemakaian AI sudah tercapai. Coba lagi dalam " + AttemptLimiter.text(wait) + ".";
+                    : "Batas pemakaian AI sudah tercapai. Coba lagi dalam " + AttemptLimiter.text(wait)
+                            + (builtIn ? ", atau pakai API key Anthropic milikmu di Pengaturan AI." : ".");
         }
         if (e instanceof AnthropicServiceException api) {
             return api.statusCode() == 400 || api.statusCode() == 413 // mengulang permintaan yang sama tidak menolong

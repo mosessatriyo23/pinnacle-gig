@@ -52,7 +52,19 @@ jobs:
       # Membuat zip portable dan installer .exe. WiX Toolset 3 sudah ada di image windows-latest; bila suatu hari
       # hilang, langkah ini gagal dan rilis berhenti, bukan terbit diam-diam tanpa installer.
       - name: jpackage (zip portable dan installer .exe)
+        # Koneksi AI bawaan hanya untuk rilis. Paket dari main dan PR bisa diunduh siapa pun yang punya akun GitHub.
+        env:
+          JURY_BASE_URL: ${{ github.ref_type == 'tag' && secrets.JURY_BASE_URL || '' }}
+          JURY_ACCESS_CODE: ${{ github.ref_type == 'tag' && secrets.JURY_ACCESS_CODE || '' }}
         run: ./packaging/build-windows.ps1 -Version ${{ steps.ver.outputs.version }} -Installer
+      - name: Peringatan bila rilis tanpa koneksi AI
+        if: github.ref_type == 'tag'
+        run: |
+          if (-not (Test-Path target/dist/koneksi-bawaan.properties)) {
+            $pesan = "Rilis ini tanpa koneksi AI bawaan, karena secret JURY_BASE_URL dan JURY_ACCESS_CODE belum diisi."
+            "::warning::$pesan"
+            $pesan >> $env:GITHUB_STEP_SUMMARY
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: PinnacleGig-windows

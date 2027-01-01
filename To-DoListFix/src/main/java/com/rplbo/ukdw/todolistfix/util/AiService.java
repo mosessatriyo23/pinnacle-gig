@@ -127,7 +127,8 @@ public class AiService {
             test.beta().messages().create(params("Balas: ok", TEST_MAX_TOKENS)).id();
         } catch (Exception e) {
             AppLog.error("Tes koneksi AI gagal", new AiException(null, e));
-            throw AiException.from(e, baseUrl != null);
+            boolean builtIn = ClaudeClientFactory.usesBuiltIn() && ClaudeClientFactory.accessCode().equals(secret);
+            throw builtIn ? AiException.from(e) : AiException.from(e, baseUrl != null);
         } finally {
             test.close();
         }
