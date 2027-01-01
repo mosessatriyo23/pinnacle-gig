@@ -73,7 +73,9 @@ Paket dari halaman Releases bisa membawa alamat proxy dan satu kode akses, jadi 
    gh secret set JURY_ACCESS_CODE
    ```
 
-4. Buat tag `v*`. Bila secret-nya kosong, rilis tetap terbit tanpa koneksi bawaan dan GitHub Actions menampilkan peringatan.
+4. Buat tag `v*`. Bila secret-nya kosong, rilis tetap terbit tanpa koneksi bawaan dan GitHub Actions menampilkan peringatan. Bila kodenya ditolak proxy, rilis tidak terbit.
+
+Job `koneksi-juri` di GitHub Actions memeriksa kode itu di setiap PR dan tag. Pemeriksaannya tidak memanggil Claude, jadi tidak berbiaya dan tidak mengurangi jatah harian.
 
 **Batasnya.** Kode di dalam paket bisa dibaca siapa pun yang mengunduhnya, dan semua pengguna paket berbagi satu jatah harian. Karena itu batas belanja di Claude Console wajib dipasang sebelum rilis. Pertimbangkan juga menurunkan `DAILY_LIMIT` di `wrangler.toml`.
 

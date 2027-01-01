@@ -30,6 +30,35 @@ jobs:
         working-directory: proxy
         run: node --test
 
+  # Rilis tidak boleh terbit membawa kode yang ditolak proxy. Di PR, secret-nya ikut teruji sebelum tag dibuat.
+  koneksi-juri:
+    if: github.ref_type == 'tag' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kode juri diterima proxy
+        env:
+          JURY_BASE_URL: ${{ secrets.JURY_BASE_URL }}
+          JURY_ACCESS_CODE: ${{ secrets.JURY_ACCESS_CODE }}
+        run: |
+          url=$(printf %s "$JURY_BASE_URL" | tr -d '[:space:]')
+          code=$(printf %s "$JURY_ACCESS_CODE" | tr -d '[:space:]')
+          if [ -z "$url$code" ]; then
+            echo "::notice::Secret koneksi juri tidak ada, jadi tidak ada yang diperiksa."
+            exit 0
+          fi
+          # Body ini ditolak setelah kodenya diterima, jadi Claude tidak dipanggil dan jatah harian tidak berkurang.
+          status=$(curl -sS --max-time 20 -o jawaban.json -w '%{http_code}' "${url%/}/v1/messages" \
+            -H "Authorization: Bearer $code" -H "Content-Type: application/json" --data "bukan json") || status=gagal
+          if [ "$status" = 400 ] && grep -q invalid_request_error jawaban.json; then
+            echo "Kode juri diterima proxy."
+          elif [ "$status" = 401 ]; then
+            echo "::error::Kode juri ditolak proxy. Samakan secret JURY_ACCESS_CODE di GitHub dengan ACCESS_CODE di proxy."
+            exit 1
+          else
+            echo "::error::Proxy tidak menjawab seperti seharusnya (status $status). Periksa secret JURY_BASE_URL dan proxy-nya."
+            exit 1
+          fi
+
   package-windows:
     needs: test
     runs-on: windows-latest
@@ -72,7 +101,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: package-windows
+    needs: [package-windows, koneksi-juri]
     runs-on: ubuntu-latest
     permissions:
       contents: write
